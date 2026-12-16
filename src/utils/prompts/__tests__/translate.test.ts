@@ -49,9 +49,18 @@ describe("translate prompt tokens", () => {
       "The Harbor Lantern",
       options,
     )
-    expect(result.systemPrompt).toBe(
-      "Translate into Chinese (简体中文). Output only the translation.",
+    expect(result.systemPrompt).toContain("简体中文")
+    expect(result.systemPrompt).toContain("标题")
+    expect(result.prompt).toBe("The Harbor Lantern")
+    expect(result.diagnostics.contentChars).toBe("The Harbor Lantern".length)
+    const traditional = getTranslatePromptFromConfig(
+      defaultTranslatePromptConfig,
+      "Traditional Mandarin Chinese",
+      "The Orchard Bell",
+      { ...options, fallbackEndonym: "繁體中文" },
     )
+    expect(traditional.systemPrompt).toContain("繁體中文")
+    expect(traditional.prompt).toBe("The Orchard Bell")
     const smart = getTranslatePromptFromConfig(
       defaultTranslatePromptConfig,
       "Chinese",
@@ -59,6 +68,21 @@ describe("translate prompt tokens", () => {
       { ...options, context: { ...options.context, webSummary: "Life at a lighthouse." } },
     )
     expect(smart.systemPrompt).toContain("Life at a lighthouse.")
+  })
+
+  it("keeps terminology instructions separate from the source on a localized retry", () => {
+    const result = getTranslatePromptFromConfig(
+      defaultTranslatePromptConfig,
+      "Simplified Mandarin Chinese",
+      "The white owl.",
+      {
+        fallbackEndonym: "简体中文",
+        glossaryTerms: [{ source: "owl", target: "猫头鹰", matchKey: "owl", keepOriginal: false }],
+      },
+    )
+    expect(result.systemPrompt).toContain("猫头鹰")
+    expect(result.prompt).toBe("The white owl.")
+    expect(result.diagnostics.glossaryTerms).toBe(1)
   })
 
   it("replaces new translate prompt tokens from config", () => {

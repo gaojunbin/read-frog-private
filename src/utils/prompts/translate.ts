@@ -46,6 +46,13 @@ import { replacePromptTokens, sumPromptPartChars } from "./prompt-parts"
  */
 export const PAGE_BATCH_FORMAT: BatchFormat = SEPARATED_BATCH_FORMAT
 
+const chineseRetryPrompts: Record<string, string> = {
+  简体中文:
+    "请把用户输入的文本（包括标题）准确翻译成简体中文，注意结合上下文理解词义。仅输出译文。",
+  繁體中文:
+    "請把使用者輸入的文字（包括標題）準確翻譯成繁體中文，注意結合上下文理解詞義。僅輸出譯文。",
+}
+
 const HTML_ATTRIBUTE_MARKER_RULES = `## Protected HTML Marker Rules
 These mandatory rules override any conflicting instructions above:
 1. Within each input segment (segments are separated by a standalone ${BATCH_SEPARATOR} line when present), preserve every \`${HTML_ATTRIBUTE_MARKER}\` attribute occurrence and its value exactly once in that segment's output.
@@ -271,19 +278,28 @@ export function getTranslatePromptFromConfig(
   ]
   // Even with smart context off, the page supplies a title that small models
   // can mistake for part of the passage on a single-paragraph retry.
-  const conciseFallback =
-    options?.fallbackEndonym &&
-    !options.isBatch &&
+  const fallbackEndonym =
+    !options?.isBatch &&
     builtInPrompt?.id === DEFAULT_TRANSLATE_PROMPT_ID &&
     !context?.webSummary &&
     !input.includes("<")
+      ? options?.fallbackEndonym
+      : undefined
+  // Small models can still echo a heading if an English instruction precedes
+  // the source in the user message. Keep that turn for the source alone.
+  const localizedRetry = fallbackEndonym && chineseRetryPrompts[fallbackEndonym]
   const system = renderSystemPromptBlocks(
-    conciseFallback
-      ? [`Translate into ${targetLang} (${options.fallbackEndonym}). Output only the translation.`]
+    fallbackEndonym
+      ? [
+          localizedRetry ??
+            `Translate into ${targetLang} (${fallbackEndonym}). Output only the translation.`,
+        ]
       : [rules, template.metadata],
     replacements,
   )
-  const user = replacePromptTokens(template.prompt, replacements)
+  const user = localizedRetry
+    ? { text: input, contentChars: input.length, contextChars: 0 }
+    : replacePromptTokens(template.prompt, replacements)
   const glossaryTerms = options?.glossaryTerms ?? []
   const passage = getSelectionContextPassage(options?.selectionContext)
 
@@ -295,12 +311,17 @@ export function getTranslatePromptFromConfig(
   // placeholder rules ({{n}} stands for a formula cloned back after
   // translation) only when it carries a placeholder.
   return {
-    ...placeRequestBlocks(template, system.blocks, user.text, [
-      parseHtmlAttributeMarkers(input).length > 0 ? HTML_ATTRIBUTE_MARKER_RULES : null,
-      hasInlineAtomTokens(input) ? INLINE_ATOM_TOKEN_RULES : null,
-      renderGlossaryPromptBlock(glossaryTerms),
-      renderSelectionContextPromptBlock(options?.selectionContext),
-    ]),
+    ...placeRequestBlocks(
+      localizedRetry ? { builtIn: false } : template,
+      system.blocks,
+      user.text,
+      [
+        parseHtmlAttributeMarkers(input).length > 0 ? HTML_ATTRIBUTE_MARKER_RULES : null,
+        hasInlineAtomTokens(input) ? INLINE_ATOM_TOKEN_RULES : null,
+        renderGlossaryPromptBlock(glossaryTerms),
+        renderSelectionContextPromptBlock(options?.selectionContext),
+      ],
+    ),
     diagnostics: {
       contextChars: system.contextChars + user.contextChars + (passage?.length ?? 0),
       contentChars: system.contentChars + user.contentChars,

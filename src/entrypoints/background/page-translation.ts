@@ -1,6 +1,7 @@
 import type { WebPagePromptContext } from "@/types/content"
 import type TranslationCache from "@/utils/db/dexie/tables/translation-cache"
 import type { TranslationResult } from "@/utils/gateway/types"
+import type { MatchedTerm } from "@/utils/glossary/types"
 import type { SerializableProviderRef } from "@/utils/providers/provider-ref"
 import { isSameLanguage } from "@read-frog/definitions"
 import { isLLMProviderConfig } from "@read-frog/providers"
@@ -41,6 +42,29 @@ import {
 } from "./translation-queues"
 
 const log = createLogger("background/page-translation")
+
+// A lowercase word copied between Han characters can also be an intentional
+// technical term. Only try it once and keep the partial translation on an echo.
+function copiedWordInChinese(
+  source: string,
+  translation: string,
+  target: string,
+  glossaryTerms?: readonly MatchedTerm[],
+) {
+  if (target !== "zh-Hans" && target !== "zh-Hant") return false
+  if (/[<\p{Script=Han}]/u.test(source)) return false
+  const candidates = translation.match(/(?<=\p{Script=Han}\s)[a-z]{3,}(?=\s\p{Script=Han})/gu)
+  if (!candidates) return false
+  const words = new Set(source.match(/\b[a-z]{3,}\b/g))
+  for (const word of candidates) {
+    if (!words.has(word)) continue
+    const protectedWord = glossaryTerms?.some((term) =>
+      (term.keepOriginal ? term.source : term.target).includes(word),
+    )
+    if (!protectedWord) return true
+  }
+  return false
+}
 
 async function getValidatedCachedTranslation(
   hash: string,
@@ -142,6 +166,13 @@ export function setupPageTranslationHandlers(
       return detected !== null && !isSameLanguage(detected, langConfig.targetCode)
     }
 
+    async function needsRetry(translation: string) {
+      return (
+        copiedWordInChinese(text, translation, langConfig.targetCode, glossaryTerms) ||
+        missedPassage(translation)
+      )
+    }
+
     function remember(translation: string) {
       if (!translation || isNoTranslationSentinel(translation)) return
       rememberTranslation?.(
@@ -158,21 +189,23 @@ export function setupPageTranslationHandlers(
 
     // Check cache first — unless the user asked for a fresh translation. The
     // existing entry is left untouched unless the fresh request succeeds below.
-    let retryCachedPassage = false
-    if (hash && !forceRetranslation) {
-      const cached = await getValidatedCachedTranslation(hash, text, validateHtmlAttributeMarkers)
-      if (cached && privatePage) retryCachedPassage = await missedPassage(cached.translation)
-      if (cached && !retryCachedPassage) {
-        // A "no translation needed" answer is cached like any other, so one
-        // wrong verdict keeps a paragraph untranslated until the entry expires.
-        // Debug only: it comes back on every visit, and the page's own summary
-        // already counts these paragraphs and quotes a few.
-        if (isNoTranslationSentinel(cached.translation)) {
-          log.debug("Served a cached no-translation verdict", { text, cachedAt: cached.createdAt })
-        }
-        remember(cached.translation)
-        return cached.translation
+    const cached =
+      hash && !forceRetranslation
+        ? await getValidatedCachedTranslation(hash, text, validateHtmlAttributeMarkers)
+        : undefined
+    if (
+      cached &&
+      (!privatePage || cached.retriedIndividually || !(await needsRetry(cached.translation)))
+    ) {
+      // A "no translation needed" answer is cached like any other, so one
+      // wrong verdict keeps a paragraph untranslated until the entry expires.
+      // Debug only: it comes back on every visit, and the page's own summary
+      // already counts these paragraphs and quotes a few.
+      if (isNoTranslationSentinel(cached.translation)) {
+        log.debug("Served a cached no-translation verdict", { text, cachedAt: cached.createdAt })
       }
+      remember(cached.translation)
+      return cached.translation
     }
 
     // The cache lookup above yielded — the session's cancel may have drained
@@ -184,6 +217,7 @@ export function setupPageTranslationHandlers(
     }
 
     let result: string
+    let retriedIndividually = false
     const context: WebPagePromptContext = {
       webTitle: normalizePromptContextValue(webTitle),
       webDescription: normalizePromptContextValue(webDescription),
@@ -205,12 +239,13 @@ export function setupPageTranslationHandlers(
         glossaryRevision,
         scope,
       }
-      result = retryCachedPassage ? await executeIndividual(data) : await batchQueue.enqueue(data)
-      if (privatePage && (await missedPassage(result))) {
-        if (retryCachedPassage) return ""
+      result = cached?.translation ?? (await batchQueue.enqueue(data))
+      if (privatePage && (cached || (await needsRetry(result)))) {
         if (scope && cancelledScopes.has(scope)) throw new TranslationCancelledError(scope)
-        result = await executeIndividual(data)
-        if (await missedPassage(result)) return ""
+        const retry = await executeIndividual(data)
+        retriedIndividually = true
+        if (!(await missedPassage(retry))) result = retry
+        else if (await missedPassage(result)) return ""
       }
     } else {
       const localProvider = getLocalProviderConfig(providerRef)
@@ -257,6 +292,7 @@ export function setupPageTranslationHandlers(
         key: hash,
         translation: result,
         createdAt: new Date(),
+        ...(retriedIndividually && { retriedIndividually }),
       })
     }
 

@@ -322,7 +322,7 @@ describe("translation queue helpers", () => {
       "志愿者在北边的小路旁种下野花。",
     ]
 
-    async function startPage() {
+    async function startPage(glossaryTerms?: MatchedTerm[]) {
       getTranslatePromptMock.mockImplementation(async (_language: string, text: string) => ({
         systemPromptBlocks: ["Translate accurately"],
         prompt: text,
@@ -348,6 +348,7 @@ describe("translation queue helpers", () => {
             scheduleAt: Date.now(),
             hash: `private-${text}`,
             sessionId: "harbor",
+            glossaryTerms,
           },
           sender: { tab: { id: 8 } },
         })
@@ -392,6 +393,56 @@ describe("translation queue helpers", () => {
       translationCacheGetMock.mockResolvedValueOnce({ translation: "Harbor Lantern" })
       runStreamTextInBackgroundMock.mockResolvedValueOnce({ output: "港湾灯笼" })
       expect(await translate("The Harbor Lantern")).toBe("港湾灯笼")
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("repairs a copied word in Chinese prose from a batch and from an older cache entry", async () => {
+      const { translate, remember } = await startPage()
+      const source = "After sunset, a white owl flew out of the barn."
+      const mixed = "在日落之后，一只白 owl 飞出谷仓。"
+      const fixed = "日落后，一只白猫头鹰飞出了谷仓。"
+      runStreamTextInBackgroundMock
+        .mockResolvedValueOnce({ output: SEPARATED_BATCH_FORMAT.join([mixed, translations[0]!]) })
+        .mockResolvedValue({ output: fixed })
+      expect(await Promise.all([translate(source), translate(sentences[0]!)])).toEqual([
+        fixed,
+        translations[0],
+      ])
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(2)
+      expect(remember).not.toHaveBeenCalledWith(
+        expect.objectContaining({ translation: mixed }),
+        undefined,
+      )
+      translationCacheGetMock.mockResolvedValueOnce({ translation: mixed })
+      expect(await translate(source)).toBe(fixed)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(3)
+    })
+
+    it("leaves glossary terms, product names and inline code alone", async () => {
+      const { translate } = await startPage([
+        { source: "owl", matchKey: "owl", target: "", keepOriginal: true },
+      ])
+      for (const [source, translation] of [
+        ["Use the owl tool.", "使用 owl 工具。"],
+        ["Install the Safari application.", "安装 Safari 应用。"],
+        ["Execute <code>test</code> now.", "现在执行 <code>test</code> 命令。"],
+      ] as const) {
+        translationCacheGetMock.mockResolvedValueOnce({ translation })
+        expect(await translate(source)).toBe(translation)
+      }
+      expect(runStreamTextInBackgroundMock).not.toHaveBeenCalled()
+    })
+
+    it("keeps a useful mixed result when an individual retry echoes the source, and checks it only once", async () => {
+      const { translate } = await startPage()
+      const source = "Run the npm command."
+      const mixed = "运行 npm 命令。"
+      translationCacheGetMock.mockResolvedValueOnce({ translation: mixed })
+      runStreamTextInBackgroundMock.mockResolvedValueOnce({ output: source })
+      expect(await translate(source)).toBe(mixed)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
+      translationCacheGetMock.mockResolvedValueOnce(translationCachePutMock.mock.calls[0]![0])
+      expect(await translate(source)).toBe(mixed)
       expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
     })
 
