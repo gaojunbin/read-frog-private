@@ -84,7 +84,7 @@ function App() {
         </div>
         {/* Out of flow on purpose: the card appears on its own schedule, and letting it
             grow the popup would shift every control out from under the user's cursor. */}
-        <StoreReviewPrompt />
+        {!PRIVATE_GATEWAY && <StoreReviewPrompt />}
       </div>
       <div className="flex items-center justify-between bg-neutral-200 px-2 py-1 dark:bg-neutral-800">
         <button

@@ -8,6 +8,7 @@ import { HelpButton } from "@/components/help-button"
 import { ThemeProvider } from "@/components/providers/theme-provider"
 import { AnchoredToastProvider, ToastProvider } from "@/components/ui/base-ui/toast"
 import { TooltipProvider } from "@/components/ui/base-ui/tooltip"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configAtom } from "@/utils/atoms/config"
 import { baseThemeModeAtom } from "@/utils/atoms/theme"
 import { getLocalConfig } from "@/utils/config/storage"
@@ -62,7 +63,7 @@ async function initApp() {
                   <ToastProvider>
                     <AnchoredToastProvider>
                       <App />
-                      <HelpButton />
+                      {!PRIVATE_GATEWAY && <HelpButton />}
                     </AnchoredToastProvider>
                   </ToastProvider>
                 </LocaleBoundary>

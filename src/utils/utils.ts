@@ -1,4 +1,5 @@
 import { browser } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 
 const THOUSANDS_SEPARATOR_PATTERN = /\B(?=(?:\d{3})+(?!\d))/g
 
@@ -75,6 +76,7 @@ function getInstalledStore(): "chrome" | "edge" | "firefox" | null {
  * Null when there is no store page to send the user to; nothing then asks for a review.
  */
 export function getReviewUrl(utmSource: string = "extension"): string | null {
+  if (PRIVATE_GATEWAY) return null
   const store = getInstalledStore()
   if (!store) {
     return null

@@ -11,6 +11,9 @@ import { getRouteFeature, ROUTE_DEFS } from "./app-sidebar/nav-items"
 import { getSectionIdFromSearch } from "./command-palette/section-scroll"
 import { buildSimpleModeRowLink } from "./pages/advanced/simple-mode/links"
 
+// Vite needs the condition in this module to omit the upstream dynamic imports.
+const PRIVATE_GATEWAY =
+  import.meta.env.BROWSER === "safari" || import.meta.env.WXT_PRIVATE_GATEWAY === "true"
 const UsagePage = lazy(() =>
   import("./pages/usage").then((module) => ({ default: module.UsagePage })),
 )
@@ -54,7 +57,9 @@ const NotebasePage = lazy(() =>
   import("./pages/notebase").then((module) => ({ default: module.NotebasePage })),
 )
 const ChatPage = lazy(() => import("./pages/chat").then((module) => ({ default: module.ChatPage })))
-const McpPage = lazy(() => import("./pages/mcp").then((module) => ({ default: module.McpPage })))
+const McpPage = PRIVATE_GATEWAY
+  ? UsagePage
+  : lazy(() => import("./pages/mcp").then((module) => ({ default: module.McpPage })))
 const DifficultWordsPage = lazy(() =>
   import("./pages/difficult-words").then((module) => ({ default: module.DifficultWordsPage })),
 )
@@ -69,11 +74,13 @@ const GlossaryEditorPage = lazy(() =>
 const SimpleModePage = lazy(() =>
   import("./pages/advanced/simple-mode").then((module) => ({ default: module.SimpleModePage })),
 )
-const OtherSettingsPage = lazy(() =>
-  import("./pages/advanced/other-settings").then((module) => ({
-    default: module.OtherSettingsPage,
-  })),
-)
+const OtherSettingsPage = PRIVATE_GATEWAY
+  ? UsagePage
+  : lazy(() =>
+      import("./pages/advanced/other-settings").then((module) => ({
+        default: module.OtherSettingsPage,
+      })),
+    )
 
 /**
  * Advanced has no page of its own: old links to it land on its first entry, the glossary, or with
@@ -107,10 +114,16 @@ function PreferenceRoute() {
   }
   return <PreferencePage />
 }
-const GiftPage = lazy(() => import("./pages/gift").then((module) => ({ default: module.GiftPage })))
-const HelpAndCommunityPage = lazy(() =>
-  import("./pages/help-and-community").then((module) => ({ default: module.HelpAndCommunityPage })),
-)
+const GiftPage = PRIVATE_GATEWAY
+  ? UsagePage
+  : lazy(() => import("./pages/gift").then((module) => ({ default: module.GiftPage })))
+const HelpAndCommunityPage = PRIVATE_GATEWAY
+  ? UsagePage
+  : lazy(() =>
+      import("./pages/help-and-community").then((module) => ({
+        default: module.HelpAndCommunityPage,
+      })),
+    )
 const CustomCssPage = lazy(() =>
   import("./pages/translation/translation-style/custom-css").then((module) => ({
     default: module.CustomCssPage,

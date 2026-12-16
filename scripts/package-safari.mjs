@@ -20,10 +20,15 @@ if (!/^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(identifier)) {
 // credentials even when no secrets were supplied to the build.
 const credentialedClient =
   /translate-pa\.googleapis\.com|dev\.microsofttranslator\.com|speech\.platform\.bing\.com|AIza[\w-]{35}/
+const upstreamLinks =
+  /readfrog\.app|readfrog\.s\.gy|github\.com\/mengxi-ream\/read-frog|discord\.gg\/ej45e3PezJ|claude\.ai\/directory\/read-frog|read-frog-partner-page|read-frog-translate-l|read-frog-open-ai-translator|[?&](?:aff|utm_source)=readfrog|jalapeno-cloud\.ai\/readfrog|x-aio\.com\/zh\/register\?ref=|posthog\.com/i
 for (const file of readdirSync(extension, { recursive: true })) {
+  if (/(?:^|\/)(?:wechat-account-|partner-bridge\.js|guide\.js|ebook-section\.js)/.test(file)) {
+    throw new Error(`Unexpected upstream-only resource: ${file}`)
+  }
   if (!/\.(?:js|json|html)$/.test(file)) continue
   const body = readFileSync(path.join(extension, file), "utf8")
-  if (body.includes("readfrog.app")) {
+  if (upstreamLinks.test(body)) {
     throw new Error(`Unexpected upstream address in ${String(file)}`)
   }
   if (credentialedClient.test(body)) {

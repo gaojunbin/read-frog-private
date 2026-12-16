@@ -2,6 +2,7 @@ import type { FeatureId } from "@/utils/features"
 import { useAtomValue } from "jotai"
 import { useLocation } from "react-router"
 import { FeatureSwitch } from "@/components/feature-switch"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configAtom } from "@/utils/atoms/config"
 import { getFeatureDescription, getFeatureTitle } from "@/utils/feature-text"
 import { childrenOf, isFeatureOn, parentOf, TOP_LEVEL_FEATURES } from "@/utils/features"
@@ -37,9 +38,11 @@ export function SimpleModePage() {
           <FeatureRow key={id} id={id} />
         ))}
       </ConfigSection>
-      <ConfigSection title={i18n.t("options.simpleMode.tips.title")}>
-        <SiteIntrosItem />
-      </ConfigSection>
+      {!PRIVATE_GATEWAY && (
+        <ConfigSection title={i18n.t("options.simpleMode.tips.title")}>
+          <SiteIntrosItem />
+        </ConfigSection>
+      )}
     </PageLayout>
   )
 }

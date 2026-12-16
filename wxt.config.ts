@@ -136,6 +136,16 @@ export default defineConfig({
     excludeSources: ["docs/**/*", "assets/**/*", "repos/**/*", "readmes/**/*"],
   },
   hooks: {
+    "entrypoints:found": (wxt, entries) => {
+      if (!privateBuild(wxt.config.browser)) return
+      // Dropping just the manifest matches still ships the account and partner scripts.
+      const upstreamOnly = ["guide", "ebook-section", "partner-bridge"]
+      entries.splice(
+        0,
+        entries.length,
+        ...entries.filter(({ name }) => !upstreamOnly.includes(name)),
+      )
+    },
     ready(wxt) {
       if (!privateBuild(wxt.config.browser)) return
       // Register after @wxt-dev/i18n. Its manifest messages are generated
@@ -145,7 +155,12 @@ export default defineConfig({
           if (!("contents" in asset) || !asset.relativeDest.endsWith("/messages.json")) continue
           const messages = JSON.parse(asset.contents) as Record<string, { message: string }>
           for (const [key, value] of Object.entries(messages)) {
-            if (value.message.includes("readfrog.app")) delete messages[key]
+            if (
+              value.message.includes("readfrog.app") ||
+              value.message.includes("github.com/mengxi-ream/")
+            ) {
+              delete messages[key]
+            }
           }
           asset.contents = JSON.stringify(messages)
         }
@@ -155,9 +170,6 @@ export default defineConfig({
       if (privateBuild(wxt.config.browser)) {
         manifest.permissions = manifest.permissions?.filter(
           (permission) => permission !== "cookies",
-        )
-        manifest.content_scripts = manifest.content_scripts?.filter(
-          (script) => !script.matches?.includes("https://reader.invalid/*"),
         )
       }
       if (wxt.config.browser !== "safari") return
@@ -247,18 +259,28 @@ export default defineConfig({
     },
     plugins: [
       privateBuild(configEnv.browser) && {
-        name: "omit-hosted-help-links",
+        name: "omit-upstream-integrations",
         enforce: "pre",
+        // Disabling capture at runtime still evaluates the analytics SDK on background wake.
+        resolveId(id) {
+          return id === "posthog-js/dist/module.no-external" ? "\0disabled-posthog" : undefined
+        },
+        load(id) {
+          return id === "\0disabled-posthog" ? "export const posthog = null" : undefined
+        },
         transform(code, id) {
           // The disabled support menu, permission toast and prompt tutorials
           // are still included as data in the upstream locales and registry.
           if (id.includes("/src/locales/") && id.endsWith(".yml")) {
-            return code.replace(/^(\s*\w+: )[^\n]*readfrog\.app[^\n]*$/gm, '$1""')
+            return code.replace(
+              /^(\s*\w+: )[^\n]*(?:readfrog\.app|github\.com\/mengxi-ream\/)[^\n]*$/gm,
+              '$1""',
+            )
           }
           if (id.includes("/providers/") && /\/defaults\.[jt]s$/.test(id)) {
-            return code.replaceAll(
-              "https://www.readfrog.app/docs/providers/openai-compatible-providers",
-              "",
+            return code.replace(
+              /((?:website|apiKeyUrl|referUrl):\s*["'`])https?:\/\/[^\s"'`]*(?:readfrog|[?&](?:aff|ref)=)[^\s"'`]*/gi,
+              "$1",
             )
           }
           return undefined

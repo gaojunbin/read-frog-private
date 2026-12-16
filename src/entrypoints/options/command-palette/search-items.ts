@@ -812,6 +812,7 @@ export const SEARCH_ITEMS: SearchItem[] = PRIVATE_GATEWAY
       ...sections.filter(
         ({ route, sectionId }) =>
           route !== "/usage" &&
+          sectionId !== SITE_INTROS_SECTION_ID &&
           sectionId !== "google-drive-sync" &&
           sectionId !== "ebook-translation",
       ),
