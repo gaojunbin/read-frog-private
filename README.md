@@ -75,15 +75,15 @@ proxy_send_timeout 200s;
 | `REGISTRATION_EMAILS` | 留空允许任意登录名注册。填写逗号分隔的邮箱后，注册还要匹配名单。已有账号可继续登录。 |
 | `SESSION_DAYS` | 默认 30 天，可设 1 至 365。每个账号最多同时登录 8 台设备。可在已登录的浏览器列表移除设备。 |
 | `TRUST_PROXY` | 默认 `false`。只有在可信代理覆盖 X-Real-IP 且网关仅允许该代理连接时才开启。用于注册、登录限流。 |
-| `DEFAULT_PLAN` | 默认 `ultra`。可选 `free`、`pro`、`ultra`，影响所有没有单独指定等级的账号。 |
-| `AI_MODEL` | 留空关闭托管 AI。配置后，Pro 和 Ultra 可使用标准模型。首次接入会选为网页、划词、输入框、字幕、Chat 和工具的默认模型，之后可自行调整。 |
-| `AI_ADVANCED_MODEL` | 选填。仅 Ultra 可用，需要先设置标准模型。可独立设置 `AI_ADVANCED_PROVIDER`、`AI_ADVANCED_BASE_URL` 和 `AI_ADVANCED_API_KEY`。仅当地址相同时才沿用标准模型的密钥。 |
+| `DEFAULT_PLAN` | 默认 `ultra`。扩展显示的「基础」「标准」「高级」分别对应 `free`、`pro`、`ultra` 三个接口标识。网关将默认等级用于所有没有单独指定等级的账号。 |
+| `AI_MODEL` | 留空关闭托管 AI。配置后，标准和高级账号可使用标准模型。首次接入会选为网页、划词、输入框、字幕、Chat 和工具的默认模型，之后可自行调整。 |
+| `AI_ADVANCED_MODEL` | 选填。仅高级账号可用，需要先设置标准模型。可独立设置 `AI_ADVANCED_PROVIDER`、`AI_ADVANCED_BASE_URL` 和 `AI_ADVANCED_API_KEY`。仅当地址相同时才沿用标准模型的密钥。 |
 | `AI_DAILY_LIMIT` | 每个账号按 UTC 日计算，0 表示不限。AI 请求、网关朗读和搜索共用次数。翻译长网页可能触发多次调用。 |
 | `AI_MAX_OUTPUT_TOKENS` | 每次输出上限，默认 4096。 |
 | `AI_SUPPORTS_TOOLS`、`AI_SUPPORTS_IMAGES` | 分别默认 `true`、`false`。根据模型是否支持工具和图片设置。 |
 | `AI_SUPPORTS_JSON_SCHEMA` | 默认 `false`，结构化操作使用 JSON 对象。供应商支持严格的 JSON Schema 时设为 `true`，可约束笔记建议及自定义操作的字段。两档模型共用这些能力开关。 |
 
-Free 账号可同步和使用基础笔记复习。Pro 和 Ultra 另有难词标记和已配置的可选服务。管理员可对已注册账号单独授权，时间用带时区的未来日期，过期自动降到 Free。最后一条命令撤销单独配置，重新跟随默认等级。改完后在扩展点「立即同步」刷新。
+基础账号可同步和使用笔记复习。标准和高级账号还可使用难词标记和已配置的可选服务。管理员可对已注册账号单独授权，时间用带时区的未来日期，过期自动降到基础等级。最后一条命令撤销单独配置，重新跟随默认等级。改完后在扩展点「立即同步」刷新。
 
 ```sh
 docker compose exec -T gateway node src/plan.js reader@example.com pro
