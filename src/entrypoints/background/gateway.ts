@@ -7,8 +7,10 @@ import type {
 import { AUTH_BASE_PATH } from "@read-frog/definitions"
 import { getHostedAiModelsFromStatus } from "@read-frog/providers"
 import { browser, storage } from "#imports"
+import { onConversationChange } from "@/utils/chat/store"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
+import { GLOSSARY_REVISION_KEY } from "@/utils/constants/glossary"
 import { db } from "@/utils/db/dexie/db"
 import { authenticate, gatewayOrigin, revoke } from "@/utils/gateway/client"
 import { deriveKey } from "@/utils/gateway/encryption"
@@ -214,6 +216,8 @@ export function setupGateway(ready: Promise<void>) {
     rememberTranslation(data, sender.tab?.incognito),
   )
   storage.watch(`local:${CONFIG_STORAGE_KEY}`, schedule)
+  storage.watch(GLOSSARY_REVISION_KEY, schedule)
+  onConversationChange(schedule)
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARM) void submit({ type: "sync", refresh: true })
   })

@@ -7,6 +7,15 @@ import { lastTurnOf } from "./types"
 /** The most conversations kept; the oldest go when a new one is saved past it. */
 export const KEPT_CONVERSATIONS = 100
 
+// Chat writes and the private sync scheduler share the extension background.
+// Remote snapshots bypass this store so restoring a conversation won't echo it.
+const conversationChanges = new EventTarget()
+
+export function onConversationChange(listener: () => void) {
+  conversationChanges.addEventListener("change", listener)
+  return () => conversationChanges.removeEventListener("change", listener)
+}
+
 export type ChatConversationRecord = Pick<
   ChatConversation,
   "id" | "title" | "createdAt" | "updatedAt" | "messages"
@@ -22,20 +31,22 @@ export async function readConversation(id: string): Promise<ChatConversationReco
 
 export async function writeConversation(record: ChatConversationRecord): Promise<void> {
   const { id, title, createdAt, updatedAt, messages } = record
-  const waiting = lastTurnOf(messages)?.status === "waiting"
+  const status = lastTurnOf(messages)?.status
   await db.chatConversation.put({
     id,
     title,
     createdAt,
     updatedAt,
     messages,
-    ...(waiting && { waitingSince: updatedAt }),
+    ...(status === "waiting" && { waitingSince: updatedAt }),
   })
+  if (status !== "running") conversationChanges.dispatchEvent(new Event("change"))
 }
 
 /** Lets go of a conversation, and of the images attached in it. */
 export async function deleteConversation(id: string): Promise<void> {
   await db.chatConversation.delete(id)
+  conversationChanges.dispatchEvent(new Event("change"))
   await deleteChatImages([id])
 }
 

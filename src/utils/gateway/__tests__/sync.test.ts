@@ -7,6 +7,12 @@ import {
 import { Dexie } from "dexie"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
+import {
+  createConversationRecord,
+  deleteConversation,
+  onConversationChange,
+  writeConversation,
+} from "@/utils/chat/store"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
@@ -204,6 +210,36 @@ describe("device sync", () => {
       historyCount: 0,
       history: [],
     })
+  })
+
+  it("schedules sync for finished and deleted conversations, not each step of a turn", async () => {
+    const schedule = vi.fn<() => void>()
+    const unsubscribe = onConversationChange(schedule)
+    try {
+      const chat = createConversationRecord("active")
+      chat.messages = [
+        { id: "question", role: "user", parts: [{ type: "text", text: "Weather" }] },
+        { id: "reply", role: "assistant", metadata: { turn: { status: "running" } }, parts: [] },
+      ]
+      await writeConversation(chat)
+      expect(schedule).not.toHaveBeenCalled()
+      chat.messages[1]!.metadata = { turn: { status: "done" } }
+      await writeConversation(chat)
+      expect(schedule).toHaveBeenCalledTimes(1)
+      await syncDevice(device)
+      expect(await unseal(key, device.accountId, "chat", cloud.documents.chat!)).toMatchObject({
+        conversations: [{ id: "active", messages: chat.messages }],
+      })
+      await deleteConversation(chat.id)
+      expect(schedule).toHaveBeenCalledTimes(2)
+      await syncDevice(device)
+      expect(await unseal(key, device.accountId, "chat", cloud.documents.chat!)).toEqual({
+        conversations: [],
+        images: [],
+      })
+    } finally {
+      unsubscribe()
+    }
   })
 
   it("restores history, glossary, chat and images while keeping credentials on each device", async () => {
