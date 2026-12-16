@@ -111,7 +111,9 @@ async function executeQueuedTranslation<TContext>(
   const targetLangName = LANGUAGE_ENGLISH_NAMES[langConfig.targetCode]
   const { systemPromptBlocks, prompt, diagnostics } = await promptResolver(targetLangName, text, {
     isBatch: options.isBatch,
-    ...(!options.isBatch && route === "pageTranslation" && isGatewayModel(system.providerId)
+    ...(!options.isBatch &&
+    (route === "pageTranslation" || route === "inputTranslation") &&
+    isGatewayModel(system.providerId)
       ? { fallbackEndonym: LANGUAGE_ENDONYMS[langConfig.targetCode] }
       : {}),
     context: options.context,

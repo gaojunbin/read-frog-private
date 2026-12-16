@@ -46,7 +46,9 @@ import { replacePromptTokens, sumPromptPartChars } from "./prompt-parts"
  */
 export const PAGE_BATCH_FORMAT: BatchFormat = SEPARATED_BATCH_FORMAT
 
-const chineseRetryPrompts: Record<string, string> = {
+const localizedRetryPrompts: Record<string, string> = {
+  English:
+    "Translate the entire message into natural English. Keep line breaks. Output only the translation.",
   简体中文:
     "请把用户输入的文本（包括标题）准确翻译成简体中文，注意结合上下文理解词义。仅输出译文。",
   繁體中文:
@@ -287,7 +289,7 @@ export function getTranslatePromptFromConfig(
       : undefined
   // Small models can still echo a heading if an English instruction precedes
   // the source in the user message. Keep that turn for the source alone.
-  const localizedRetry = fallbackEndonym && chineseRetryPrompts[fallbackEndonym]
+  const localizedRetry = fallbackEndonym && localizedRetryPrompts[fallbackEndonym]
   const system = renderSystemPromptBlocks(
     fallbackEndonym
       ? [

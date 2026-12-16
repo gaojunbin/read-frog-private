@@ -322,7 +322,7 @@ describe("translation queue helpers", () => {
       "志愿者在北边的小路旁种下野花。",
     ]
 
-    async function startPage(glossaryTerms?: MatchedTerm[]) {
+    async function startPage(glossaryTerms?: MatchedTerm[], input = false) {
       getTranslatePromptMock.mockImplementation(async (_language: string, text: string) => ({
         systemPromptBlocks: ["Translate accurately"],
         prompt: text,
@@ -335,7 +335,9 @@ describe("translation queue helpers", () => {
         handler({
           data: {
             text,
-            langConfig: { ...DEFAULT_CONFIG.language, targetCode: "zh-Hans" },
+            langConfig: input
+              ? { ...DEFAULT_CONFIG.language, sourceCode: "zh-Hans", targetCode: "en" }
+              : { ...DEFAULT_CONFIG.language, targetCode: "zh-Hans" },
             providerRef: {
               kind: "system",
               providerId: "read-frog-ai:private-standard",
@@ -344,16 +346,62 @@ describe("translation queue helpers", () => {
               modelRevision: "normal-r1",
               reasoning: null,
             },
-            hostedFeature: "pageTranslation",
+            hostedFeature: input ? "inputTranslation" : "pageTranslation",
             scheduleAt: Date.now(),
             hash: `private-${text}`,
-            sessionId: "harbor",
+            sessionId: input ? undefined : "harbor",
             glossaryTerms,
           },
           sender: { tab: { id: 8 } },
         })
       return { translate, remember }
     }
+
+    it("retranslates a partially copied input from the model and an older cache entry", async () => {
+      const { translate, remember } = await startPage([], true)
+      const source = "园丁打了蓝色的大门。"
+      const mixed = "The gardener打了蓝色的大门。"
+      const complete = "The gardener hit the blue gate."
+      runStreamTextInBackgroundMock
+        .mockResolvedValueOnce({ output: mixed })
+        .mockResolvedValue({ output: complete })
+      expect(await translate(source)).toBe(complete)
+      translationCacheGetMock.mockResolvedValueOnce({ translation: mixed })
+      expect(await translate(source)).toBe(complete)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(3)
+      expect(getTranslatePromptMock).toHaveBeenLastCalledWith(
+        "English",
+        source,
+        expect.objectContaining({ fallbackEndonym: "English" }),
+      )
+      expect(remember).not.toHaveBeenCalledWith(
+        expect.objectContaining({ translation: mixed }),
+        undefined,
+      )
+      expect(translationCachePutMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ translation: complete }),
+      )
+    })
+
+    it("leaves the input intact and skips the cache if a retry still copies the sentence", async () => {
+      const { translate, remember } = await startPage([], true)
+      runStreamTextInBackgroundMock.mockResolvedValue({ output: "The gardener打了蓝色的大门。" })
+      expect(await translate("园丁打了蓝色的大门。")).toBe("")
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(2)
+      expect(translationCachePutMock).not.toHaveBeenCalled()
+      expect(remember).not.toHaveBeenCalled()
+    })
+
+    it("respects protected Chinese terms in translated input", async () => {
+      const { translate } = await startPage(
+        [{ source: "蓝色的大门", matchKey: "蓝色的大门", target: "", keepOriginal: true }],
+        true,
+      )
+      const mixed = "I am reading 蓝色的大门."
+      translationCacheGetMock.mockResolvedValueOnce({ translation: mixed })
+      expect(await translate("我正在读蓝色的大门。")).toBe(mixed)
+      expect(runStreamTextInBackgroundMock).not.toHaveBeenCalled()
+    })
 
     it("retries only the untranslated members of a full-length batch", async () => {
       const { translate, remember } = await startPage()

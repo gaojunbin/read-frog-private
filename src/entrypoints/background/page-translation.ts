@@ -132,14 +132,27 @@ export function setupPageTranslationHandlers(
       },
     } = message
     const scope = buildTranslationScopeKey(message.sender, sessionId)
-    const privatePage =
+    const privateInput = routing.hostedFeature === "inputTranslation"
+    const checkGatewayTranslation =
       providerRef.kind === "system" &&
       isGatewayModel(providerRef.providerId) &&
-      routing.hostedFeature === "pageTranslation"
+      (routing.hostedFeature === "pageTranslation" || privateInput)
 
     // A model can preserve every separator but copy some paragraphs verbatim.
     // Names, protected terms and text already in the target language can legitimately match.
     async function missedPassage(translation: string) {
+      // A small model sometimes translates just the subject of a typed sentence.
+      // Allow short names and any wording explicitly required by the glossary.
+      if (privateInput) {
+        const phrases = translation.match(/\p{Script=Han}{4,}/gu) ?? []
+        for (const phrase of phrases) {
+          if (!text.includes(phrase) || canWriteText(langConfig.targetCode, phrase)) continue
+          const protectedPhrase = glossaryTerms?.some((term) =>
+            (term.keepOriginal ? term.source : term.target).includes(phrase),
+          )
+          if (!protectedPhrase) return true
+        }
+      }
       if (translation.trim() && !isNoTranslationSentinel(translation)) {
         const source = normalizeForComparison(text)
         const answer = normalizeForComparison(translation)
@@ -195,7 +208,9 @@ export function setupPageTranslationHandlers(
         : undefined
     if (
       cached &&
-      (!privatePage || cached.retriedIndividually || !(await needsRetry(cached.translation)))
+      (!checkGatewayTranslation ||
+        cached.retriedIndividually ||
+        !(await needsRetry(cached.translation)))
     ) {
       // A "no translation needed" answer is cached like any other, so one
       // wrong verdict keeps a paragraph untranslated until the entry expires.
@@ -240,7 +255,7 @@ export function setupPageTranslationHandlers(
         scope,
       }
       result = cached?.translation ?? (await batchQueue.enqueue(data))
-      if (privatePage && (cached || (await needsRetry(result)))) {
+      if (checkGatewayTranslation && (cached || (await needsRetry(result)))) {
         if (scope && cancelledScopes.has(scope)) throw new TranslationCancelledError(scope)
         const retry = await executeIndividual(data)
         retriedIndividually = true
