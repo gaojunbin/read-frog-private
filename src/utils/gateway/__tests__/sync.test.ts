@@ -8,7 +8,7 @@ import { db } from "@/utils/db/dexie/db"
 import { download, gatewayOrigin } from "../client"
 import { emptySnapshot } from "../documents"
 import { deriveKey, seal, unseal } from "../encryption"
-import { recordTranslation } from "../local"
+import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
 import { syncDevice } from "../sync"
 
@@ -133,6 +133,28 @@ describe("device sync", () => {
   afterEach(async () => {
     vi.unstubAllGlobals()
     await db.delete()
+  })
+
+  it("returns only the account display fields and requested history to the options page", async () => {
+    await recordTranslation({ kind: "hub", source: "boat", translation: "船", target: "zh" })
+    const summary = await readGatewayStatus(false)
+    expect(summary).toEqual({
+      signedIn: true,
+      email: device.email,
+      origin: device.origin,
+      historyCount: 1,
+      history: [],
+    })
+    expect((await readGatewayStatus(true)).history).toMatchObject([{ source: "boat" }])
+
+    await db.gatewayDevice.put({ ...device, replacing: true })
+    expect(await readGatewayStatus(true)).toMatchObject({ historyCount: 0, history: [] })
+    await db.gatewayDevice.put({ ...device, session: undefined })
+    expect(await readGatewayStatus(true)).toMatchObject({
+      signedIn: false,
+      historyCount: 0,
+      history: [],
+    })
   })
 
   it("restores secrets, translation history, glossary, chat and image on a clean installation", async () => {

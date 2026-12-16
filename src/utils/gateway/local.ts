@@ -1,5 +1,5 @@
 import type { Snapshot } from "./documents"
-import type { GatewayBase, GatewayDevice, TranslationResult } from "./types"
+import type { GatewayBase, GatewayDevice, GatewayStatus, TranslationResult } from "./types"
 import { dequal } from "dequal"
 import { addBackup } from "@/utils/backup/storage"
 import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
@@ -12,6 +12,30 @@ import { bumpGlossaryRevision } from "@/utils/glossary/repository"
 import { readLocalGlossary, toStoredTerm } from "@/utils/glossary/sync/local-store"
 import { HISTORY_LIMIT } from "./documents"
 import { GatewayError, RevisionChanged } from "./types"
+
+// Reading a device record also deserializes its CryptoKey. Keep that in the
+// background context: the iOS Safari options page can stall on this read.
+export function readGatewayStatus(includeHistory: boolean): Promise<GatewayStatus> {
+  return db.transaction("r", db.gatewayDevice, db.translationHistory, async () => {
+    const device = await db.gatewayDevice.get("device")
+    const signedIn = !!device?.session
+    const canReadHistory = signedIn && !device?.replacing
+    const history =
+      canReadHistory && includeHistory
+        ? await db.translationHistory.orderBy("createdAt").reverse().toArray()
+        : []
+    return {
+      signedIn,
+      origin: device?.origin,
+      email: device?.email,
+      issue: device?.issue,
+      syncedAt: device?.syncedAt,
+      historyCount:
+        canReadHistory && !includeHistory ? await db.translationHistory.count() : history.length,
+      history,
+    }
+  })
+}
 
 export async function recordTranslation(result: TranslationResult) {
   if (!result.source || !result.translation) return false

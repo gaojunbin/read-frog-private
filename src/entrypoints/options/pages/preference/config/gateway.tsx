@@ -1,44 +1,35 @@
-import type { GatewayAction, GatewayIssue, TranslationEntry } from "@/utils/gateway/types"
-import { liveQuery } from "dexie"
+import type { GatewayAction, GatewayIssue, GatewayStatus } from "@/utils/gateway/types"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/base-ui/button"
 import { Input } from "@/components/ui/base-ui/input"
-import { db } from "@/utils/db/dexie/db"
 import { i18n } from "@/utils/i18n"
-import { sendMessage } from "@/utils/message"
+import { onMessage, sendMessage } from "@/utils/message"
 import { ConfigItem } from "../../../components/config-item"
 
 const PREFIX = "options.preference.config.gateway"
 const CLOUD = "options.preference.config.cloudSync"
 
-async function status() {
-  const device = await db.gatewayDevice.get("device")
-  return {
-    signedIn: !!device?.session,
-    origin: device?.origin,
-    email: device?.email,
-    issue: device?.issue,
-    syncedAt: device?.syncedAt,
-  }
-}
-
-function History({ clear, busy }: { clear: () => void; busy: boolean }) {
-  const [rows, setRows] = useState<TranslationEntry[]>([])
-  useEffect(() => {
-    const subscription = liveQuery(() =>
-      db.translationHistory.orderBy("createdAt").reverse().toArray(),
-    ).subscribe(setRows)
-    return () => subscription.unsubscribe()
-  }, [])
+function History({
+  device,
+  clear,
+  busy,
+  onOpenChange,
+}: {
+  device: GatewayStatus
+  clear: () => void
+  busy: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   return (
-    <details className="w-full text-sm">
+    <details className="w-full text-sm" onToggle={(e) => onOpenChange(e.currentTarget.open)}>
       <summary className="cursor-pointer text-muted-foreground">
-        {i18n.t(`${PREFIX}.history`, [rows.length])}
+        {i18n.t(`${PREFIX}.history`, [device.historyCount])}
       </summary>
-      {rows.length > 0 && (
+      {device.history.length > 0 && (
         <>
           <ol className="mt-2 max-h-72 divide-y overflow-y-auto rounded-lg border px-3">
-            {rows.map((row) => (
+            {device.history.map((row) => (
               <li key={row.id} className="space-y-1 py-2 wrap-anywhere">
                 <time className="text-xs text-muted-foreground">
                   {new Date(row.createdAt).toLocaleString()} · {row.target}
@@ -70,16 +61,28 @@ function History({ clear, busy }: { clear: () => void; busy: boolean }) {
 }
 
 export function GatewayConfigItem() {
-  const [device, setDevice] = useState<Awaited<ReturnType<typeof status>>>()
+  const [includeHistory, setIncludeHistory] = useState(false)
+  const {
+    data: device,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["gatewayStatus", includeHistory],
+    queryFn: () => sendMessage("gatewayStatus", { includeHistory }),
+    placeholderData: keepPreviousData,
+    gcTime: 0,
+    networkMode: "always",
+    meta: { suppressToast: true },
+  })
   const [issue, setIssue] = useState<GatewayIssue | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    const subscription = liveQuery(status).subscribe({
-      next: setDevice,
-      error: () => setIssue("failed"),
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+  useEffect(
+    () =>
+      onMessage("gatewayChanged", () => {
+        if (!busy) void refetch()
+      }),
+    [busy, refetch],
+  )
 
   async function run(action: GatewayAction) {
     if (busy) return
@@ -94,15 +97,16 @@ export function GatewayConfigItem() {
       } else if (!device?.signedIn || action.type === "logout") {
         setIssue(result)
       }
-      setDevice(await status())
     } catch {
       setIssue("failed")
     } finally {
+      if (action.type === "logout") setIncludeHistory(false)
+      await refetch()
       setBusy(false)
     }
   }
 
-  const error = issue ?? device?.issue
+  const error = issue ?? device?.issue ?? (isError ? "failed" : null)
   return (
     <ConfigItem
       id="self-hosted-sync"
@@ -138,12 +142,17 @@ export function GatewayConfigItem() {
                 </Button>
               </div>
             </div>
-            <History clear={() => void run({ type: "clearHistory" })} busy={busy} />
+            <History
+              device={device}
+              clear={() => void run({ type: "clearHistory" })}
+              busy={busy}
+              onOpenChange={setIncludeHistory}
+            />
           </>
         ) : (
           device && (
             <form
-              className="grid gap-3"
+              className="grid gap-3 max-md:[&_input]:h-10 max-md:[&_input]:text-base"
               onSubmit={(event) => {
                 event.preventDefault()
                 const data = new FormData(event.currentTarget)

@@ -2,4 +2,4 @@
 "@read-frog/extension": minor
 ---
 
-feat(sync): add a self-hosted account for encrypted provider settings, glossaries, translations and chats with Safari background page support
+feat(sync): sync encrypted provider settings, glossaries, translations and chats with a self-hosted account, including Safari on iPhone and iPad

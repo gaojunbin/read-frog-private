@@ -66,6 +66,16 @@ export interface TranslationEntry {
   kind: "page" | "selection" | "hub"
 }
 
+export interface GatewayStatus {
+  signedIn: boolean
+  origin?: string
+  email?: string
+  syncedAt?: number
+  issue?: GatewayIssue
+  historyCount: number
+  history: TranslationEntry[]
+}
+
 export type TranslationResult = Omit<TranslationEntry, "id" | "createdAt">
 
 export class GatewayError extends Error {

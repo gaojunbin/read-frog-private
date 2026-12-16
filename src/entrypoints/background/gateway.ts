@@ -9,13 +9,18 @@ import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
 import { authenticate, gatewayOrigin, revoke } from "@/utils/gateway/client"
 import { deriveKey } from "@/utils/gateway/encryption"
-import { recordTranslation } from "@/utils/gateway/local"
+import { readGatewayStatus, recordTranslation } from "@/utils/gateway/local"
 import { syncDevice } from "@/utils/gateway/sync"
 import { GatewayError } from "@/utils/gateway/types"
-import { onMessage } from "@/utils/message"
+import { onMessage, sendMessage } from "@/utils/message"
 import { refreshChatBadge } from "./chat/badge"
 
 const ALARM = "read-frog-self-hosted-sync"
+
+function isOptionsPage(sender: { url?: string; tab?: { url?: string } }) {
+  const page = (sender.url ?? sender.tab?.url)?.split(/[?#]/)[0]
+  return page === browser.runtime.getURL("/options.html")
+}
 
 async function connect(
   action: Extract<GatewayAction, { email: string }>,
@@ -91,6 +96,7 @@ export function setupGateway(ready: Promise<void>) {
       .then(() => run(action))
       .catch((error): GatewayIssue => (error instanceof GatewayError ? error.issue : "failed"))
     queue = task
+    void task.then(() => sendMessage("gatewayChanged")).catch(() => {})
     return task
   }
   const sync = () => {
@@ -110,9 +116,12 @@ export function setupGateway(ready: Promise<void>) {
       .catch(() => {})
   }
   onMessage("gatewayAction", ({ data, sender }) => {
-    const page = (sender.url ?? sender.tab?.url)?.split(/[?#]/)[0]
-    if (page !== browser.runtime.getURL("/options.html")) return "failed" as const
+    if (!isOptionsPage(sender)) return "failed" as const
     return submit(data)
+  })
+  onMessage("gatewayStatus", ({ data, sender }) => {
+    if (!isOptionsPage(sender)) throw new GatewayError("failed")
+    return readGatewayStatus(data.includeHistory)
   })
   onMessage("recordTranslation", ({ data, sender }) =>
     rememberTranslation(data, sender.tab?.incognito),
