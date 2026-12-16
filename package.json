@@ -1,9 +1,23 @@
 {
   "name": "read-frog-gateway",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.0.0" },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.104",
+    "@orpc/server": "1.17.3",
+    "@read-frog/api-contract": "0.54.0",
+    "@read-frog/definitions": "0.30.0",
+    "franc": "6.2.0",
+    "ts-fsrs": "5.2.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@orpc/client": "1.17.3"
+  },
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test"

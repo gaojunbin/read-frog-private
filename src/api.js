@@ -1,4 +1,8 @@
 import { createServer } from "node:http"
+import { ORPCError } from "@orpc/server"
+import { ORPC_PREFIX } from "@read-frog/definitions"
+import { createRpc } from "./rpc.js"
+import { settings } from "./settings.js"
 import { createAuth } from "./auth.js"
 import { HttpError, requireValue } from "./errors.js"
 import { openStore } from "./store.js"
@@ -59,13 +63,15 @@ function bearer(req) {
 }
 
 export function createGateway({
-  path, sessionDays = 30, allowRegistration = true, trustProxy = false,
+  path, sessionDays = 30, allowRegistration = true, trustProxy = false, registrationEmails,
+  config = settings({}),
 }) {
   if (!Number.isInteger(sessionDays) || sessionDays < 1 || sessionDays > 365) {
     throw new Error("SESSION_DAYS must be an integer between 1 and 365")
   }
-  const store = openStore(path, sessionDays)
-  const signIn = createAuth(store, { allowRegistration, trustProxy })
+  const store = openStore(path, sessionDays, config.defaultPlan)
+  const signIn = createAuth(store, { allowRegistration, trustProxy, registrationEmails })
+  const rpc = createRpc(store, config)
 
   async function route(req) {
     const url = new URL(req.url, "http://localhost")
@@ -73,22 +79,40 @@ export function createGateway({
     switch (action) {
       case "GET /healthz":
         store.health()
-        return { status: "ok", protocol: 1 }
-      case "POST /v1/register":
-      case "POST /v1/login":
-        return signIn(req, await readJson(req, 4096), url.pathname === "/v1/register")
-      case "GET /v1/session":
-        return store.authenticate(bearer(req))
-      case "DELETE /v1/session":
+        return { status: "ok", protocol: 2, version: 2 }
+      case "POST /api/identity/sign-up/email":
+      case "POST /api/identity/sign-in/email":
+        return signIn(req, await readJson(req, 4096), url.pathname === "/api/identity/sign-up/email")
+      case "GET /api/identity/get-session": {
+        const account = store.authenticate(bearer(req))
+        const { id, email, sessionId, expiresAt, createdAt, signedInAt, lastSeen } = account
+        return {
+          user: { id, email, name: email.split("@")[0], image: null, emailVerified: false,
+            createdAt: new Date(createdAt), updatedAt: new Date(signedInAt),
+            services: account.plan === "free" ? [] : Object.keys(config.services).filter(key => config.services[key]) },
+          session: { id: sessionId, userId: id, expiresAt: new Date(expiresAt),
+            createdAt: new Date(signedInAt), updatedAt: new Date(lastSeen) },
+        }
+      }
+      case "GET /api/identity/signed-in-browsers/list":
+        return store.devices(store.authenticate(bearer(req)).id)
+      case "POST /api/identity/signed-in-browsers/sign-out": {
+        const { id } = await readJson(req, 4096)
+        requireValue(typeof id === "string", 400, "invalid_device")
+        return store.revokeDevices(store.authenticate(bearer(req)), id)
+      }
+      case "POST /api/identity/revoke-other-sessions":
+        return store.revokeDevices(store.authenticate(bearer(req)))
+      case "POST /api/identity/sign-out":
         store.signOut(bearer(req))
         return { signedOut: true }
-      case "GET /v1/sync": {
+      case "GET /api/account/snapshot": {
         const { id } = store.authenticate(bearer(req))
         const since = url.searchParams.get("since") ?? "0"
         requireValue(/^\d+$/.test(since), 400, "invalid_revision")
         return store.read(id, revision(Number(since)))
       }
-      case "PUT /v1/sync": {
+      case "PUT /api/account/snapshot": {
         const token = bearer(req)
         store.authenticate(token)
         const { baseRevision, documents } = await readJson(req, 57 * MiB)
@@ -110,16 +134,38 @@ export function createGateway({
     if (origin && /^(safari-web|chrome|moz)-extension:\/\/[a-zA-Z0-9-]+$/.test(origin)) {
       res.setHeader("Access-Control-Allow-Origin", origin)
       res.setHeader("Vary", "Origin")
-      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
-      res.setHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, PUT, OPTIONS")
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Orpc-Source, X-Read-Frog-Context")
+      res.setHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS")
       if (req.method === "OPTIONS") {
         res.writeHead(204).end()
         return
       }
     }
     try {
+      if (req.url.startsWith(ORPC_PREFIX + "/")) {
+        const token = bearer(req)
+        store.authenticate(token)
+        const account = () => {
+          try {
+            return store.authenticate(token)
+          } catch (error) {
+            if (error.status === 401) throw new ORPCError("UNAUTHORIZED")
+            throw error
+          }
+        }
+        res.removeHeader("Content-Type")
+        res.setHeader("X-Accel-Buffering", "no")
+        const result = await rpc.handle(req, res, { prefix: ORPC_PREFIX, context: { account } })
+        if (result.matched) return
+        res.setHeader("Content-Type", "application/json; charset=utf-8")
+        throw new HttpError(404, "not_found")
+      }
       res.end(JSON.stringify(await route(req)))
     } catch (error) {
+      if (res.headersSent) {
+        res.destroy()
+        return
+      }
       const known = error instanceof HttpError
       if (!known) console.error("Request failed", error?.code ?? "internal_error")
       if (!req.complete) {

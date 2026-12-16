@@ -23,7 +23,7 @@ function charge(buckets, key, limit) {
   buckets.set(key, { count: 1, until: now + 60_000 })
 }
 
-export function createAuth(store, { allowRegistration, trustProxy }) {
+export function createAuth(store, { allowRegistration, trustProxy, registrationEmails }) {
   const buckets = new Map()
   let pending = 0
 
@@ -36,6 +36,9 @@ export function createAuth(store, { allowRegistration, trustProxy }) {
     requireValue(!register || allowRegistration, 403, "registration_closed")
 
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
+    if (register && registrationEmails?.size) {
+      requireValue(registrationEmails.has(email), 403, "registration_closed")
+    }
     requireValue(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email), 400, "invalid_email")
     const { password } = body
     requireValue(typeof password === "string" && password.length >= 10 && password.length <= 256,
@@ -49,9 +52,12 @@ export function createAuth(store, { allowRegistration, trustProxy }) {
     pending++
     try {
       const verifier = await derive(password, salt, 64, options)
-      if (register) return store.signIn(email, null, { salt, verifier })
+      const userAgent = req.headers["user-agent"]?.slice(0, 512)
+      if (register) return store.signIn(email, null, {
+        salt, verifier, firstOnly: allowRegistration === "first",
+      }, userAgent)
       requireValue(account && timingSafeEqual(verifier, account.verifier), 401, "invalid_credentials")
-      return store.signIn(email, account.id)
+      return store.signIn(email, account.id, undefined, userAgent)
     } finally {
       pending--
     }

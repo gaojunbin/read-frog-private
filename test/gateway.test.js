@@ -38,10 +38,10 @@ async function start(t, options = {}) {
     return response.status === 204 ? null : response.json()
   }
 
-  const register = async (account = credentials()) => call("POST", "/v1/register", { data: account })
-  const get = (token, since = 0, status = 200) => call("GET", "/v1/sync?since=" + since, { token, status })
+  const register = async (account = credentials()) => call("POST", "/api/identity/sign-up/email", { data: account })
+  const get = (token, since = 0, status = 200) => call("GET", "/api/account/snapshot?since=" + since, { token, status })
   const put = (token, baseRevision, documents, status = 200) =>
-    call("PUT", "/v1/sync", { token, data: { baseRevision, documents }, status })
+    call("PUT", "/api/account/snapshot", { token, data: { baseRevision, documents }, status })
   return { stop, call, register, get, put }
 }
 
@@ -50,9 +50,9 @@ test("registration, login, per-device logout and per-user data isolation", async
   const account = credentials("Reader@Example.com")
   const first = await register(account)
   assert.equal(first.email, "reader@example.com")
-  await call("POST", "/v1/register", { data: account, status: 409 })
-  await call("POST", "/v1/login", { data: credentials(), status: 401 })
-  const second = await call("POST", "/v1/login", { data: { ...account, email: first.email } })
+  await call("POST", "/api/identity/sign-up/email", { data: account, status: 409 })
+  await call("POST", "/api/identity/sign-in/email", { data: credentials(), status: 401 })
+  const second = await call("POST", "/api/identity/sign-in/email", { data: { ...account, email: first.email } })
   const other = await register(credentials("other@example.com"))
   assert.equal(first.id, second.id)
   assert.notEqual(first.token, second.token)
@@ -60,7 +60,7 @@ test("registration, login, per-device logout and per-user data isolation", async
   assert.deepEqual(await put(first.token, 0, { config }), { revision: 1 })
   assert.deepEqual(await get(second.token), { revision: 1, documents: { config: { revision: 1, payload: config } } })
   assert.deepEqual(await get(other.token), { revision: 0, documents: {} })
-  await call("DELETE", "/v1/session", { token: first.token })
+  await call("POST", "/api/identity/sign-out", { token: first.token })
   await get(first.token, 0, 401)
   await put(first.token, 1, { config }, 401)
   assert.equal((await get(second.token)).revision, 1)
@@ -98,8 +98,8 @@ test("SQLite survives restart with hashed credentials, expiry and closed registr
   assert.ok(!disk.includes(token))
   const restarted = await start(t, { path, allowRegistration: false })
   assert.equal((await restarted.get(token)).documents.glossary.payload, glossary)
-  await restarted.call("POST", "/v1/register", { data: credentials("another@example.com"), status: 403 })
-  await restarted.call("POST", "/v1/login", { data: account })
+  await restarted.call("POST", "/api/identity/sign-up/email", { data: credentials("another@example.com"), status: 403 })
+  await restarted.call("POST", "/api/identity/sign-in/email", { data: account })
   const db = new DatabaseSync(path)
   db.exec("UPDATE sessions SET expires_at=0")
   db.close()
@@ -108,12 +108,13 @@ test("SQLite survives restart with hashed credentials, expiry and closed registr
 
 test("validates document limits, request format, and extension preflights", async t => {
   const { call, register, get, put } = await start(t)
-  assert.equal((await call("GET", "/healthz")).protocol, 1)
-  await call("OPTIONS", "/v1/sync", { headers: { Origin: "safari-web-extension://1234-5678" }, status: 204 })
-  await call("POST", "/v1/login", { data: credentials(), headers: { "Content-Type": "text/plain" }, status: 415 })
-  await call("POST", "/v1/login", { data: "a".repeat(5000), status: 413 })
-  await call("POST", "/v1/register", { data: credentials("broken"), status: 400 })
-  await call("POST", "/v1/register", { data: { ...credentials(), password: "short" }, status: 400 })
+  assert.equal((await call("GET", "/healthz")).protocol, 2)
+  await call("PUT", "/v1/sync", { status: 404 })
+  await call("OPTIONS", "/api/account/snapshot", { headers: { Origin: "safari-web-extension://1234-5678" }, status: 204 })
+  await call("POST", "/api/identity/sign-in/email", { data: credentials(), headers: { "Content-Type": "text/plain" }, status: 415 })
+  await call("POST", "/api/identity/sign-in/email", { data: "a".repeat(5000), status: 413 })
+  await call("POST", "/api/identity/sign-up/email", { data: credentials("broken"), status: 400 })
+  await call("POST", "/api/identity/sign-up/email", { data: { ...credentials(), password: "short" }, status: 400 })
   await get(undefined, 0, 401)
   const { token } = await register()
   await get(token, "abc", 400)

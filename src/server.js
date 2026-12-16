@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { createGateway } from "./api.js"
+import { settings } from "./settings.js"
 
 function flag(name, fallback) {
   const value = process.env[name]
@@ -15,7 +16,10 @@ mkdirSync(dir, { recursive: true })
 const server = createGateway({
   path: join(dir, "gateway.sqlite"),
   sessionDays: Number(process.env.SESSION_DAYS ?? 30),
-  allowRegistration: flag("ALLOW_REGISTRATION", true),
+  allowRegistration: process.env.ALLOW_REGISTRATION === "first" ? "first" : flag("ALLOW_REGISTRATION", false),
+  registrationEmails: new Set((process.env.REGISTRATION_EMAILS ?? "")
+    .toLowerCase().split(",").map(value => value.trim()).filter(Boolean)),
+  config: settings(process.env),
   trustProxy: flag("TRUST_PROXY", false),
 })
 

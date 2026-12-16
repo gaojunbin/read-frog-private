@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite"
 import { randomBytes, randomUUID, createHash } from "node:crypto"
+import { MAX_SIGNED_IN_SESSIONS } from "@read-frog/definitions"
 import { requireValue } from "./errors.js"
 
 const tokenHash = token => createHash("sha256").update(token).digest("hex")
@@ -17,7 +18,7 @@ function transaction(db, operation) {
   }
 }
 
-export function openStore(path, sessionDays) {
+export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
   const db = new DatabaseSync(path)
   db.exec(`
     PRAGMA journal_mode = WAL;
@@ -40,6 +41,16 @@ export function openStore(path, sessionDays) {
       expires_at INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS plans (
+      account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+      plan TEXT NOT NULL CHECK(plan IN ('free', 'pro', 'ultra')),
+      until_ms INTEGER
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS daily_requests (
+      account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+      day INTEGER NOT NULL,
+      used INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS documents (
       account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       name TEXT NOT NULL,
@@ -49,10 +60,25 @@ export function openStore(path, sessionDays) {
     ) STRICT;
   `)
 
+  // Version 1 stored only a token digest. Devices need a separate public id.
+  transaction(db, () => {
+    if (!db.prepare("PRAGMA table_info(sessions)").all().some(row => row.name === "public_id")) {
+      db.exec(`
+        ALTER TABLE sessions ADD COLUMN public_id TEXT;
+        ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+        ALTER TABLE sessions ADD COLUMN last_seen INTEGER;
+        UPDATE sessions SET public_id = lower(hex(randomblob(16))), last_seen = created_at;
+        CREATE UNIQUE INDEX session_public_id ON sessions(public_id);
+      `)
+    }
+  })
   const readAccount = db.prepare("SELECT id, salt, verifier FROM accounts WHERE email = ?")
   const accountByToken = db.prepare(`
-    SELECT a.id, a.email, s.expires_at AS expiresAt
+    SELECT a.id, a.email, a.created_at AS createdAt, s.public_id AS sessionId,
+      s.created_at AS signedInAt, s.last_seen AS lastSeen, s.expires_at AS expiresAt,
+      p.plan, p.until_ms AS planUntil
     FROM sessions s JOIN accounts a ON s.account_id = a.id
+    LEFT JOIN plans p ON p.account_id = a.id
     WHERE s.digest = ? AND s.expires_at > ?
   `)
   const revisionFor = db.prepare("SELECT revision FROM accounts WHERE id = ?")
@@ -66,24 +92,68 @@ export function openStore(path, sessionDays) {
   `)
 
   return {
+    db,
+    transaction: operation => transaction(db, operation),
     close: () => db.close(),
     health: () => db.prepare("SELECT 1 FROM accounts LIMIT 1").get(),
     lookup: email => readAccount.get(email),
     authenticate(token) {
-      const session = accountByToken.get(tokenHash(token), Date.now())
+      const now = Date.now()
+      const session = accountByToken.get(tokenHash(token), now)
       requireValue(session, 401, "unauthorized")
+      if (session.lastSeen < now - 60_000) {
+        db.prepare("UPDATE sessions SET last_seen = ? WHERE public_id = ?").run(now, session.sessionId)
+      }
+      session.plan ??= defaultPlan
+      if (session.planUntil !== null && session.planUntil <= now) session.plan = "free"
       return session
+    },
+    devices(id) {
+      return db.prepare(`SELECT public_id AS id, user_agent AS userAgent, created_at AS createdAt,
+        last_seen AS updatedAt FROM sessions WHERE account_id = ? AND expires_at > ?
+        ORDER BY last_seen DESC`).all(id, Date.now())
+    },
+    revokeDevices({ id, sessionId }, target) {
+      if (target === undefined) {
+        db.prepare("DELETE FROM sessions WHERE account_id = ? AND public_id != ?").run(id, sessionId)
+      } else {
+        requireValue(typeof target === "string" && target !== sessionId, 400, "invalid_device")
+        const result = db.prepare("DELETE FROM sessions WHERE account_id = ? AND public_id = ?")
+          .run(id, target)
+        requireValue(result.changes === 1, 404, "device_not_found")
+      }
+      return { success: true }
+    },
+    usage(id, day) {
+      return db.prepare("SELECT used FROM daily_requests WHERE account_id = ? AND day = ?")
+        .get(id, day)?.used ?? 0
+    },
+    reserve(id, day, limit) {
+      const result = db.prepare(`
+        INSERT INTO daily_requests(account_id, day, used) VALUES (?, ?, 1)
+        ON CONFLICT(account_id) DO UPDATE SET
+          day = excluded.day, used = CASE WHEN day = excluded.day THEN used + 1 ELSE 1 END
+        WHERE day != excluded.day OR ? = 0 OR used < ?
+      `).run(id, day, limit, limit)
+      return result.changes === 1
+    },
+    refund(id, day) {
+      db.prepare("UPDATE daily_requests SET used = used - 1 WHERE account_id = ? AND day = ? AND used > 0")
+        .run(id, day)
     },
     signOut(token) {
       db.prepare("DELETE FROM sessions WHERE digest = ?").run(tokenHash(token))
     },
-    signIn(email, accountId, registration) {
+    signIn(email, accountId, registration, userAgent = null) {
       const id = accountId ?? randomUUID()
       const token = randomBytes(32).toString("base64url")
       const now = Date.now()
       const expiresAt = now + sessionDays * 86_400_000
       return transaction(db, () => {
         if (registration) {
+          if (registration.firstOnly) {
+            requireValue(!db.prepare("SELECT 1 FROM accounts LIMIT 1").get(), 403, "registration_closed")
+          }
           const created = db.prepare(`
             INSERT INTO accounts(id, email, salt, verifier, created_at, last_login_at)
             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
@@ -93,9 +163,14 @@ export function openStore(path, sessionDays) {
           db.prepare("UPDATE accounts SET last_login_at = ? WHERE id = ?").run(now, id)
         }
         db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now)
-        db.prepare("INSERT INTO sessions(digest, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-          .run(tokenHash(token), id, now, expiresAt)
-        return { id, email, token, expiresAt }
+        const sessionId = randomUUID()
+        db.prepare(`INSERT INTO sessions(digest, account_id, created_at, expires_at, public_id, user_agent, last_seen)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`).run(tokenHash(token), id, now, expiresAt, sessionId, userAgent, now)
+        db.prepare(`DELETE FROM sessions WHERE account_id = ? AND public_id IN (
+          SELECT public_id FROM sessions WHERE account_id = ? AND public_id != ?
+          ORDER BY last_seen DESC, rowid DESC LIMIT -1 OFFSET ?
+        )`).run(id, id, sessionId, MAX_SIGNED_IN_SESSIONS - 1)
+        return { id, email, token, sessionId, expiresAt }
       })
     },
     read(id, since) {
