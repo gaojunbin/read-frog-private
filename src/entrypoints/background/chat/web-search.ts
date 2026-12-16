@@ -7,10 +7,15 @@ import {
   WEB_SEARCH_QUERY_MAX_CHARS,
   WebSearchQuotaExceededDataSchema,
 } from "@read-frog/api-contract"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { ANALYTICS_FEATURE } from "@/types/analytics"
 import { billingAction, logInAction, upgradeAction } from "@/utils/error-action"
 import { createLogger } from "@/utils/logging/logger"
-import { isORPCPublicAppError, isORPCUnauthorizedError } from "@/utils/notebase/errors"
+import {
+  isORPCForbiddenError,
+  isORPCPublicAppError,
+  isORPCUnauthorizedError,
+} from "@/utils/notebase/errors"
 import { backgroundOrpcClient } from "@/utils/orpc/background-client"
 import { WEB_ACCESS_OFF_NOTE, webAccessOn } from "./web-access"
 
@@ -81,12 +86,28 @@ function describeSearchFailure(error: unknown): { output: ChatToolOutput; lastin
   if (isORPCUnauthorizedError(error)) {
     return {
       output: {
-        text: `Searching the web needs the user to be signed in to Read Frog, and they are not. ${BUTTON_BELOW} Tell them to sign in and ask again, and answer from what you know where you can. read_url still reads a page by its address.`,
+        text: PRIVATE_GATEWAY
+          ? "Web search requires signing in to the private gateway. Ask the user to sign in and try again."
+          : `Searching the web needs the user to be signed in to Read Frog, and they are not. ${BUTTON_BELOW} Tell them to sign in and ask again, and answer from what you know where you can. read_url still reads a page by its address.`,
         isError: true,
         action: logInAction(),
       },
       lasting: true,
     }
+  }
+  if (PRIVATE_GATEWAY) {
+    if (isORPCForbiddenError(error)) {
+      return gatewaySearchRefusal("The administrator must enable web search for this account.")
+    }
+    if (
+      error instanceof ORPCError &&
+      (error.code === "TOO_MANY_REQUESTS" || error.status === 429)
+    ) {
+      return gatewaySearchRefusal(
+        "The gateway's daily request limit has been reached. It resets at 00:00 UTC.",
+      )
+    }
+    return searchUnavailable()
   }
   if (isORPCPublicAppError(error, "WEB_SEARCH_SUBSCRIPTION_REQUIRED")) {
     return {
@@ -128,6 +149,21 @@ function describeSearchFailure(error: unknown): { output: ChatToolOutput; lastin
   if (!isORPCPublicAppError(error, "WEB_SEARCH_UNAVAILABLE")) {
     log.warn("A web search failed", { error })
   }
+  return searchUnavailable()
+}
+
+function gatewaySearchRefusal(reason: string) {
+  return {
+    output: {
+      text: `${reason} Explain this briefly, then answer from what you know where possible.`,
+      isError: true,
+      action: upgradeAction(),
+    },
+    lasting: true,
+  }
+}
+
+function searchUnavailable() {
   return {
     output: {
       text: "Web search is not available right now. Say so, and answer from what you know, or read a page by its address with read_url.",

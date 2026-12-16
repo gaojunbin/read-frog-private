@@ -1088,7 +1088,17 @@ export function createBackgroundAnalytics(
   }
 }
 
-const backgroundAnalytics = createBackgroundAnalytics()
+const backgroundAnalytics: ReturnType<typeof createBackgroundAnalytics> = PRIVATE_GATEWAY
+  ? {
+      captureFeatureUsedEventInBackground: async () => {},
+      captureBuiltInAiPromptEventInBackground: async () => {},
+      captureSiteIntroEventInBackground: async () => {},
+      captureSidePanelEventInBackground: async () => {},
+      captureExperimentEventInBackground: async () => {},
+      isAnalyticsEnabled: async () => false,
+      getAnalyticsInstallId: async () => "",
+    }
+  : createBackgroundAnalytics()
 
 export const {
   captureFeatureUsedEventInBackground,

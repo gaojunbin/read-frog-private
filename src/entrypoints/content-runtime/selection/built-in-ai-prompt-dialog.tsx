@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/base-ui/dialog"
 import { toastManager } from "@/components/ui/base-ui/toast"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { trackBuiltInAiPromptAction } from "@/utils/analytics"
 import { configFieldsAtomMap, writeConfigAtom } from "@/utils/atoms/config"
 import { getProviderConfigById } from "@/utils/config/helpers"
@@ -196,7 +197,7 @@ export function BuiltInAiPromptDialog() {
   }
 
   const isUpgrade = shown?.kind === "upgrade"
-  const upgradeFirst = isUpgrade && isUpgradeFirstPrompt(shown.quotaWall)
+  const upgradeFirst = !PRIVATE_GATEWAY && isUpgrade && isUpgradeFirstPrompt(shown.quotaWall)
 
   return (
     <Dialog

@@ -18,6 +18,13 @@ const { mockGetSession, uiLocale } = vi.hoisted(() => {
   }
 })
 
+const gateway = vi.hoisted(() => ({ enabled: false }))
+vi.mock("@/env/private", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/env/private")>()),
+  get PRIVATE_GATEWAY() {
+    return gateway.enabled
+  },
+}))
 vi.mock("@/utils/auth/auth-client", () => ({ authClient: { getSession: mockGetSession } }))
 
 // As vitest.setup.ts mocks it, but in the language each test picks.
@@ -41,6 +48,7 @@ function arm(variant: BuiltInAiPromptVariant, inExperiment = true) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  gateway.enabled = false
   uiLocale.current = "en"
 })
 
@@ -79,6 +87,13 @@ describe("assignQuotaWallVariant", () => {
 })
 
 describe("getQuotaWallArm", () => {
+  it("excludes private accounts even if a checkout variant is forced", async () => {
+    gateway.enabled = true
+    await expect(getQuotaWallArm(FREE)).resolves.toBeUndefined()
+    await expect(getQuotaWallArm(FREE, "checkout")).resolves.toBeUndefined()
+    expect(mockGetSession).not.toHaveBeenCalled()
+  })
+
   it("puts a Free account in the arm its ID hashes to", async () => {
     signedInAs("account-5")
 

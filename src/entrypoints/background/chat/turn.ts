@@ -38,6 +38,7 @@ import {
   toUIMessageStream,
 } from "ai"
 import { browser } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { ANALYTICS_FEATURE } from "@/types/analytics"
 import { buildFeatureUsedEventProperties } from "@/utils/analytics"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
@@ -573,6 +574,7 @@ export async function startChatTurn(
 
   /** One `feature_used` event a turn, as every other feature sends one a run. */
   const reportTurn = async (turn: ChatTurnState) => {
+    if (PRIVATE_GATEWAY) return
     const failure = turn.status === "failed" ? turn.error : null
     try {
       const tab = tabId === null ? undefined : await browser.tabs.get(tabId).catch(() => undefined)

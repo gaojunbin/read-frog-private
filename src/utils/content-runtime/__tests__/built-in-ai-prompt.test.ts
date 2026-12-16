@@ -28,6 +28,14 @@ const {
   mockToastClose: vi.fn<(...args: any[]) => any>(),
 }))
 
+const gateway = vi.hoisted(() => ({ enabled: false }))
+vi.mock("@/env/private", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/env/private")>()),
+  get PRIVATE_GATEWAY() {
+    return gateway.enabled
+  },
+}))
+
 vi.mock("@/utils/auth/auth-client", () => ({ authClient: { getSession: mockGetSession } }))
 
 vi.mock("@/components/ui/base-ui/toast", () => ({
@@ -86,10 +94,22 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  gateway.enabled = false
   closeBuiltInAiPrompt()
 })
 
 describe("promptForBuiltInAiRefusal", () => {
+  it("shows the private daily limit without asking for an upgrade plan", async () => {
+    gateway.enabled = true
+    const host = renderDialogHost()
+    await expect(promptForBuiltInAiRefusal(spentPoolError(), OPTIONS)).resolves.toBe(true)
+    await vi.waitFor(() =>
+      expect(host.result.current).toMatchObject({ kind: "upgrade", plan: null }),
+    )
+    expect(mockGetBuiltInAiUpgradePlan).not.toHaveBeenCalled()
+    expect(mockGetSession).not.toHaveBeenCalled()
+  })
+
   it("leaves anything but a refusal to the caller", async () => {
     renderDialogHost()
 

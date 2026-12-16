@@ -10,6 +10,7 @@ import type { BuiltInAiRefusalKind } from "@/utils/hosted-ai/refusal"
 import type { BuiltInAiUpgradePlan } from "@/utils/hosted-ai/upgrade-plan"
 import { useSyncExternalStore } from "react"
 import { toastManager } from "@/components/ui/base-ui/toast"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { trackBuiltInAiPromptAction, trackBuiltInAiPromptShown } from "@/utils/analytics"
 import { logInAction } from "@/utils/error-action"
 import {
@@ -51,12 +52,16 @@ interface BuiltInAiPromptBase {
  * Why Built-in AI refused, and so what the prompt offers besides machine translation:
  * a guest has no account to bill (`logIn`), or the plan's pool is spent and a larger
  * plan has more (`upgrade`). `plan` is the plan the account is on; it decides which
- * plans the prompt names. Ultra has nothing above it and never gets this prompt.
+ * plans the prompt names. A private gateway's daily limit applies to every
+ * tier and has no upgrade target, so its prompt carries a null plan.
  * `quotaWall` is the quota-wall experiment's arm, on a Free account it takes; any other
  * account gets the prompt as it was.
  */
 export type BuiltInAiPromptRequest = BuiltInAiPromptBase &
-  ({ kind: "logIn" } | { kind: "upgrade"; plan: BuiltInAiUpgradePlan; quotaWall?: QuotaWallArm })
+  (
+    | { kind: "logIn" }
+    | { kind: "upgrade"; plan: BuiltInAiUpgradePlan | null; quotaWall?: QuotaWallArm }
+  )
 
 let currentRequest: BuiltInAiPromptRequest | null = null
 const listeners = new Set<() => void>()
@@ -214,7 +219,7 @@ export async function promptForBuiltInAiRefusal(
 
   let plan: BuiltInAiUpgradePlan | null = null
   let quotaWall: QuotaWallArm | undefined
-  if (kind === "upgrade") {
+  if (kind === "upgrade" && !PRIVATE_GATEWAY) {
     const planRead = await getBuiltInAiUpgradePlan()
     if (planRead === null) {
       return false
@@ -252,7 +257,7 @@ export async function promptForBuiltInAiRefusal(
   if (presentation === "dialog") {
     const base = { feature, analyticsFeature, trigger, retry }
     openBuiltInAiPrompt(
-      kind === "upgrade" && plan !== null
+      kind === "upgrade"
         ? { ...base, kind: "upgrade", plan, ...(quotaWall ? { quotaWall } : {}) }
         : { ...base, kind: "logIn" },
     )

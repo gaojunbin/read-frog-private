@@ -8,6 +8,7 @@ import type {
   SidePanelAnalyticsEvent,
   SurfaceByFeature,
 } from "@/types/analytics"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
 import {
   ANALYTICS_BUILT_IN_AI_PROMPT_ACTION_EVENT,
@@ -56,6 +57,7 @@ export function buildFeatureUsedEventProperties(
 }
 
 export async function trackFeatureUsed(input: FeatureUsedEventInput): Promise<void> {
+  if (PRIVATE_GATEWAY) return
   try {
     await sendMessage("trackFeatureUsedEvent", buildFeatureUsedEventProperties(input))
   } catch (error) {
@@ -67,6 +69,7 @@ export async function trackFeatureAttempt<T>(
   context: FeatureAttemptInput,
   run: () => Promise<T>,
 ): Promise<T> {
+  if (PRIVATE_GATEWAY) return run()
   try {
     const result = await run()
     void trackFeatureUsed({
@@ -85,6 +88,7 @@ export async function trackFeatureAttempt<T>(
 }
 
 async function trackBuiltInAiPromptEvent(event: BuiltInAiPromptEvent): Promise<void> {
+  if (PRIVATE_GATEWAY) return
   try {
     await sendMessage("trackBuiltInAiPromptEvent", event)
   } catch (error) {
@@ -111,6 +115,7 @@ export function trackBuiltInAiPromptAction(
  * a second `chat_review_summary_shown` on the same day.
  */
 export async function trackSidePanelEvent(event: SidePanelAnalyticsEvent): Promise<void> {
+  if (PRIVATE_GATEWAY) return
   try {
     await sendMessage("trackSidePanelEvent", event)
   } catch (error) {

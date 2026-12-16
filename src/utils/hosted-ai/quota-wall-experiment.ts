@@ -68,7 +68,7 @@ export async function getQuotaWallArm(
   { plan, known }: BuiltInAiUpgradePlanRead,
   rollout: QuotaWallRollout = QUOTA_WALL_ROLLOUT,
 ): Promise<QuotaWallArm | undefined> {
-  if (plan !== "free" || !known) {
+  if (PRIVATE_GATEWAY || plan !== "free" || !known) {
     return undefined
   }
   if (rollout !== "split") {
@@ -81,7 +81,6 @@ export async function getQuotaWallArm(
 }
 
 async function readAccountId(): Promise<string | null> {
-  if (PRIVATE_GATEWAY) return null
   try {
     const { data } = await authClient.getSession()
     return data?.user?.id ?? null
@@ -104,6 +103,7 @@ export function getQuotaWallUpgradeUrl(
   feature: AnalyticsFeature,
   arm: QuotaWallArm | undefined,
 ): string {
+  if (PRIVATE_GATEWAY) return pricingUrl()
   const campaign = arm?.inExperiment ? QUOTA_WALL_CAMPAIGNS[arm.variant] : undefined
   if (arm?.variant === "checkout") {
     return checkoutUrl({

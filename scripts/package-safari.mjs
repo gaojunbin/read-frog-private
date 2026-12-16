@@ -22,17 +22,30 @@ const credentialedClient =
   /translate-pa\.googleapis\.com|dev\.microsofttranslator\.com|speech\.platform\.bing\.com|AIza[\w-]{35}/
 const upstreamLinks =
   /readfrog\.app|readfrog\.s\.gy|github\.com\/mengxi-ream\/read-frog|discord\.gg\/ej45e3PezJ|claude\.ai\/directory\/read-frog|read-frog-partner-page|read-frog-translate-l|read-frog-open-ai-translator|[?&](?:aff|utm_source)=readfrog|jalapeno-cloud\.ai\/readfrog|x-aio\.com\/zh\/register\?ref=|posthog\.com/i
+const upstreamPrompts =
+  /Pro or Ultra|gift friends a month of Pro|upgrade to Pro|120,000 tokens per week|monthly AI subtitle quota|last payment for Read Frog|automatic cloud sync|on the Read Frog website|云端自动同步|升级 Pro|管理订阅|在陪读蛙网站上/i
+const upstreamIntegrations =
+  /WXT_POSTHOG|trackFeatureUsedEvent|trackSidePanelEvent|trackBuiltInAiPromptEvent|sponsorJalapenoCloud|sponsorIfapi|X-Jalapeno-Title|\/billing\/checkout|GIFT_NOT_ELIGIBLE|\/config-sync\/push/
 for (const file of readdirSync(extension, { recursive: true })) {
   if (/(?:^|\/)(?:wechat-account-|partner-bridge\.js|guide\.js|ebook-section\.js)/.test(file)) {
-    throw new Error(`Unexpected upstream-only resource: ${file}`)
+    throw new Error(`Unexpected upstream-only resource: ${String(file)}`)
   }
-  if (!/\.(?:js|json|html)$/.test(file)) continue
+  if (!/\.(?:js|json|html|css)$/.test(file)) continue
   const body = readFileSync(path.join(extension, file), "utf8")
-  if (upstreamLinks.test(body)) {
+  if (
+    upstreamLinks.test(body) ||
+    /tally\.so\/r\/|chatgpt\.com\/plugins\/plugin_asdk_app_/i.test(body)
+  ) {
     throw new Error(`Unexpected upstream address in ${String(file)}`)
   }
   if (credentialedClient.test(body)) {
     throw new Error(`Unexpected credentialed translation or speech client in ${String(file)}`)
+  }
+  if (upstreamPrompts.test(body)) {
+    throw new Error(`Unexpected upstream account prompt in ${String(file)}`)
+  }
+  if (upstreamIntegrations.test(body)) {
+    throw new Error(`Unexpected upstream integration in ${String(file)}`)
   }
 }
 

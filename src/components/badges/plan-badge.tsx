@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/base-ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
 import { PRIVATE_GATEWAY } from "@/env/private"
 import { pricingUrl } from "@/utils/error-action"
+import { i18n } from "@/utils/i18n"
 import { sendMessage } from "@/utils/message"
 import { cn } from "@/utils/styles/utils"
 
@@ -15,8 +16,8 @@ export const PLANS = ["free", "pro", "ultra"] as const
 export type Plan = (typeof PLANS)[number]
 
 /**
- * Plan names are brand names — identical in every locale — so they are literals
- * here rather than i18n keys. Anything explanatory belongs in `upgradeTooltip`.
+ * Upstream uses brand names. A private deployment shares the contract's
+ * plan identifiers but displays localized access levels.
  */
 const PLAN_LABEL: Record<Plan, string> = {
   free: "Free",
@@ -85,7 +86,9 @@ export function PlanBadge({
   if (PRIVATE_GATEWAY || upgradeTooltip === undefined) {
     return (
       <Badge variant="glass" size={size} className={cn(PLAN_GLASS[plan], className)} {...props}>
-        {PLAN_LABEL[plan]}
+        {PRIVATE_GATEWAY
+          ? i18n.t(`options.preference.config.gateway.plans.${plan}`)
+          : PLAN_LABEL[plan]}
       </Badge>
     )
   }

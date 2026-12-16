@@ -58,13 +58,16 @@ export function UsageRing() {
     return null
   }
 
-  const kinds: UsageKind[] = [
-    {
+  // The gateway omits the AI pool for unlimited accounts and accounts without AI.
+  const hasAiPool = !PRIVATE_GATEWAY || !!hostedAi.status?.creditPools.length
+  const kinds: UsageKind[] = []
+  if (hasAiPool) {
+    kinds.push({
       id: "builtInAi",
       label: i18n.t("popup.usage.builtInAi"),
       reading: readBuiltInAiUsage(hostedAi),
-    },
-  ]
+    })
+  }
   if (subtitlesOn) {
     kinds.push({
       id: "aiSubtitles",
@@ -77,6 +80,7 @@ export function UsageRing() {
       }),
     })
   }
+  if (kinds.length === 0) return null
   const percent = getRingPercent(kinds.map((kind) => kind.reading))
 
   return (
@@ -132,13 +136,9 @@ export function UsageRing() {
         className="w-72 gap-0 p-0"
       >
         <div className="flex flex-col gap-3.5 p-4">
-          <BuiltInAiUsage />
-          {subtitlesOn && (
-            <>
-              <Separator />
-              <AiSubtitlesUsage showDescription={false} />
-            </>
-          )}
+          {hasAiPool && <BuiltInAiUsage />}
+          {hasAiPool && subtitlesOn && <Separator />}
+          {subtitlesOn && <AiSubtitlesUsage showDescription={false} />}
         </div>
         <Separator />
         <div className="flex items-center justify-between gap-2 px-3 py-2">

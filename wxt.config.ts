@@ -1,9 +1,15 @@
 import path from "node:path"
 import process from "node:process"
 import ViteYaml from "@modyfi/vite-plugin-yaml"
+import {
+  billingCheckoutPlanSchema,
+  billingCurrencySchema,
+  billingPlanSchema,
+} from "@read-frog/api-contract"
 import { defineConfig } from "wxt"
 import { z } from "zod"
 import { escapeNoncharactersPlugin } from "./scripts/escape-noncharacters"
+import { privateLocaleModule } from "./scripts/private-locale"
 import {
   createExtensionClientEnvSchema,
   isLocalPackagesEnabled,
@@ -15,6 +21,7 @@ import {
   getSidePanelSuggestedKeys,
   SIDE_PANEL_COMMANDS,
 } from "./src/utils/constants/side-panel-commands"
+import { gatewayOrigin } from "./src/utils/gateway/client"
 
 const WXT_API_KEY_PATTERN = /^WXT_.*API_KEY/
 // entrypoints/content-runtime, the ES module behind every page's content scripts
@@ -154,15 +161,18 @@ export default defineConfig({
         for (const asset of assets) {
           if (!("contents" in asset) || !asset.relativeDest.endsWith("/messages.json")) continue
           const messages = JSON.parse(asset.contents) as Record<string, { message: string }>
-          for (const [key, value] of Object.entries(messages)) {
-            if (
-              value.message.includes("readfrog.app") ||
-              value.message.includes("github.com/mengxi-ream/")
-            ) {
-              delete messages[key]
-            }
-          }
-          asset.contents = JSON.stringify(messages)
+          const manifestKeys = [
+            "extName",
+            "extDescription",
+            "sidePanel_commands_panel",
+            "sidePanel_commands_translate",
+          ]
+          asset.contents = JSON.stringify(messages, [
+            ...manifestKeys,
+            "message",
+            "description",
+            "placeholders",
+          ])
         }
       })
     },
@@ -261,6 +271,16 @@ export default defineConfig({
       privateBuild(configEnv.browser) && {
         name: "omit-upstream-integrations",
         enforce: "pre",
+        configResolved({ env }) {
+          if (!env.WXT_GATEWAY_URL) return
+          try {
+            gatewayOrigin(env.WXT_GATEWAY_URL)
+          } catch {
+            throw new Error(
+              "WXT_GATEWAY_URL must be a private gateway origin without credentials, path or query",
+            )
+          }
+        },
         // Disabling capture at runtime still evaluates the analytics SDK on background wake.
         resolveId(id) {
           return id === "posthog-js/dist/module.no-external" ? "\0disabled-posthog" : undefined
@@ -269,19 +289,42 @@ export default defineConfig({
           return id === "\0disabled-posthog" ? "export const posthog = null" : undefined
         },
         transform(code, id) {
-          // The disabled support menu, permission toast and prompt tutorials
-          // are still included as data in the upstream locales and registry.
           if (id.includes("/src/locales/") && id.endsWith(".yml")) {
-            return code.replace(
-              /^(\s*\w+: )[^\n]*(?:readfrog\.app|github\.com\/mengxi-ream\/)[^\n]*$/gm,
-              '$1""',
-            )
+            return privateLocaleModule(code)
+          }
+          // The published entry point constructs every upstream oRPC router at
+          // import time. The extension only needs the shared validation schemas.
+          if (/\/api-contract\/(dist\/index\.js|src\/index\.ts)$/.test(id)) {
+            return [
+              "public-errors",
+              "schemas/config-sync",
+              "schemas/extension-experiment",
+              "schemas/hosted-ai",
+              "schemas/speech",
+              "schemas/vocab",
+              "schemas/web-search",
+            ]
+              .map((module) => `export * from "../src/${module}.ts"`)
+              .join("\n")
+          }
+          if (id.endsWith("/api-contract/src/schemas/billing.ts")) {
+            // The unused gift module imports the last two enums before tree-shaking.
+            return `import { z } from "zod"
+              export const billingPlanSchema = z.enum(${JSON.stringify(billingPlanSchema.options)})
+              export const billingCheckoutPlanSchema = z.enum(${JSON.stringify(billingCheckoutPlanSchema.options)})
+              export const billingCurrencySchema = z.enum(${JSON.stringify(billingCurrencySchema.options)})`
+          }
+          if (/\/api-contract\/src\/schemas\/(gift|survey)\.ts$/.test(id)) {
+            return { code, moduleSideEffects: false }
           }
           if (id.includes("/providers/") && /\/defaults\.[jt]s$/.test(id)) {
-            return code.replace(
-              /((?:website|apiKeyUrl|referUrl):\s*["'`])https?:\/\/[^\s"'`]*(?:readfrog|[?&](?:aff|ref)=)[^\s"'`]*/gi,
-              "$1",
-            )
+            return code
+              .replace(/\bsponsor:\s*\{[^{}]*\},?/g, "")
+              .replace(/\b(?:jalapenocloud|openrouter):\s*\{\s*"HTTP-Referer":[^{}]*\},?/g, "")
+              .replace(
+                /((?:website|apiKeyUrl|referUrl):\s*["'`])https?:\/\/[^\s"'`]*(?:readfrog|[?&](?:aff|ref)=)[^\s"'`]*/gi,
+                "$1",
+              )
           }
           return undefined
         },
@@ -299,7 +342,7 @@ export default defineConfig({
       //   2. Generating the `#i18n` key types (.wxt/i18n/structure.d.ts) that the facade
       //      reuses for autocomplete/type-checking at every `i18n.t('key')` call site.
       // Runtime UI string lookup itself no longer goes through @wxt-dev/i18n.
-      ViteYaml(),
+      ViteYaml({ exclude: privateBuild(configEnv.browser) ? "**/src/locales/*.yml" : undefined }),
       ...(configEnv.mode === "production"
         ? [
             {

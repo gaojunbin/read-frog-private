@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/base-ui/tooltip"
 import { UsageRing } from ".."
 
 const state = vi.hoisted(() => ({
+  privateGateway: false,
+  meteredAi: false,
   signedIn: true,
   subtitlesOn: true,
   plan: "pro" as string | null | undefined,
@@ -17,13 +19,19 @@ const state = vi.hoisted(() => ({
 const openOptionsPage = vi.hoisted(() => vi.fn<(options?: { route?: string }) => Promise<void>>())
 const openInNewTab = vi.hoisted(() => vi.fn<(url: string) => Promise<void>>())
 
+vi.mock("@/env/private", () => ({
+  get PRIVATE_GATEWAY() {
+    return state.privateGateway
+  },
+}))
+
 vi.mock("@/hooks/use-feature-on", () => ({
   useFeatureOn: (id: string) => (id === "videoSubtitles" ? state.subtitlesOn : true),
 }))
 
 vi.mock("@/components/llm-providers/use-hosted-ai-status", () => ({
   useHostedAiStatus: () => ({
-    status: undefined,
+    status: { creditPools: state.meteredAi ? [{}] : [] },
     isSignedIn: state.signedIn,
     isPending: false,
     isError: false,
@@ -36,6 +44,7 @@ vi.mock("@/components/usage/ai-subtitles-usage", () => ({
     state.subtitlesEnabled.push(enabled)
     return {
       isSignedIn: state.signedIn,
+      available: state.subtitlesOn,
       isSessionPending: false,
       usageQuery: { data: undefined, isPending: false, isError: false },
       status: null,
@@ -96,6 +105,8 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", NoopResizeObserver)
   document.body.innerHTML = '<div id="root"></div>'
   state.signedIn = true
+  state.privateGateway = false
+  state.meteredAi = false
   state.subtitlesOn = true
   state.plan = "pro"
   state.builtInAi = { state: "remaining", percent: 62 }
@@ -106,6 +117,32 @@ beforeEach(() => {
 })
 
 describe("UsageRing", () => {
+  it("hides unlimited gateway AI instead of reporting it as unavailable", () => {
+    state.privateGateway = true
+    state.subtitlesOn = false
+    const { container } = renderRing()
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("shows just the transcription pool when only gateway transcription is metered", async () => {
+    state.privateGateway = true
+    renderRing()
+    fireEvent.click(ringButton())
+    expect(await screen.findByTestId("ai-subtitles-usage")).toBeInTheDocument()
+    expect(screen.queryByTestId("built-in-ai-usage")).toBeNull()
+  })
+
+  it("shows the gateway's daily AI pool without an upgrade action", async () => {
+    state.privateGateway = true
+    state.meteredAi = true
+    state.subtitlesOn = false
+    renderRing()
+    fireEvent.click(ringButton())
+    expect(await screen.findByTestId("built-in-ai-usage")).toBeInTheDocument()
+    expect(screen.queryByTestId("ai-subtitles-usage")).toBeNull()
+    expect(screen.queryByText("options.usage.footer.upgradeAction")).toBeNull()
+  })
+
   it("renders nothing for a guest", () => {
     state.signedIn = false
     const { container } = renderRing()

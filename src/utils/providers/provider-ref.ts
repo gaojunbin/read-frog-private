@@ -20,6 +20,7 @@ import {
   getRequestedHostedAiReasoning,
   isLLMProviderConfig,
 } from "@read-frog/providers"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { logInAction, upgradeAction } from "@/utils/error-action"
 import { getAnalyticsFeatureForHostedFeature } from "@/utils/hosted-ai/analytics-feature"
 import {
@@ -275,7 +276,7 @@ async function getHostedAiRefusalAction(
     case "authentication_required":
       return logInAction()
     case "quota_exhausted":
-      return (await getBuiltInAiUpgradePlan()) === null
+      return !PRIVATE_GATEWAY && (await getBuiltInAiUpgradePlan()) === null
         ? undefined
         : upgradeAction("extension_quota_exhausted", getAnalyticsFeatureForHostedFeature(feature))
     default:

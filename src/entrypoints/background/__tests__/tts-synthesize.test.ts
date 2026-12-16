@@ -8,6 +8,14 @@ import {
 import { EDGE_TTS_CIRCUIT_FAILURE_THRESHOLD } from "@/utils/server/edge-tts/constants"
 import { clearEdgeTTSTokenCache } from "@/utils/server/edge-tts/endpoint"
 
+const gateway = vi.hoisted(() => ({ enabled: false }))
+vi.mock("@/env/private", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/env/private")>()),
+  get PRIVATE_GATEWAY() {
+    return gateway.enabled
+  },
+}))
+vi.mock("../gateway-services", () => ({ hasGatewayService: async () => true }))
 const billingStatusMock = vi.fn<(signal?: AbortSignal) => Promise<{ plan: string }>>()
 const speechSynthesizeMock =
   vi.fn<
@@ -97,6 +105,7 @@ describe("synthesizeReadAloud", () => {
   })
 
   afterEach(() => {
+    gateway.enabled = false
     vi.unstubAllGlobals()
   })
 
@@ -361,6 +370,17 @@ describe("synthesizeReadAloud", () => {
 
       expect(response.ok).toBe(true)
       expect(speechSynthesizeMock).toHaveBeenCalledExactlyOnceWith({ text: "Hello there." })
+    })
+
+    it("reports the shared daily gateway limit without a billing lookup", async () => {
+      gateway.enabled = true
+      speechSynthesizeMock.mockRejectedValue(new ORPCError("TOO_MANY_REQUESTS"))
+      expect(await read({ useReadFrogVoice: true })).toMatchObject({
+        ok: false,
+        error: { code: "READ_FROG_SPEECH_DAILY_LIMIT_REACHED" },
+      })
+      expect(billingStatusMock).not.toHaveBeenCalled()
+      expect(microsoftRequests).toBe(0)
     })
 
     it("says when the day's Read Frog voice limit is reached", async () => {

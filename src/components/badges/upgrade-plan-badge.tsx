@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 import type { HostedAiUpgradePlan } from "@/utils/hosted-ai/types"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { i18n } from "@/utils/i18n"
 import { PlanBadge } from "./plan-badge"
 
@@ -28,7 +29,7 @@ export function UpgradePlanBadge({
   return (
     <PlanBadge
       plan={plan}
-      upgradeTooltip={i18n.t(UPGRADE_TOOLTIP_KEYS[plan])}
+      upgradeTooltip={PRIVATE_GATEWAY ? undefined : i18n.t(UPGRADE_TOOLTIP_KEYS[plan])}
       tooltipContainer={tooltipContainer}
       tooltipPositionerClassName={tooltipPositionerClassName}
     />

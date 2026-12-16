@@ -140,6 +140,14 @@ export function createNotebookTools(
       } catch (error) {
         if (abortSignal?.aborted) throw error
         log.warn("A notebook tool failed", { tool: definition.name, error })
+        if (PRIVATE_GATEWAY) {
+          return {
+            text: isUnauthorized(error)
+              ? "Ask the user to sign in to the private gateway to access their notebooks."
+              : "The notebook request to the private gateway failed. Offer to try again.",
+            isError: true,
+          }
+        }
         return {
           text: isUnauthorized(error)
             ? "The user is not signed in to Read Frog, so their notebooks cannot be reached. Tell them to sign in from the side panel's account button."

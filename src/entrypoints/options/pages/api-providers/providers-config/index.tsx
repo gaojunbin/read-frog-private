@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/base-ui/button"
 import { Dialog, DialogTrigger } from "@/components/ui/base-ui/dialog"
 import { anchoredToastManager } from "@/components/ui/base-ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configAtom, configFieldsAtomMap } from "@/utils/atoms/config"
 import { patchProviderConfigAtom } from "@/utils/atoms/entity-config"
 import { configSyncLockedAtom, isLockedProvider } from "@/utils/config-sync/locked"
@@ -542,16 +543,18 @@ function BuiltInProviderPanel({ providerId }: { providerId: BuiltInAiProviderId 
         <EntityEditor.Body className="gap-6">
           <div className="flex flex-col gap-4">
             <ProviderEditor.Identity />
-            <div className="flex flex-col gap-1">
-              <ProviderEditor.Attribution>
-                {i18n.t(
-                  isAdvance
-                    ? "options.apiProviders.providers.attribution.builtInAiAdvance"
-                    : "options.apiProviders.providers.attribution.builtInAi",
-                )}
-              </ProviderEditor.Attribution>
-              {isAdvance && <BuiltInModelQuotaWarning />}
-            </div>
+            {!PRIVATE_GATEWAY && (
+              <div className="flex flex-col gap-1">
+                <ProviderEditor.Attribution>
+                  {i18n.t(
+                    isAdvance
+                      ? "options.apiProviders.providers.attribution.builtInAiAdvance"
+                      : "options.apiProviders.providers.attribution.builtInAi",
+                  )}
+                </ProviderEditor.Attribution>
+                {isAdvance && <BuiltInModelQuotaWarning />}
+              </div>
+            )}
             {unavailability && modelId !== null && (
               <BuiltInModelUnavailableAlert
                 name={getBuiltInAiProviderName(providerId, models)}

@@ -1,6 +1,7 @@
 import type { EdgeTTSErrorCode } from "@/types/edge-tts"
 import type { TTSSynthesizeRequest, TTSSynthesizeResponse } from "@/types/tts-synthesize"
 import type { EdgeTTSRequestParams } from "@/utils/server/edge-tts/types"
+import { ORPCError } from "@orpc/client"
 import {
   SPEECH_PITCH_MAX,
   SPEECH_PITCH_MIN,
@@ -175,9 +176,11 @@ async function synthesizeWithReadFrogSpeech(
     return {
       ok: false,
       error: {
-        code: isORPCPublicAppError(error, "SPEECH_DAILY_LIMIT_REACHED")
-          ? "READ_FROG_SPEECH_DAILY_LIMIT_REACHED"
-          : "READ_FROG_SPEECH_FAILED",
+        code:
+          isORPCPublicAppError(error, "SPEECH_DAILY_LIMIT_REACHED") ||
+          (PRIVATE_GATEWAY && error instanceof ORPCError && error.code === "TOO_MANY_REQUESTS")
+            ? "READ_FROG_SPEECH_DAILY_LIMIT_REACHED"
+            : "READ_FROG_SPEECH_FAILED",
         message,
       },
     }

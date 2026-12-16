@@ -97,6 +97,8 @@ export const PROVIDER_ITEMS = Object.fromEntries(
 
 /** Resolve a provider's default description in the active interface language. */
 export function getDefaultProviderDescription(providerType: APIProviderTypes): string | undefined {
+  if (PRIVATE_GATEWAY && ["ifapi", "jalapenocloud", "tensdaq"].includes(providerType))
+    return undefined
   const descriptionKey = camelCase(providerType)
   const description = i18n.t(
     `options.apiProviders.providers.description.${descriptionKey}` as never,

@@ -14,6 +14,7 @@ import {
 type SearchInput = { queries: string[]; recency?: string }
 
 const mocks = vi.hoisted(() => ({
+  privateGateway: false,
   search: vi.fn<
     (
       input: { queries: string[]; recency?: string },
@@ -23,6 +24,13 @@ const mocks = vi.hoisted(() => ({
     }>
   >(),
   webAccess: true as boolean,
+}))
+
+vi.mock("@/env/private", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/env/private")>()),
+  get PRIVATE_GATEWAY() {
+    return mocks.privateGateway
+  },
 }))
 
 vi.mock("@/utils/orpc/background-client", () => ({
@@ -64,6 +72,7 @@ const refused = (code: string, data?: unknown) =>
   new ORPCError(code, { status: 403, message: "Refused", data })
 
 beforeEach(() => {
+  mocks.privateGateway = false
   mocks.search.mockReset()
   mocks.search.mockResolvedValue({ results: RESULTS })
   mocks.webAccess = true
@@ -124,6 +133,17 @@ describe("renderSearchResults", () => {
 })
 
 describe("web_search", () => {
+  it.each([
+    [403, "FORBIDDEN", "administrator"],
+    [429, "TOO_MANY_REQUESTS", "00:00 UTC"],
+  ] as const)("uses private account settings for a gateway %i", async (status, code, message) => {
+    mocks.privateGateway = true
+    mocks.search.mockRejectedValue(new ORPCError(code, { status }))
+    const output = await run(createWebSearchTool(), { queries: ["goliath frog"] })
+    expect(output.text).toContain(message)
+    expect(output.action?.url).toContain("options.html#/usage")
+  })
+
   it("sends the search terms, each once, and a recency only when it is one the server takes", async () => {
     const tool = createWebSearchTool()
     await run(tool, {

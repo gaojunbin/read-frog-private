@@ -167,8 +167,10 @@ export default defineBackground({
       await cleanupAllAiSegmentationCache()
     })
 
-    if (!PRIVATE_GATEWAY) newUserGuide()
-    setupFeatureUsedEventHandlers()
+    if (!PRIVATE_GATEWAY) {
+      newUserGuide()
+      setupFeatureUsedEventHandlers()
+    }
     translationMessage()
     registerActionIconListeners()
 
