@@ -4,6 +4,7 @@ import { PlanBadge } from "@/components/badges/plan-badge"
 import { UpgradePlanBadge } from "@/components/badges/upgrade-plan-badge"
 import { Switch } from "@/components/ui/base-ui/switch"
 import { useResolvedAccountPlan } from "@/components/user-account-menu/shared"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { authClient } from "@/utils/auth/auth-client"
 import { serviceAvailable } from "@/utils/gateway/services"
@@ -28,7 +29,9 @@ function ReadFrogVoiceItem() {
   const [ttsConfig, setTtsConfig] = useAtom(configFieldsAtomMap.tts)
   const plan = useResolvedAccountPlan()
   const paid = plan === "pro" || plan === "ultra"
-  const title = i18n.t("options.tts.voice.readFrog.title")
+  const title = PRIVATE_GATEWAY
+    ? i18n.t("options.tts.voice.gateway.title")
+    : i18n.t("options.tts.voice.readFrog.title")
   const descriptionId = useId()
   const { data } = authClient.useSession()
   if (!serviceAvailable(data?.user, "speech")) return null
@@ -39,11 +42,20 @@ function ReadFrogVoiceItem() {
       title={
         <span className="inline-flex items-center gap-2">
           {title}
-          {plan !== undefined && !paid ? <UpgradePlanBadge plan="pro" /> : <PlanBadge plan="pro" />}
+          {!PRIVATE_GATEWAY &&
+            (plan !== undefined && !paid ? (
+              <UpgradePlanBadge plan="pro" />
+            ) : (
+              <PlanBadge plan="pro" />
+            ))}
         </span>
       }
       description={
-        <span id={descriptionId}>{i18n.t("options.tts.voice.readFrog.description")}</span>
+        <span id={descriptionId}>
+          {PRIVATE_GATEWAY
+            ? i18n.t("options.tts.voice.gateway.description")
+            : i18n.t("options.tts.voice.readFrog.description")}
+        </span>
       }
     >
       <Switch

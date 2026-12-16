@@ -1,5 +1,7 @@
-import { EDGE_TTS_MAX_CHUNK_BYTES, EDGE_TTS_MAX_CHUNKS } from "./constants"
 import { EdgeTTSError } from "./errors"
+
+export const EDGE_TTS_MAX_CHUNK_BYTES = 1800
+export const EDGE_TTS_MAX_CHUNKS = 60
 
 const SOFT_BOUNDARY_CHARS = /[\s。！？；.!?؛۔]/
 const ENTITY_START_CHAR = "&"

@@ -184,11 +184,8 @@ async function synthesizeWithReadFrogSpeech(
   }
 }
 
-/**
- * Reads with the Read Frog voice when the setting is on and the account is on
- * Pro or Ultra, and with Edge TTS otherwise. When Edge TTS fails for a Pro or
- * Ultra account, the failure says so, for the toast to offer the switch.
- */
+// Private builds keep device speech in the requesting document. Returning
+// FEATURE_DISABLED lets a previously synced setting work after a plan change.
 export async function synthesizeReadAloud({
   useReadFrogVoice,
   ...params
@@ -197,6 +194,9 @@ export async function synthesizeReadAloud({
     return await synthesizeWithReadFrogSpeech(params)
   }
 
+  if (PRIVATE_GATEWAY) {
+    return { ok: false, error: { code: "FEATURE_DISABLED", message: "Use device speech" } }
+  }
   const edgeResponse = await synthesizeEdgeTTS(params)
   if (edgeResponse.ok || TEXT_ERROR_CODES.has(edgeResponse.error.code) || !(await isOnPaidPlan())) {
     return edgeResponse

@@ -1958,6 +1958,11 @@ options:
       title: Səs
       selectPlaceholder: Səs seçin
       noVoicesFound: Səs tapılmadı
+      gateway:
+        title: "Şlüz səsindən istifadə et"
+        description: "Aktiv olduqda serverdə seçilmiş səs istifadə edilir. Söndürdükdə aşağıda seçilən cihaz səsləri istifadə edilir."
+        dailyLimit: "Gündəlik oxuma limitinə çatdınız. Cihaz səslərinə keçin və ya sabah yenidən cəhd edin."
+        unavailable: "Şlüz səsi əlçatan deyil. Cihaz səslərinə keçin və ya sonra yenidən cəhd edin."
       readFrog:
         title: Read Frog səsindən istifadə et
         description: Aktiv olduqda mətn Read Frog-un, deaktiv olduqda isə Microsoft Edge-in səs xidməti ilə oxunur.

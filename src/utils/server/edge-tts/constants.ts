@@ -1,4 +1,9 @@
+import { PRIVATE_GATEWAY } from "@/env/private"
+
+export { EDGE_TTS_MAX_CHUNK_BYTES, EDGE_TTS_MAX_CHUNKS } from "./chunk"
+
 function getRuntimeEnv(name: string): string | undefined {
+  if (PRIVATE_GATEWAY) return undefined
   const value = import.meta.env[name]
   if (typeof value !== "string") {
     return undefined
@@ -39,9 +44,6 @@ export const EDGE_TTS_OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
 export const EDGE_TTS_TOKEN_REFRESH_BEFORE_EXPIRY_MS = 3 * 60 * 1000
 export const EDGE_TTS_DEFAULT_TOKEN_TTL_MS = 10 * 60 * 1000
 export const EDGE_TTS_VOICES_CACHE_TTL_MS = 24 * 60 * 60 * 1000
-
-export const EDGE_TTS_MAX_CHUNK_BYTES = 1800
-export const EDGE_TTS_MAX_CHUNKS = 60
 
 export const EDGE_TTS_RETRY_BASE_DELAY_MS = 500
 export const EDGE_TTS_MAX_RETRIES = 2

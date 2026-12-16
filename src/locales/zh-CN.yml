@@ -1963,6 +1963,11 @@ options:
       title: 语音
       selectPlaceholder: 请选择一个声音
       noVoicesFound: 未找到语音
+      gateway:
+        title: "使用网关语音"
+        description: "开启后使用服务器配置的声音朗读。关闭后使用下方选择的设备语音。"
+        dailyLimit: "今日朗读额度已用完。请切换到设备语音或明天再试。"
+        unavailable: "网关语音暂时不可用。请切换到设备语音或稍后再试。"
       readFrog:
         title: 使用 Read Frog 语音
         description: 开启后使用 Read Frog 的语音服务朗读，关闭后使用 Microsoft Edge 的语音服务。

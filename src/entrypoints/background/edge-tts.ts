@@ -1,3 +1,4 @@
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { bytesToBase64 } from "@/utils/base64"
 import { createLogger } from "@/utils/logging/logger"
 import { onMessage } from "@/utils/message"
@@ -21,6 +22,7 @@ export function setupEdgeTTSMessageHandlers() {
     }
   })
 
+  if (PRIVATE_GATEWAY) return
   onMessage("edgeTtsListVoices", async () => {
     return listEdgeTTSVoices()
   })

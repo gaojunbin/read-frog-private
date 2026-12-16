@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useSetAtom } from "jotai"
 import { useEffect, useRef, useState } from "react"
 import { toastManager } from "@/components/ui/base-ui/toast"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { ANALYTICS_FEATURE, ANALYTICS_SURFACE } from "@/types/analytics"
 import { createFeatureUsageContext, trackFeatureUsed } from "@/utils/analytics"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
@@ -27,6 +28,7 @@ import { i18n } from "@/utils/i18n"
 import { createLogger } from "@/utils/logging/logger"
 import { sendMessage } from "@/utils/message"
 import { splitTextByUtf8Bytes } from "@/utils/server/edge-tts/chunk"
+import { playDeviceSpeech, stopDeviceSpeech } from "@/utils/tts-playback/device-speech"
 import {
   PLAYBACK_BLOCKED_MESSAGE,
   WebAudioPlaybackController,
@@ -92,6 +94,7 @@ async function startPlayback(request: TTSPlaybackStartRequest): Promise<TTSPlayb
 }
 
 function stopPlayback(request: TTSPlaybackStopRequest): void {
+  if (PRIVATE_GATEWAY) stopDeviceSpeech(request)
   if (documentPlayback) {
     documentPlayback.stop(request)
     return
@@ -166,10 +169,12 @@ function getTTSFriendlyErrorDescription(error: Error): string | undefined {
   }
 
   if (error.message.includes("[READ_FROG_SPEECH_DAILY_LIMIT_REACHED]")) {
+    if (PRIVATE_GATEWAY) return i18n.t("options.tts.voice.gateway.dailyLimit")
     return i18n.t("speak.readFrogVoiceDailyLimit")
   }
 
   if (error.message.includes("[READ_FROG_SPEECH_FAILED]")) {
+    if (PRIVATE_GATEWAY) return i18n.t("options.tts.voice.gateway.unavailable")
     return i18n.t("speak.readFrogVoiceUnavailable")
   }
 
@@ -197,7 +202,7 @@ async function synthesizeAudioChunk(
   chunk: string,
   voice: string,
   ttsConfig: TTSConfig,
-): Promise<SynthesizedAudioChunk> {
+): Promise<SynthesizedAudioChunk | null> {
   const response = await sendMessage("ttsSynthesize", {
     text: chunk,
     voice,
@@ -208,6 +213,7 @@ async function synthesizeAudioChunk(
   })
 
   if (!response.ok) {
+    if (PRIVATE_GATEWAY && response.error.code === "FEATURE_DISABLED") return null
     throw new TTSSynthesizeError(response)
   }
 
@@ -370,12 +376,14 @@ export function useTextToSpeech(
 
     const chunks = splitTextByUtf8Bytes(text)
     setTotalChunks(chunks.length)
-    await preparePlayback()
+    const deviceOnly = PRIVATE_GATEWAY && !ttsConfig.useReadFrogVoice
+    if (!deviceOnly) await preparePlayback()
     if (isSuperseded()) {
       return
     }
 
     const fetchChunkAudio = async (chunk: string) => {
+      if (deviceOnly) return null
       log.debug("Fetching chunk audio", {
         text: chunk,
         voice: selectedVoice,
@@ -396,7 +404,7 @@ export function useTextToSpeech(
           },
         ],
         queryFn: () => synthesizeAudioChunk(chunk, selectedVoice, ttsConfig),
-        staleTime: Number.POSITIVE_INFINITY,
+        staleTime: (query) => (query.state.data === null ? 0 : Number.POSITIVE_INFINITY),
         gcTime: 1000 * 60 * 10,
         meta: {
           suppressToast: true,
@@ -404,15 +412,21 @@ export function useTextToSpeech(
       })
     }
 
-    const playChunk = async (audioChunk: SynthesizedAudioChunk): Promise<boolean> => {
+    const playChunk = async (
+      chunk: string,
+      audioChunk: SynthesizedAudioChunk | null,
+    ): Promise<boolean> => {
       // isPlaying belongs to the active run; a superseded one leaves it alone.
       if (!isSuperseded()) setIsPlaying(true)
       try {
-        const playbackResult = await startPlayback({
-          requestId,
-          audioBase64: audioChunk.audioBase64,
-          contentType: audioChunk.contentType,
-        })
+        let playbackResult: TTSPlaybackStartResponse
+        if (audioChunk) {
+          if (PRIVATE_GATEWAY) stopDeviceSpeech({ reason: "interrupted" })
+          playbackResult = await startPlayback({ requestId, ...audioChunk })
+        } else {
+          documentPlayback?.stop({ reason: "interrupted" })
+          playbackResult = await playDeviceSpeech(requestId, chunk, selectedVoice, ttsConfig)
+        }
         if (playbackResult.ok) {
           didStartPlayback = true
         }
@@ -439,7 +453,7 @@ export function useTextToSpeech(
         break
       }
 
-      const didPlay = await playChunk(audioChunk)
+      const didPlay = await playChunk(chunks[index]!, audioChunk)
       if (!didPlay || isSuperseded()) {
         break
       }
@@ -480,7 +494,7 @@ export function useTextToSpeech(
     },
   ) => {
     // Inside the click, before anything is awaited: Safari starts audio only then.
-    documentPlayback?.prepare()
+    if (!PRIVATE_GATEWAY || ttsConfig.useReadFrogVoice) documentPlayback?.prepare()
     return playMutation.mutateAsync({
       text,
       ttsConfig,

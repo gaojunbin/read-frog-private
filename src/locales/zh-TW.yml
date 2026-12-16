@@ -1963,6 +1963,11 @@ options:
       title: 語音
       selectPlaceholder: 請選擇一個語音
       noVoicesFound: 找不到語音
+      gateway:
+        title: "使用閘道語音"
+        description: "開啟後使用伺服器設定的聲音朗讀。關閉後使用下方選取的裝置語音。"
+        dailyLimit: "今日朗讀額度已用完。請改用裝置語音或明天再試。"
+        unavailable: "閘道語音暫時無法使用。請改用裝置語音或稍後再試。"
       readFrog:
         title: 使用 Read Frog 語音
         description: 開啟後使用 Read Frog 的語音服務朗讀，關閉後使用 Microsoft Edge 的語音服務。

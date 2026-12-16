@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import process from "node:process"
 
@@ -14,6 +14,21 @@ const { version } = JSON.parse(readFileSync(path.join(extension, "manifest.json"
 const identifier = process.env.READFROG_BUNDLE_ID ?? "com.gaojunbin.readfrog"
 if (!/^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(identifier)) {
   throw new Error("READFROG_BUNDLE_ID must be a reverse DNS identifier")
+}
+
+// Importing the upstream Google HTML or Edge speech client can embed fixed
+// credentials even when no secrets were supplied to the build.
+const credentialedClient =
+  /translate-pa\.googleapis\.com|dev\.microsofttranslator\.com|speech\.platform\.bing\.com|AIza[\w-]{35}/
+for (const file of readdirSync(extension, { recursive: true })) {
+  if (!/\.(?:js|json|html)$/.test(file)) continue
+  const body = readFileSync(path.join(extension, file), "utf8")
+  if (body.includes("readfrog.app")) {
+    throw new Error(`Unexpected upstream address in ${String(file)}`)
+  }
+  if (credentialedClient.test(body)) {
+    throw new Error(`Unexpected credentialed translation or speech client in ${String(file)}`)
+  }
 }
 
 mkdirSync(destination, { recursive: true })

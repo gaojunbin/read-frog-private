@@ -1953,6 +1953,11 @@ options:
       title: Giọng nói
       selectPlaceholder: Chọn giọng nói
       noVoicesFound: Không tìm thấy giọng nói
+      gateway:
+        title: "Dùng giọng đọc của cổng dịch vụ"
+        description: "Khi bật, máy chủ dùng giọng đã cấu hình. Tắt để dùng giọng của thiết bị được chọn bên dưới."
+        dailyLimit: "Đã hết hạn mức đọc hôm nay. Hãy dùng giọng của thiết bị hoặc thử lại vào ngày mai."
+        unavailable: "Giọng của cổng dịch vụ hiện không khả dụng. Hãy dùng giọng của thiết bị hoặc thử lại sau."
       readFrog:
         title: Dùng giọng Read Frog
         description: Khi bật, văn bản được đọc bằng dịch vụ giọng nói của Read Frog. Khi tắt, dùng dịch vụ của Microsoft Edge.

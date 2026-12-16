@@ -79,6 +79,7 @@ vi.stubEnv("BROWSER", "safari")
 let useTextToSpeech: typeof import("../use-text-to-speech").useTextToSpeech
 
 const ttsConfig = {
+  useReadFrogVoice: true,
   defaultVoice: "en-US-DavisNeural",
   languageVoices: {},
   rate: 0,
@@ -132,6 +133,52 @@ afterAll(() => {
 })
 
 describe("useTextToSpeech in Safari", () => {
+  it("plays device voices without a provider and settles a cancelled read even if Safari drops onend", async () => {
+    class Utterance {
+      constructor(readonly text: string) {}
+    }
+    const voice = { lang: "en-US", name: "Samantha" }
+    const speak = vi.fn<(value: SpeechSynthesisUtterance) => void>()
+    const cancel = vi.fn<() => void>()
+    vi.stubGlobal("SpeechSynthesisUtterance", Utterance)
+    vi.stubGlobal("speechSynthesis", { getVoices: () => [voice], speak, cancel })
+    const { result } = renderHook(() => useTextToSpeech(), { wrapper })
+    let run!: Promise<void>
+    act(() => {
+      run = result.current.play("Read here", { ...ttsConfig, useReadFrogVoice: false })
+    })
+    await waitFor(() => expect(speak).toHaveBeenCalledTimes(1))
+    expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Read here", voice, lang: "en-US" })
+    expect(sendMessageMock).not.toHaveBeenCalled()
+    await act(async () => {
+      result.current.stop()
+      await run
+    })
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(result.current.isPlaying).toBe(false)
+  })
+
+  it("reads locally when a device restores a voice setting but has no gateway speech", async () => {
+    sendMessageMock.mockResolvedValue({ ok: false, error: { code: "FEATURE_DISABLED" } })
+    class Utterance {
+      constructor(readonly text: string) {}
+    }
+    const speak = vi.fn<(value: SpeechSynthesisUtterance) => void>((utterance) => {
+      utterance.onend?.(new Event("end") as SpeechSynthesisEvent)
+    })
+    vi.stubGlobal("SpeechSynthesisUtterance", Utterance)
+    vi.stubGlobal("speechSynthesis", { getVoices: () => [], speak })
+    const { result } = renderHook(() => useTextToSpeech(), { wrapper })
+    await act(async () => {
+      userActivation.isActive = true
+      await result.current.play("Read here", ttsConfig)
+    })
+    expect(sendMessageMock).toHaveBeenCalledOnce()
+    expect(speak.mock.calls[0]![0]).toMatchObject({ text: "Read here", lang: "en-US" })
+    expect(result.current.isPlaying).toBe(false)
+    expect(toastAddMock).not.toHaveBeenCalled()
+  })
+
   it("plays in the page, starting its audio within the click", async () => {
     const { result } = renderHook(() => useTextToSpeech(), { wrapper })
 

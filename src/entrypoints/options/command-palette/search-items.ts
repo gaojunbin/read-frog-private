@@ -748,7 +748,9 @@ const sections: SearchItem[] = [
   {
     sectionId: "tts-read-frog-voice",
     route: "/tts",
-    titleKey: "options.tts.voice.readFrog.title",
+    titleKey: PRIVATE_GATEWAY
+      ? "options.tts.voice.gateway.title"
+      : "options.tts.voice.readFrog.title",
     pageKey: "options.tts.title",
   },
   {

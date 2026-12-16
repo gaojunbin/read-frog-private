@@ -1,4 +1,5 @@
 import type { TTSVoice, TTSVoiceGroup, TTSVoiceItem } from "@/types/config/tts"
+import { useEffect, useState } from "react"
 import { Badge } from "@/components/ui/base-ui/badge"
 import { Button } from "@/components/ui/base-ui/button"
 import {
@@ -16,9 +17,15 @@ import {
   ComboboxValue,
 } from "@/components/ui/base-ui/combobox"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/base-ui/item"
-import { EDGE_TTS_VOICE_GROUPS, getEdgeTTSVoiceItem } from "@/types/config/tts"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import {
+  EDGE_TTS_VOICE_GROUPS,
+  getEdgeTTSVoiceItem,
+  groupTTSVoiceItemsByLanguage,
+} from "@/types/config/tts"
 import { i18n } from "@/utils/i18n"
 import { cn } from "@/utils/styles/utils"
+import { deviceVoiceName, resolveDeviceVoice } from "@/utils/tts-playback/device-speech"
 
 function getTTSVoiceGenderBadgeClass(gender: TTSVoiceItem["gender"]): string | undefined {
   if (gender.startsWith("Male")) {
@@ -41,6 +48,7 @@ function TTSVoiceSelectValue({ voice }: { voice: TTSVoice }) {
 }
 
 function getTTSVoiceSearchValue(item: TTSVoiceItem): string {
+  if (PRIVATE_GATEWAY) return item.voice
   return `${item.voice} ${item.language} ${item.type} ${item.gender}`
 }
 
@@ -58,18 +66,20 @@ function TTSVoiceComboboxItem({ item }: { item: TTSVoiceItem }) {
           <ItemTitle className="w-full max-w-full min-w-0 overflow-hidden font-mono text-xs">
             <span className="block min-w-0 truncate">{item.voice}</span>
           </ItemTitle>
-          <ItemDescription className="m-0 flex max-w-full min-w-0 flex-wrap items-center gap-1.5 overflow-hidden">
-            <Badge variant="secondary" size="sm">
-              {item.type}
-            </Badge>
-            <Badge
-              variant="secondary"
-              size="sm"
-              className={getTTSVoiceGenderBadgeClass(item.gender)}
-            >
-              {item.gender}
-            </Badge>
-          </ItemDescription>
+          {!PRIVATE_GATEWAY && (
+            <ItemDescription className="m-0 flex max-w-full min-w-0 flex-wrap items-center gap-1.5 overflow-hidden">
+              <Badge variant="secondary" size="sm">
+                {item.type}
+              </Badge>
+              <Badge
+                variant="secondary"
+                size="sm"
+                className={getTTSVoiceGenderBadgeClass(item.gender)}
+              >
+                {item.gender}
+              </Badge>
+            </ItemDescription>
+          )}
         </ItemContent>
       </Item>
     </ComboboxItem>
@@ -100,14 +110,41 @@ interface TTSVoiceComboboxProps {
   "aria-label"?: string
 }
 
-/** Every Edge voice, grouped by the language it speaks. Shared by both rows that pick one. */
+function readVoices() {
+  return PRIVATE_GATEWAY ? (globalThis.speechSynthesis?.getVoices() ?? []) : []
+}
+
+function useVoiceOptions(value: string) {
+  const [voices, setVoices] = useState(readVoices)
+  useEffect(() => {
+    if (!PRIVATE_GATEWAY || !globalThis.speechSynthesis) return undefined
+    const update = () => setVoices(readVoices())
+    speechSynthesis.addEventListener("voiceschanged", update)
+    update()
+    return () => speechSynthesis.removeEventListener("voiceschanged", update)
+  }, [])
+  if (!PRIVATE_GATEWAY)
+    return { selectedItem: getEdgeTTSVoiceItem(value), groups: EDGE_TTS_VOICE_GROUPS }
+  const { voice } = resolveDeviceVoice(value, voices)
+  const items = voices.map((item): TTSVoiceItem => ({
+    voice: deviceVoiceName(item),
+    language: item.lang,
+    type: "Standard",
+    gender: "Neutral",
+  }))
+  return {
+    selectedItem: voice ? (items[voices.indexOf(voice)] ?? null) : null,
+    groups: groupTTSVoiceItemsByLanguage(items),
+  }
+}
+
 export function TTSVoiceCombobox({
   value,
   onValueChange,
   className,
   "aria-label": ariaLabel,
 }: TTSVoiceComboboxProps) {
-  const selectedItem = getEdgeTTSVoiceItem(value)
+  const { selectedItem, groups } = useVoiceOptions(value)
   const placeholder = i18n.t("options.tts.voice.selectPlaceholder")
 
   return (
@@ -119,7 +156,7 @@ export function TTSVoiceCombobox({
         }
         onValueChange(item.voice)
       }}
-      items={EDGE_TTS_VOICE_GROUPS}
+      items={groups}
       filter={filterTTSVoiceItem}
       itemToStringLabel={(item) => item?.voice ?? ""}
       itemToStringValue={(item) => item?.voice ?? ""}

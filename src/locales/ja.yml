@@ -1953,6 +1953,11 @@ options:
       title: ボイス
       selectPlaceholder: ボイスを選択
       noVoicesFound: ボイスが見つかりません
+      gateway:
+        title: "ゲートウェイの音声を使う"
+        description: "オンにするとサーバーで設定した音声で読み上げます。オフにすると下で選んだ端末の音声を使います。"
+        dailyLimit: "本日の読み上げ上限に達しました。端末の音声に切り替えるか、明日もう一度お試しください。"
+        unavailable: "ゲートウェイの音声を利用できません。端末の音声に切り替えるか、後でもう一度お試しください。"
       readFrog:
         title: Read Frog の音声を使う
         description: オンのときは Read Frog、オフのときは Microsoft Edge の音声サービスで読み上げます。

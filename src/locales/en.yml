@@ -2100,6 +2100,11 @@ options:
       title: Voice
       selectPlaceholder: Select a voice
       noVoicesFound: No voices found
+      gateway:
+        title: "Use gateway voice"
+        description: "When enabled, your gateway reads with its configured voice. Turn this off to use the device voices below."
+        dailyLimit: "Daily speech limit reached. Switch to device voices or try again tomorrow."
+        unavailable: "Gateway speech is unavailable. Switch to device voices or try again later."
       readFrog:
         title: Use Read Frog voice
         description: Read aloud with Read Frog’s speech service when on, or Microsoft Edge’s when off.

@@ -1958,6 +1958,11 @@ options:
       title: Voz
       selectPlaceholder: Selecciona una voz
       noVoicesFound: No se encontraron voces
+      gateway:
+        title: "Usar la voz de la pasarela"
+        description: "Al activar esta opción se usa la voz configurada en el servidor. Desactívala para usar las voces del dispositivo que aparecen abajo."
+        dailyLimit: "Has alcanzado el límite diario de lectura. Usa las voces del dispositivo o vuelve a intentarlo mañana."
+        unavailable: "La voz de la pasarela no está disponible. Usa las voces del dispositivo o vuelve a intentarlo más tarde."
       readFrog:
         title: Usar la voz de Read Frog
         description: Si está activado, la lectura en voz alta usa el servicio de voz de Read Frog. Si está desactivado, usa el de Microsoft Edge.

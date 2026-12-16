@@ -18,7 +18,6 @@ export const env = createEnv({
         WXT_WEBSITE_URL: PRIVATE_SITE,
         WXT_OFFICIAL_SITE_ORIGINS: PRIVATE_SITE,
         WXT_AUTH_COOKIE_DOMAINS: "gateway.invalid",
-        WXT_GOOGLE_CLIENT_ID: import.meta.env.WXT_GOOGLE_CLIENT_ID,
       }
     : resolveExtensionEnv(import.meta.env),
   emptyStringAsUndefined: true,

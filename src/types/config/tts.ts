@@ -3156,7 +3156,7 @@ function mergeTTSVoiceItems(items: TTSVoiceItem[]): TTSVoiceItem[] {
   return [...voiceItemsByName.values()].sort((a, b) => a.voice.localeCompare(b.voice))
 }
 
-function groupTTSVoiceItemsByLanguage(items: TTSVoiceItem[]): TTSVoiceGroup[] {
+export function groupTTSVoiceItemsByLanguage(items: TTSVoiceItem[]): TTSVoiceGroup[] {
   const voiceItemsByLanguage = new Map<string, TTSVoiceItem[]>()
   for (const item of items) {
     const languageItems = voiceItemsByLanguage.get(item.language)
@@ -3272,8 +3272,7 @@ export const ttsConfigSchema = z.object({
   rate: ttsRateSchema,
   pitch: ttsPitchSchema,
   volume: ttsVolumeSchema,
-  // Read aloud with Read Frog's own speech service instead of Edge TTS. Takes
-  // effect only for a Pro or Ultra account; any other reads with Edge TTS.
+  // The same setting selects the server voice for private accounts.
   // `.default()` lets a config stored before v139 parse in UI contexts that
   // load ahead of the background migration.
   useReadFrogVoice: z.boolean().default(false),

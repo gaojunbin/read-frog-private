@@ -34,6 +34,10 @@ function webResourceMatches(browser: string) {
   return browser === "safari" ? ["*://*/*"] : ["*://*/*", "file:///*"]
 }
 
+function privateBuild(browser: string) {
+  return browser === "safari" || process.env.WXT_PRIVATE_GATEWAY === "true"
+}
+
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: "src",
@@ -132,8 +136,23 @@ export default defineConfig({
     excludeSources: ["docs/**/*", "assets/**/*", "repos/**/*", "readmes/**/*"],
   },
   hooks: {
+    ready(wxt) {
+      if (!privateBuild(wxt.config.browser)) return
+      // Register after @wxt-dev/i18n. Its manifest messages are generated
+      // directly from YAML, independently of the runtime locale imports.
+      wxt.hooks.hook("build:publicAssets", (_, assets) => {
+        for (const asset of assets) {
+          if (!("contents" in asset) || !asset.relativeDest.endsWith("/messages.json")) continue
+          const messages = JSON.parse(asset.contents) as Record<string, { message: string }>
+          for (const [key, value] of Object.entries(messages)) {
+            if (value.message.includes("readfrog.app")) delete messages[key]
+          }
+          asset.contents = JSON.stringify(messages)
+        }
+      })
+    },
     "build:manifestGenerated": (wxt, manifest) => {
-      if (wxt.config.browser === "safari" || process.env.WXT_PRIVATE_GATEWAY === "true") {
+      if (privateBuild(wxt.config.browser)) {
         manifest.permissions = manifest.permissions?.filter(
           (permission) => permission !== "cookies",
         )
@@ -227,6 +246,24 @@ export default defineConfig({
       ],
     },
     plugins: [
+      privateBuild(configEnv.browser) && {
+        name: "omit-hosted-help-links",
+        enforce: "pre",
+        transform(code, id) {
+          // The disabled support menu, permission toast and prompt tutorials
+          // are still included as data in the upstream locales and registry.
+          if (id.includes("/src/locales/") && id.endsWith(".yml")) {
+            return code.replace(/^(\s*\w+: )[^\n]*readfrog\.app[^\n]*$/gm, '$1""')
+          }
+          if (id.includes("/providers/") && /\/defaults\.[jt]s$/.test(id)) {
+            return code.replaceAll(
+              "https://www.readfrog.app/docs/providers/openai-compatible-providers",
+              "",
+            )
+          }
+          return undefined
+        },
+      },
       // Lets the runtime i18next facade (src/utils/i18n) `import` the `src/locales/*.yml`
       // files as JS objects so i18next can bundle them for runtime language switching.
       //

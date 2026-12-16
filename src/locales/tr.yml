@@ -1953,6 +1953,11 @@ options:
       title: Ses
       selectPlaceholder: Bir ses seçin
       noVoicesFound: Ses bulunamadı
+      gateway:
+        title: "Ağ geçidi sesini kullan"
+        description: "Açıkken sunucuda yapılandırılan ses kullanılır. Kapalıyken aşağıda seçtiğiniz cihaz sesleri kullanılır."
+        dailyLimit: "Günlük okuma sınırına ulaştınız. Cihaz seslerine geçin veya yarın tekrar deneyin."
+        unavailable: "Ağ geçidi sesi kullanılamıyor. Cihaz seslerine geçin veya daha sonra tekrar deneyin."
       readFrog:
         title: Read Frog sesini kullan
         description: Açıkken metni Read Frog, kapalıyken Microsoft Edge sesli okuma hizmeti okur.

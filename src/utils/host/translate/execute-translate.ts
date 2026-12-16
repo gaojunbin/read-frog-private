@@ -16,7 +16,9 @@ import {
   toMicrosoftLanguageCode,
   toMicrosoftSourceCode,
 } from "@read-frog/providers/translate"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { aiTranslate } from "./api/ai"
+import { translateGuestGoogle } from "./api/google-legacy"
 import { prepareTranslationText } from "./text-preparation"
 
 export async function executeTranslate<TContext>(
@@ -51,6 +53,10 @@ export async function executeTranslate<TContext>(
       langConfig.targetCode,
     )
     if (provider === "google-translate") {
+      if (PRIVATE_GATEWAY) {
+        // This endpoint already returns plain text. Decoding entities again changes literal input.
+        return (await translateGuestGoogle(preparedText, sourceLang, targetLang, options)).trim()
+      }
       translatedText = await googleTranslate(preparedText, sourceLang, targetLang, {
         textFormat: options?.textFormat,
         preserveLineBreaks: options?.preserveLineBreaks,

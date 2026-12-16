@@ -1,6 +1,8 @@
 import { GOOGLE_TRANSLATE_PROVIDER_ID, MICROSOFT_TRANSLATE_PROVIDER_ID } from "@read-frog/providers"
 import { isGoogleTranslateReachable } from "@read-frog/providers/translate"
 import { storage } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import { googleTranslateLegacySingle } from "@/utils/host/translate/api/google-legacy"
 
 export type FreeTranslateProviderId =
   | typeof GOOGLE_TRANSLATE_PROVIDER_ID
@@ -28,9 +30,12 @@ export async function getFreeTranslateProviderId(): Promise<FreeTranslateProvide
     return stored
   }
 
-  const providerId = (await isGoogleTranslateReachable())
-    ? GOOGLE_TRANSLATE_PROVIDER_ID
-    : MICROSOFT_TRANSLATE_PROVIDER_ID
+  const reachable = PRIVATE_GATEWAY
+    ? await googleTranslateLegacySingle("hello", "en", "zh", AbortSignal.timeout(3000))
+        .then((translation) => !!translation.trim())
+        .catch(() => false)
+    : await isGoogleTranslateReachable()
+  const providerId = reachable ? GOOGLE_TRANSLATE_PROVIDER_ID : MICROSOFT_TRANSLATE_PROVIDER_ID
   await storage.setItem(FREE_TRANSLATE_PROVIDER_STORAGE_KEY, providerId)
   return providerId
 }
