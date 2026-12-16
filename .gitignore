@@ -1,0 +1,7 @@
+data/
+*.sqlite*
+.env
+*.log
+.DS_Store
+node_modules/
+*.tar.gz

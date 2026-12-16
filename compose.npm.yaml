@@ -1,0 +1,11 @@
+services:
+  gateway:
+    networks:
+      default: {}
+      proxy:
+        aliases: [read-frog-gateway]
+
+networks:
+  proxy:
+    external: true
+    name: ${NPM_NETWORK:?Set NPM_NETWORK to the Docker network of Nginx Proxy Manager}
