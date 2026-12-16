@@ -31,6 +31,7 @@ type Listener = (response: ChatPortResponse) => void
 
 /** One turn as it runs: what it has streamed so far, and who is reading it. */
 interface ChatRun {
+  submissionId?: string
   /** Everything streamed, kept for whoever attaches later. */
   chunks: ChatUIMessageChunk[]
   listeners: Set<Listener>
@@ -128,6 +129,9 @@ export function isChatRunning(chatId: string): boolean {
  */
 function startRun(request: ChatSendRequest): ChatRun {
   const previous = runs.get(request.chatId)
+  // Safari can deliver one submission twice before the first turn has opened.
+  const submissionId = request.trigger === "submit-message" ? request.message.id : undefined
+  if (submissionId && previous?.submissionId === submissionId) return previous
   if (
     previous?.ended === null &&
     !previous.abort.signal.aborted &&
@@ -137,6 +141,7 @@ function startRun(request: ChatSendRequest): ChatRun {
   }
   let markOpened = () => {}
   const current: ChatRun = {
+    submissionId,
     chunks: [],
     listeners: new Set(),
     ended: null,
@@ -156,17 +161,6 @@ function startRun(request: ChatSendRequest): ChatRun {
   })()
   updateKeepAlive()
   return current
-}
-
-/** Sends the listener the turn from its start, then as it goes on. Returns how to detach. */
-function attach(current: ChatRun, listener: Listener): () => void {
-  for (const chunk of current.chunks) listener({ type: "chunk", chunk })
-  if (current.ended) {
-    listener(current.ended)
-    return () => {}
-  }
-  current.listeners.add(listener)
-  return () => current.listeners.delete(listener)
 }
 
 /**
@@ -196,7 +190,7 @@ export async function stopChatRun(chatId: string): Promise<void> {
  * conversation (`startRun`).
  */
 export function handleChatPort(port: Browser.runtime.Port): void {
-  let detach: (() => void) | undefined
+  let attached: ChatRun | undefined
   let connected = true
 
   const post: Listener = (response) => {
@@ -208,12 +202,20 @@ export function handleChatPort(port: Browser.runtime.Port): void {
     }
   }
 
+  function attach(current: ChatRun) {
+    if (attached === current) return
+    attached?.listeners.delete(post)
+    attached = current
+    for (const chunk of current.chunks) post({ type: "chunk", chunk })
+    if (current.ended) post(current.ended)
+    else current.listeners.add(post)
+  }
+
   port.onMessage.addListener((message: unknown) => {
     const request = message as ChatPortRequest
     switch (request.type) {
       case "send":
-        detach?.()
-        detach = attach(startRun(request), post)
+        attach(startRun(request))
         break
       case "reconnect": {
         const current = runs.get(request.chatId)
@@ -221,8 +223,7 @@ export function handleChatPort(port: Browser.runtime.Port): void {
           post({ type: "idle" })
           break
         }
-        detach?.()
-        detach = attach(current, post)
+        attach(current)
         break
       }
       default:
@@ -233,6 +234,6 @@ export function handleChatPort(port: Browser.runtime.Port): void {
 
   port.onDisconnect.addListener(() => {
     connected = false
-    detach?.()
+    attached?.listeners.delete(post)
   })
 }

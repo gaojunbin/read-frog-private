@@ -283,6 +283,27 @@ function settleInterrupted(record: ChatConversationRecord): ChatConversationReco
   }
 }
 
+// Older Safari sessions can contain a stopped, empty answer between two
+// deliveries of the same question. Keep the delivery with its actual answer.
+function recoverRepeatedSubmissions(record: ChatConversationRecord) {
+  const messages: ChatUIMessage[] = []
+  for (const message of record.messages) {
+    const answer = messages.at(-1)
+    if (
+      message.role === "user" &&
+      message.id &&
+      answer?.role === "assistant" &&
+      answer.metadata?.turn?.status === "stopped" &&
+      answer.parts.length === 0 &&
+      messages.at(-2)?.id === message.id
+    ) {
+      messages.splice(-2)
+    }
+    messages.push(message)
+  }
+  return messages.length === record.messages.length ? record : { ...record, messages }
+}
+
 /**
  * The conversation as it is kept, for when no turn of it is running: a turn
  * the browser cut short is ended first (`settleInterrupted`).
@@ -290,8 +311,10 @@ function settleInterrupted(record: ChatConversationRecord): ChatConversationReco
 export async function readSettledConversation(
   id: string,
 ): Promise<ChatConversationRecord | undefined> {
-  const record = await readConversation(id)
-  const settled = record && settleInterrupted(record)
+  const stored = await readConversation(id)
+  if (!stored) return undefined
+  const record = recoverRepeatedSubmissions(stored)
+  const settled = settleInterrupted(record)
   if (!settled) return record
   await writeConversation(settled)
   return settled
@@ -347,6 +370,7 @@ function openTurn(
   switch (request.trigger) {
     case "submit-message": {
       const message = toStoredUserMessage(request.message, request.tabId)
+      if (record.messages.some((previous) => previous.id === message.id)) return null
       return opened([...declineWaiting(record.messages), message], record.title || titleOf(message))
     }
     case "decide": {

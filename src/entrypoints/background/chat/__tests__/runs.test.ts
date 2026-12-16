@@ -252,6 +252,37 @@ describe("a Chat turn's port", () => {
     ])
   })
 
+  it("streams a repeated delivery of the same user message once per port", async () => {
+    const request = submit(nextChatId())
+    const turn = controlledTurn()
+    const panel = connect()
+    panel.send(request)
+    panel.send(structuredClone(request))
+    await settle()
+    expect(mocks.startChatTurn).toHaveBeenCalledOnce()
+    expect(turn.signal.aborted).toBe(false)
+    turn.push(text("A"))
+    await settle()
+    panel.send(structuredClone(request))
+    const other = connect()
+    other.send(structuredClone(request))
+    turn.push(text("B"))
+    turn.end()
+    await settle()
+    const late = connect()
+    late.send(structuredClone(request))
+    await settle()
+
+    expect(mocks.startChatTurn).toHaveBeenCalledOnce()
+    expect(panel.received).toEqual([
+      { type: "chunk", chunk: text("A") },
+      { type: "chunk", chunk: text("B") },
+      { type: "end" },
+    ])
+    expect(other.received).toEqual(panel.received)
+    expect(late.received).toEqual(panel.received)
+  })
+
   // "Try again" clicked twice: the second click must not stop what the first started.
   it("gives a turn asked for a second time the one that is running", async () => {
     const chatId = nextChatId()

@@ -397,6 +397,39 @@ beforeEach(() => {
 })
 
 describe("startChatTurn", () => {
+  it("ignores an already saved submission while accepting the same question with a new ID", async () => {
+    const { prompts } = useModel([says("First"), says("Second")])
+    await run(submit("Repeat", "q1"))
+    const replay = await run(submit("Repeat", "q1"))
+    expect(replay.chunks).toEqual([])
+    const { record } = await run(submit("Repeat", "q2"))
+    expect(prompts).toHaveLength(2)
+    expect(
+      record.messages.filter((message) => message.role === "user").map((message) => message.id),
+    ).toEqual(["q1", "q2"])
+  })
+
+  it("recovers a duplicated question after an empty stopped answer in an old conversation", async () => {
+    const record = createConversationRecord("chat-1")
+    const question = userMessage("q1", "Again")
+    const stopped: ChatUIMessage = {
+      id: "a1",
+      role: "assistant",
+      metadata: { turn: { status: "stopped" } },
+      parts: [],
+    }
+    record.messages.push(
+      question,
+      stopped,
+      structuredClone(question),
+      { ...stopped, id: "a2", parts: [{ type: "text", text: "Partial" }] },
+      userMessage("q2", "Again"),
+    )
+    state.records.set("chat-1", record)
+    const kept = await readSettledConversation("chat-1")
+    expect(kept?.messages.map((message) => message.id)).toEqual(["q1", "a2", "q2"])
+  })
+
   describe("a turn that ends whole", () => {
     it("runs the tool loop and streams it as one answer", async () => {
       const { prompts } = useModel([callsReadPage(), says("It is the goliath frog.")])
