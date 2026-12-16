@@ -21,6 +21,7 @@ import {
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
+import * as glossary from "@/utils/glossary/repository"
 import { download, gatewayOrigin } from "../client"
 import { emptySnapshot } from "../documents"
 import { deriveKey, seal, unseal } from "../encryption"
@@ -434,6 +435,63 @@ describe("device sync", () => {
     await db.gatewayDevice.put(device)
     expect(await readConversation(chat.id)).toMatchObject(chat)
     expect(await countWaitingConversations()).toBe(2)
+  })
+
+  it.each([
+    { concurrent: false, expected: "ja" },
+    { concurrent: true, expected: "ko" },
+  ])(
+    "rolls back only the failed account's config write (concurrent edit: $concurrent)",
+    async ({ concurrent, expected }) => {
+      const previous = { ...device, session: undefined }
+      await setLocalConfig({ ...DEFAULT_CONFIG, uiLanguage: "ja" })
+      const saved = await getLocalConfig()
+      await db.gatewayDevice.put(previous)
+      await db.gatewaySyncKey.clear()
+      const next = { ...device, replacing: true, accountId: crypto.randomUUID() }
+      const newKey = await deriveKey(crypto.randomUUID(), next.accountId)
+      const write = vi.spyOn(db.gatewayDevice, "put").mockImplementationOnce(() => {
+        const edit = concurrent
+          ? setLocalConfig({ ...DEFAULT_CONFIG, uiLanguage: "ko" })
+          : undefined
+        return Dexie.Promise.resolve(Dexie.waitFor(edit)).then(() => {
+          throw new Error("storage full")
+        })
+      })
+      try {
+        await expect(replaceAccount(next, newKey)).rejects.toThrow("storage full")
+        expect(await db.gatewayDevice.get("device")).toEqual(previous)
+        expect(await db.gatewaySyncKey.count()).toBe(0)
+        expect(await getLocalConfig()).toEqual({ ...saved, uiLanguage: expected })
+      } finally {
+        write.mockRestore()
+      }
+    },
+  )
+
+  it("keeps a committed new session if notifying glossary readers fails", async () => {
+    await db.glossary.add({
+      id: "old",
+      name: "Travel",
+      description: "",
+      matchPatterns: [],
+      enabled: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const next = { ...device, replacing: true, accountId: crypto.randomUUID() }
+    const newKey = await deriveKey(crypto.randomUUID(), next.accountId)
+    const notify = vi
+      .spyOn(glossary, "bumpGlossaryRevision")
+      .mockRejectedValueOnce(new Error("storage full"))
+    try {
+      const connected = await replaceAccount(next, newKey)
+      expect(notify).toHaveBeenCalledOnce()
+      expect(await db.gatewayDevice.get("device")).toEqual(connected)
+      expect(await db.glossary.count()).toBe(0)
+    } finally {
+      notify.mockRestore()
+    }
   })
 
   it("publishes the new account only after its download succeeds, including draft cleanup", async () => {

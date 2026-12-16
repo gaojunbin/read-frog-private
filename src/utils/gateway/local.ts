@@ -16,8 +16,11 @@ import { getRandomUUID } from "@/utils/crypto-polyfill"
 import { db } from "@/utils/db/dexie/db"
 import { bumpGlossaryRevision } from "@/utils/glossary/repository"
 import { readLocalGlossary, toStoredTerm } from "@/utils/glossary/sync/local-store"
+import { createLogger } from "@/utils/logging/logger"
 import { HISTORY_LIMIT } from "./documents"
 import { GatewayError, RevisionChanged } from "./types"
+
+const log = createLogger("gateway/local")
 
 export function readGatewayStatus(includeHistory: boolean): Promise<GatewayStatus> {
   return db.transaction("r", db.gatewayDevice, db.translationHistory, async () => {
@@ -125,11 +128,6 @@ export async function applySnapshot(
   const historyChanged = !dequal(before.history, after.history)
   const chatChanged = device.replacing || !dequal(before.chat, after.chat)
   const glossaryChanged = !dequal(before.glossary, after.glossary)
-  if (configChanged) {
-    if (!device.syncedAt) await addBackup(before.config, EXTENSION_VERSION)
-    if (!dequal(before.config, await getLocalConfig())) throw new RevisionChanged()
-    await setLocalConfig(after.config, { ownWrite: true })
-  }
 
   const synced = {
     ...device,
@@ -138,8 +136,7 @@ export async function applySnapshot(
     replacing: false,
     afterLogout: false,
   }
-  const tables = [...dataTables(), db.gatewayBase, db.gatewayDevice]
-  await db.transaction("rw", replacementKey ? [...tables, db.gatewaySyncKey] : tables, async () => {
+  async function saveData() {
     if (historyChanged || chatChanged || glossaryChanged) {
       const current = normalize({ config: before.config, ...(await readData()) })
       if (
@@ -173,7 +170,29 @@ export async function applySnapshot(
     await db.gatewayBase.put(base)
     if (replacementKey) await db.gatewaySyncKey.put(replacementKey)
     await db.gatewayDevice.put(synced)
-  })
-  if (glossaryChanged) await bumpGlossaryRevision()
+  }
+
+  if (configChanged) {
+    if (!device.syncedAt) await addBackup(before.config, EXTENSION_VERSION)
+    if (!dequal(before.config, await getLocalConfig())) throw new RevisionChanged()
+  }
+  const tables = [...dataTables(), db.gatewayBase, db.gatewayDevice]
+  try {
+    if (configChanged) await setLocalConfig(after.config, { ownWrite: true })
+    await db.transaction("rw", replacementKey ? [...tables, db.gatewaySyncKey] : tables, saveData)
+  } catch (error) {
+    // Browser storage is outside IndexedDB. Undo only our write, never an
+    // edit another settings page made while this transaction was running.
+    if (configChanged && dequal(await getLocalConfig(), after.config)) {
+      await setLocalConfig(before.config, { ownWrite: true })
+    }
+    throw error
+  }
+
+  // The account and key are committed. Failing a cache notification here
+  // would make the login handler revoke that new session.
+  if (glossaryChanged) {
+    await bumpGlossaryRevision().catch((error) => log.warn("Glossary refresh failed", { error }))
+  }
   return synced
 }
