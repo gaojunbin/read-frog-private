@@ -42,8 +42,14 @@ export type GatewayAction =
 
 export interface GatewaySession {
   token: string
-  key: CryptoKey
   expiresAt: number
+}
+
+export interface GatewaySyncKey {
+  id: "sync"
+  accountId: string
+  origin: string
+  key: CryptoKey
 }
 
 export interface GatewayDevice {

@@ -1,4 +1,4 @@
-import type { GatewayBase, GatewayDevice, GatewaySession, DocumentName } from "./types"
+import type { GatewayBase, GatewayDevice, DocumentName } from "./types"
 import { dequal } from "dequal"
 import { db } from "@/utils/db/dexie/db"
 import { download, upload } from "./client"
@@ -16,11 +16,11 @@ import { DOCUMENT_NAMES, GatewayError, RevisionChanged } from "./types"
 
 async function syncOnce(
   device: GatewayDevice,
-  session: GatewaySession,
+  token: string,
+  key: CryptoKey,
   prefer?: "local" | "remote",
 ) {
   const { accountId, origin } = device
-  const { key, token } = session
   const stored = await db.gatewayBase.get("base")
   const base: GatewayBase =
     stored?.accountId === accountId && !device.replacing
@@ -71,9 +71,13 @@ async function syncOnce(
 export async function syncDevice(device: GatewayDevice, prefer?: "local" | "remote") {
   const { session } = device
   if (!session || session.expiresAt <= Date.now()) throw new GatewayError("expired")
+  const saved = await db.gatewaySyncKey.get("sync")
+  if (!saved || saved.accountId !== device.accountId || saved.origin !== device.origin) {
+    throw new GatewayError("expired")
+  }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await syncOnce(device, session, prefer)
+      await syncOnce(device, session.token, saved.key, prefer)
       return
     } catch (error) {
       if (!(error instanceof RevisionChanged)) throw error

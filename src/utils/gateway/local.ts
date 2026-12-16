@@ -13,8 +13,6 @@ import { readLocalGlossary, toStoredTerm } from "@/utils/glossary/sync/local-sto
 import { HISTORY_LIMIT } from "./documents"
 import { GatewayError, RevisionChanged } from "./types"
 
-// Reading a device record also deserializes its CryptoKey. Keep that in the
-// background context: the iOS Safari options page can stall on this read.
 export function readGatewayStatus(includeHistory: boolean): Promise<GatewayStatus> {
   return db.transaction("r", db.gatewayDevice, db.translationHistory, async () => {
     const device = await db.gatewayDevice.get("device")

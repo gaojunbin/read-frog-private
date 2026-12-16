@@ -38,6 +38,29 @@ describe("translate prompt tokens", () => {
     mockGetLocalConfig = vi.mocked((await import("@/utils/config/storage")).getLocalConfig)
   })
 
+  it("avoids repeating page titles on a private retry and preserves smart context", () => {
+    const options = {
+      fallbackEndonym: "简体中文",
+      context: { webTitle: "Harbor Lantern — v2 QA" },
+    }
+    const result = getTranslatePromptFromConfig(
+      defaultTranslatePromptConfig,
+      "Chinese",
+      "The Harbor Lantern",
+      options,
+    )
+    expect(result.systemPrompt).toBe(
+      "Translate into Chinese (简体中文). Output only the translation.",
+    )
+    const smart = getTranslatePromptFromConfig(
+      defaultTranslatePromptConfig,
+      "Chinese",
+      "The Harbor Lantern",
+      { ...options, context: { ...options.context, webSummary: "Life at a lighthouse." } },
+    )
+    expect(smart.systemPrompt).toContain("Life at a lighthouse.")
+  })
+
   it("replaces new translate prompt tokens from config", () => {
     const config: Pick<Config["pageTranslation"], "customPromptsConfig"> = {
       customPromptsConfig: {

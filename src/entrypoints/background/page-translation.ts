@@ -116,12 +116,18 @@ export function setupPageTranslationHandlers(
     // A model can preserve every separator but copy some paragraphs verbatim.
     // Names, protected terms and text already in the target language can legitimately match.
     async function missedPassage(translation: string) {
-      if (
-        translation.trim() &&
-        !isNoTranslationSentinel(translation) &&
-        normalizeForComparison(translation) !== normalizeForComparison(text)
-      )
-        return false
+      if (translation.trim() && !isNoTranslationSentinel(translation)) {
+        const source = normalizeForComparison(text)
+        const answer = normalizeForComparison(translation)
+        // A heading can lose a leading article and still be in the source script.
+        if (
+          answer !== source &&
+          (!answer.includes(" ") ||
+            !source.endsWith(` ${answer}`) ||
+            canWriteText(langConfig.targetCode, answer))
+        )
+          return false
+      }
       if (
         URL.canParse(text) ||
         glossaryTerms?.some((term) => term.keepOriginal && term.source === text)

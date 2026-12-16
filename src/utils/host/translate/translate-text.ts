@@ -429,7 +429,7 @@ export async function translateTextCore(options: TranslateTextOptions): Promise<
     }
   }
 
-  const result = await sendMessage("enqueueTranslateRequest", {
+  const request = {
     text: preparedText,
     langConfig,
     providerRef,
@@ -446,7 +446,24 @@ export async function translateTextCore(options: TranslateTextOptions): Promise<
     glossaryTerms,
     glossaryRevision,
     hostedFeature,
-  })
+  }
+  // Safari can terminate the nonpersistent background as the popup closes.
+  // Retry only a dropped message, leaving provider retries to the request queue.
+  const result = await sendMessage("enqueueTranslateRequest", request).catch(
+    async (error: unknown) => {
+      if (
+        import.meta.env.BROWSER !== "safari" ||
+        hostedFeature !== "pageTranslation" ||
+        !(error instanceof Error && error.name === "Error" && error.message === "No response")
+      )
+        throw error
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      if (sessionId !== undefined && getPageTranslationSessionId() !== sessionId) {
+        throw new TranslationCancelledError(sessionId)
+      }
+      return sendMessage("enqueueTranslateRequest", request)
+    },
+  )
   if (sessionId !== undefined) {
     // Raw result, sentinel included, so a "no translation needed" verdict is
     // remembered too; the mapping below stays the single mapping point.

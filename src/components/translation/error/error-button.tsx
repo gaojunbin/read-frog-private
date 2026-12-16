@@ -12,8 +12,6 @@ import { cn } from "@/utils/styles/utils"
 
 export function ErrorButton({ error }: { error: APICallError }) {
   const shadowWrapper = use(ShadowWrapperContext)
-  // A stale content script left behind by an extension update has no HTTP
-  // exchange to report, so the status-code row would be a fabricated 500.
   const isContextInvalidated = isExtensionContextInvalidatedError(error)
   const requestId = getBuiltInAiRequestId(error)
 
@@ -35,7 +33,9 @@ export function ErrorButton({ error }: { error: APICallError }) {
         <IconAlertCircle className="size-4 text-destructive!" />
         <AlertTitle>Translation Error</AlertTitle>
         <AlertDescription className="break-all">
-          {!isContextInvalidated && <StatusCode statusCode={error.statusCode ?? 500} />}
+          {!isContextInvalidated && error.statusCode !== undefined && (
+            <StatusCode statusCode={error.statusCode} />
+          )}
           <p className="text-zinc-900 dark:text-zinc-100">
             {isContextInvalidated
               ? i18n.t("translation.extensionContextInvalidated")

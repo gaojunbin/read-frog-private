@@ -1,5 +1,10 @@
 import type { EntityTable } from "dexie"
-import type { GatewayBase, GatewayDevice, TranslationEntry } from "@/utils/gateway/types"
+import type {
+  GatewayBase,
+  GatewayDevice,
+  GatewaySyncKey,
+  TranslationEntry,
+} from "@/utils/gateway/types"
 import { upperCamelCase } from "case-anything"
 import { Dexie } from "dexie"
 import { APP_NAME } from "@/utils/constants/app"
@@ -40,6 +45,7 @@ export default class AppDB extends Dexie {
   chatImage!: EntityTable<ChatImage, "id">
 
   gatewayDevice!: EntityTable<GatewayDevice, "id">
+  gatewaySyncKey!: EntityTable<GatewaySyncKey, "id">
   gatewayBase!: EntityTable<GatewayBase, "id">
   translationHistory!: EntityTable<TranslationEntry, "id">
 
@@ -414,6 +420,23 @@ export default class AppDB extends Dexie {
       gatewayBase: "id",
       translationHistory: "id, createdAt",
     })
+    // WebKit waits synchronously on keychain IPC when reading a CryptoKey.
+    // Reading a session for each paragraph must not unwrap the sync key.
+    this.version(14)
+      .stores({ gatewaySyncKey: "id" })
+      .upgrade(async (tx) => {
+        const devices = tx.table("gatewayDevice")
+        const device = await devices.get("device")
+        if (!device?.session?.key) return
+        await tx.table("gatewaySyncKey").put({
+          id: "sync",
+          accountId: device.accountId,
+          origin: device.origin,
+          key: device.session.key,
+        })
+        delete device.session.key
+        await devices.put(device)
+      })
     this.translationCache.mapToClass(TranslationCache)
     this.batchRequestRecord.mapToClass(BatchRequestRecord)
     this.articleSummaryCache.mapToClass(ArticleSummaryCache)

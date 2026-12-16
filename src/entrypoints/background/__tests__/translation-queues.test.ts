@@ -387,6 +387,14 @@ describe("translation queue helpers", () => {
       expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
     })
 
+    it("retries a heading when the model just removes the article", async () => {
+      const { translate } = await startPage()
+      translationCacheGetMock.mockResolvedValueOnce({ translation: "Harbor Lantern" })
+      runStreamTextInBackgroundMock.mockResolvedValueOnce({ output: "港湾灯笼" })
+      expect(await translate("The Harbor Lantern")).toBe("港湾灯笼")
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
+    })
+
     it("splits a collapsed private batch immediately without repeating the same request", async () => {
       const { translate } = await startPage()
       runStreamTextInBackgroundMock

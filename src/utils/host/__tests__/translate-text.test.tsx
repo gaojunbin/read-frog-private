@@ -288,7 +288,36 @@ describe("translate-text", () => {
     // the session's cancel drain) and becomes permanently uncancellable.
     describe("session cancellation gate", () => {
       afterEach(() => {
+        vi.unstubAllEnvs()
         endPageTranslationSession()
+      })
+
+      it("reconnects to the Safari background once on a missing response", async () => {
+        vi.stubEnv("BROWSER", "safari")
+        beginPageTranslationSession()
+        let attempts = 0
+        mockSendMessage.mockImplementation(async (name: string) => {
+          if (name !== "enqueueTranslateRequest") return undefined
+          if (++attempts === 1) throw new Error("No response")
+          return "重新连接"
+        })
+        expect(await translateTextForPage("reconnect to the background")).toBe("重新连接")
+        expect(attempts).toBe(2)
+      })
+
+      it("does not reconnect after the user stops translating", async () => {
+        vi.stubEnv("BROWSER", "safari")
+        beginPageTranslationSession()
+        let attempts = 0
+        mockSendMessage.mockImplementation(async (name: string) => {
+          if (name !== "enqueueTranslateRequest") return
+          attempts++
+          endPageTranslationSession()
+          throw new Error("No response")
+        })
+        const failure = await translateTextForPage("stop the page").catch((error) => error)
+        expect(isTranslationCancelledError(failure)).toBe(true)
+        expect(attempts).toBe(1)
       })
 
       it("sends with the captured sessionId while the session stays active", async () => {

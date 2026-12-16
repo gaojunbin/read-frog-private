@@ -4,6 +4,7 @@ import {
   getBuiltInAiProviderId,
   GOOGLE_TRANSLATE_PROVIDER_ID,
 } from "@read-frog/providers"
+import { Dexie } from "dexie"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
@@ -86,25 +87,55 @@ it("keeps independent changes, asks on genuine conflicts and propagates history 
   expect(mergeSnapshots(base, local, remote, false, "remote").config.uiLanguage).toBe("ko")
 })
 
+it("moves a signed-in v13 device's sync key out of the request path", async () => {
+  const previous = new Dexie(db.name)
+  previous.version(13).stores({ gatewayDevice: "id" })
+  await previous.open()
+  const accountId = crypto.randomUUID()
+  const origin = "https://sync.example.org"
+  const key = await deriveKey(crypto.randomUUID(), accountId)
+  const document = await seal(key, accountId, "history", 1, ["before upgrade"])
+  const session = { token: crypto.randomUUID(), expiresAt: Date.now() + 60_000 }
+  await previous.table("gatewayDevice").put({
+    id: "device",
+    accountId,
+    origin,
+    session: { ...session, key },
+  })
+  previous.close()
+  try {
+    await db.open()
+    expect((await db.gatewayDevice.get("device"))?.session).toEqual(session)
+    const saved = await db.gatewaySyncKey.get("sync")
+    expect(saved).toMatchObject({ accountId, origin })
+    expect(saved?.key.extractable).toBe(false)
+    expect(await unseal(saved!.key, accountId, "history", document)).toEqual(["before upgrade"])
+  } finally {
+    await db.delete()
+  }
+})
+
 describe("device sync", () => {
   let device: GatewayDevice
   let cloud: GatewayBase
   let writes: number
+  let key: CryptoKey
 
   beforeEach(async () => {
     fakeBrowser.reset()
     await db.open()
     await setLocalConfig(structuredClone(DEFAULT_CONFIG))
     const accountId = crypto.randomUUID()
-    const key = await deriveKey(crypto.randomUUID(), accountId)
+    key = await deriveKey(crypto.randomUUID(), accountId)
     device = {
       id: "device",
       origin: "https://sync.example.org",
       accountId,
       email: "reader@example.org",
-      session: { token: crypto.randomUUID(), key, expiresAt: Date.now() + 60000 },
+      session: { token: crypto.randomUUID(), expiresAt: Date.now() + 60000 },
     }
     await db.gatewayDevice.put(device)
+    await db.gatewaySyncKey.put({ id: "sync", accountId, origin: device.origin, key })
     cloud = { id: "base", accountId, revision: 0, documents: {} }
     writes = 0
     vi.stubGlobal(
@@ -139,6 +170,18 @@ describe("device sync", () => {
   afterEach(async () => {
     vi.unstubAllGlobals()
     await db.delete()
+  })
+
+  it("requires the matching device key before uploading to a new account or host", async () => {
+    await expect(syncDevice({ ...device, accountId: crypto.randomUUID() })).rejects.toThrow(
+      "expired",
+    )
+    await expect(syncDevice({ ...device, origin: "https://other.example.org" })).rejects.toThrow(
+      "expired",
+    )
+    await db.gatewaySyncKey.clear()
+    await expect(syncDevice(device)).rejects.toThrow("expired")
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it("returns only the account display fields and requested history to the options page", async () => {
@@ -220,12 +263,7 @@ describe("device sync", () => {
     expect(JSON.stringify(cloud)).not.toContain(apiKey)
     expect(JSON.stringify(cloud)).not.toContain(token)
     expect(JSON.stringify(cloud)).not.toContain("你好")
-    const decoded = await unseal(
-      device.session!.key,
-      device.accountId,
-      "config",
-      cloud.documents.config!,
-    )
+    const decoded = await unseal(key, device.accountId, "config", cloud.documents.config!)
     expect(JSON.stringify(decoded)).not.toContain(apiKey)
     expect(JSON.stringify(decoded)).not.toContain(token)
     expect((await getLocalConfig())?.providersConfig.at(-1)).toMatchObject({ apiKey })
@@ -235,6 +273,12 @@ describe("device sync", () => {
     fakeBrowser.reset()
     await setLocalConfig(structuredClone(DEFAULT_CONFIG))
     await db.gatewayDevice.put(device)
+    await db.gatewaySyncKey.put({
+      id: "sync",
+      accountId: device.accountId,
+      origin: device.origin,
+      key,
+    })
     await syncDevice((await db.gatewayDevice.get("device"))!)
     const restored = (await getLocalConfig())?.providersConfig.at(-1)
     expect(restored).toMatchObject({ baseURL: "https://model.example/v1" })
@@ -249,7 +293,6 @@ describe("device sync", () => {
   })
 
   it("upgrades old encrypted settings, removing credentials and migrating feature choices only once", async () => {
-    const { key } = device.session!
     await syncDevice(device)
     const oldConfig = structuredClone(DEFAULT_CONFIG)
     const credential = crypto.randomUUID()

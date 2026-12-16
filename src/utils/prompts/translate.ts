@@ -269,13 +269,12 @@ export function getTranslatePromptFromConfig(
     getContextTokenReplacement(WEB_CONTENT, context?.webContent, "No content available"),
     summary,
   ]
-  // On a single-passage retry, weak models can copy the metadata or treat a heading
-  // as a proper noun. Only shorten the default prompt when there is no page context.
+  // Even with smart context off, the page supplies a title that small models
+  // can mistake for part of the passage on a single-paragraph retry.
   const conciseFallback =
     options?.fallbackEndonym &&
     !options.isBatch &&
     builtInPrompt?.id === DEFAULT_TRANSLATE_PROMPT_ID &&
-    !context?.webTitle &&
     !context?.webSummary &&
     !input.includes("<")
   const system = renderSystemPromptBlocks(

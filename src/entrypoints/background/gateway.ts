@@ -55,11 +55,14 @@ async function loadModels(device: GatewayDevice) {
 }
 
 async function disconnect(device: GatewayDevice, expired: boolean) {
-  await db.gatewayDevice.put({
-    ...device,
-    session: undefined,
-    afterLogout: true,
-    issue: expired ? "expired" : undefined,
+  await db.transaction("rw", db.gatewayDevice, db.gatewaySyncKey, async () => {
+    await db.gatewaySyncKey.clear()
+    await db.gatewayDevice.put({
+      ...device,
+      session: undefined,
+      afterLogout: true,
+      issue: expired ? "expired" : undefined,
+    })
   })
   await browser.alarms.clear(ALARM)
   await storeHostedAiModels([])
@@ -95,10 +98,11 @@ async function connect(
       replacing,
       afterLogout: !replacing && previous?.afterLogout,
       syncedAt: replacing ? undefined : previous?.syncedAt,
-      session: { token, key, expiresAt },
+      session: { token, expiresAt },
     }
-    await db.transaction("rw", db.gatewayBase, db.gatewayDevice, async () => {
+    await db.transaction("rw", db.gatewayBase, db.gatewayDevice, db.gatewaySyncKey, async () => {
       if (replacing) await db.gatewayBase.clear()
+      await db.gatewaySyncKey.put({ id: "sync", accountId: id, origin, key })
       await db.gatewayDevice.put(device)
     })
     return device

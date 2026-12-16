@@ -77,7 +77,18 @@ describe("translation error shadow portals", () => {
 
     expect(hoverCard).toHaveTextContent("Translation Error")
     expect(hoverCard).toHaveTextContent("Request failed")
+    expect(hoverCard).toHaveTextContent("Status Code:500")
     expect(shadowWrapper.contains(hoverCard)).toBe(true)
+  })
+
+  it("omits the HTTP status when the background message channel closed", async () => {
+    const error = new APICallError({ message: "No response", url: "", requestBodyValues: {} })
+    const { container, shadowWrapper } = renderInShadow(<ErrorButton error={error} />)
+    fireEvent.mouseEnter(container.querySelector("[data-slot='hover-card-trigger']")!)
+    await waitFor(() => {
+      expect(shadowWrapper).toHaveTextContent("No response")
+    })
+    expect(shadowWrapper).not.toHaveTextContent("Status Code")
   })
 
   it("swaps the stale-context error for a reload hint and drops the fake status code", async () => {
