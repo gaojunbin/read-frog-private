@@ -16,9 +16,9 @@ import {
 } from "@read-frog/definitions"
 import { z as zod } from "zod"
 import { storage } from "#imports"
-import { env } from "@/env"
 import { ANALYTICS_SURFACE } from "@/types/analytics"
 import { selectionToolbarCustomActionNotebaseConnectionSchema } from "@/types/config/selection-toolbar"
+import { notebookUrl } from "@/utils/app-links"
 import { getRandomUUID } from "@/utils/crypto-polyfill"
 import { findSelectionToolbarAction, replaceSelectionToolbarAction } from "@/utils/custom-actions"
 import { guideDictionaryNotebaseTrackingSchema } from "@/utils/guide/dictionary-notebase"
@@ -243,7 +243,7 @@ export function buildNotebaseCreateInputFromPending(
 }
 
 export function getNotebaseDetailUrl(notebaseId: string) {
-  return new URL(`/notebase/${encodeURIComponent(notebaseId)}`, env.WXT_WEBSITE_URL).toString()
+  return notebookUrl(notebaseId)
 }
 
 export function buildNotebaseConnectionFromPending(

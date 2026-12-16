@@ -342,6 +342,17 @@ options:
     settings: Настройки
     product: Продукт
   fileTranslation:
+    reader:
+      description: "Читайте PDF и EPUB на устройстве. При переводе текст отправляется вашему сервису перевода страниц."
+      open: "Открыть PDF или EPUB"
+      previous: "Назад"
+      next: "Далее"
+      page: "Перевести страницу"
+      all: "Перевести всё"
+      stop: "Остановить"
+      failed: "Ошибка чтения или перевода. Проверьте файл и настройки."
+      empty: "Нет текста. Сканам нужно распознавание."
+      invalid: "Выберите PDF или EPUB с доступным текстом."
     title: "Перевод файлов"
     pageDescription: "Переводите и читайте PDF и электронные книги EPUB на сайте Read Frog."
     settings: "Настройки"
@@ -370,6 +381,23 @@ options:
       title: "Перевод в книге"
       description: "Перевод абзацев и выделенного текста в читалке использует те же настройки, что и для веб-страниц."
   notebase:
+    private:
+      name: "Название тетради"
+      create: "Создать тетрадь"
+      front: "Вопрос"
+      back: "Ответ"
+      add: "Добавить запись"
+      edit: "Изменить запись"
+      deleteNote: "Удалить запись и её карточку?"
+      removeBook: "Удалить тетрадь"
+      deleteBook: "Удалить тетрадь со всеми записями и историей?"
+      reveal: "Показать ответ"
+      again: "Снова"
+      hard: "Трудно"
+      good: "Хорошо"
+      easy: "Легко"
+      caughtUp: "Пока нет карточек для повторения."
+      failed: "Ошибка загрузки или сохранения. Обновите страницу."
     title: "Notebase"
     pageDescription: "Слова и объяснения, которые вы сохраняете во время чтения, попадают в Notebase. Read Frog превращает их в карточки и назначает повторения, чтобы вы их не забыли."
     demoImageAlt: "Notebase на сайте Read Frog со словами, сохранёнными из статьи, и рядом карточка для повторения одного из них"
@@ -750,8 +778,10 @@ options:
     config:
       title: Конфигурация
       gateway:
-        title: "Свой сервер"
-        description: "Войдите, чтобы синхронизировать настройки, ключи API, заголовки, глоссарии, чаты и последние 500 переводов с оригиналами. Данные шифруются до отправки. При выходе локальная копия сохраняется."
+        title: "Аккаунт и расход"
+        description: "Войдите, чтобы использовать ИИ сервера. Настройки, глоссарии, чаты и последние 500 переводов синхронизируются в зашифрованном виде. Личные ключи и заголовки остаются на устройстве."
+        noModel: "На сервере не настроена модель ИИ."
+        noAccess: "Доступна синхронизация. Обратитесь к администратору для доступа к ИИ."
         address: "Адрес шлюза"
         email: "Электронная почта"
         password: "Пароль (10–256 символов)"
@@ -1298,7 +1328,7 @@ options:
           title: Подключение Notebase
           description: Сохранить структурированные результаты этого действия в удалённую Notebase.
           loginRequiredTitle: Войдите, чтобы настроить Notebase
-          loginRequiredDescription: Войдите на readfrog.app, прежде чем выбирать notebase или редактировать сопоставления.
+          loginRequiredDescription: Войдите, прежде чем выбирать notebase или редактировать сопоставления.
           loginRequiredConnectedDescription: Это подключение создано аккаунтом ниже. Если войти в тот же аккаунт, сопоставления полей будут восстановлены. Если войти в другой аккаунт, прежние сопоставления будут очищены при создании или подключении Notebase.
           loginAction: Войти
           connectedAccountLabel: Подключённый аккаунт
@@ -1310,7 +1340,7 @@ options:
           clearConnectionAction: Очистить подключение
           refreshAction: Обновить
           emptyTitle: Notebase пока нет
-          emptyDescription: Создайте notebase на readfrog.app, затем вернитесь сюда и сопоставьте поля.
+          emptyDescription: Создайте notebase, затем вернитесь сюда и сопоставьте поля.
           openNotebaseAction: Открыть Notebase
           accessDeniedTitle: Нет доступа к Notebase
           accessDeniedDescription: У этого аккаунта нет разрешения на загрузку данных Notebase.
@@ -2330,7 +2360,7 @@ action:
   saveToNotebaseSaving: Сохранение...
   saveToNotebaseSuccess: Сохранено в Notebase
   saveToNotebaseFailed: Не удалось сохранить в Notebase
-  saveToNotebaseLoginRequired: Войдите на readfrog.app, чтобы сохранить в Notebase
+  saveToNotebaseLoginRequired: Войдите, чтобы сохранить в Notebase
   saveToNotebaseAccessDenied: Этот аккаунт не может открыть выбранную Notebase
   saveToNotebaseLimitExceeded: Для сохранения большего числа заметок Notebase требуется апгрейд
   saveToNotebaseTableUnavailable: Выбранная Notebase больше недоступна

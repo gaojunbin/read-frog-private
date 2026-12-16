@@ -4,18 +4,69 @@ import type {
   GatewayIssue,
   TranslationResult,
 } from "@/utils/gateway/types"
+import { AUTH_BASE_PATH } from "@read-frog/definitions"
+import { getHostedAiModelsFromStatus } from "@read-frog/providers"
 import { browser, storage } from "#imports"
+import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
 import { authenticate, gatewayOrigin, revoke } from "@/utils/gateway/client"
 import { deriveKey } from "@/utils/gateway/encryption"
 import { readGatewayStatus, recordTranslation } from "@/utils/gateway/local"
+import { guestTranslators } from "@/utils/gateway/providers"
 import { syncDevice } from "@/utils/gateway/sync"
+import { gatewayFetch, privateRoute } from "@/utils/gateway/transport"
 import { GatewayError } from "@/utils/gateway/types"
+import { storeHostedAiModels } from "@/utils/hosted-ai/models"
 import { onMessage, sendMessage } from "@/utils/message"
+import { backgroundOrpcClient } from "@/utils/orpc/background-client"
 import { refreshChatBadge } from "./chat/badge"
+import { clearDifficultWordsAccessCache, noteDifficultWordsAccount } from "./difficult-words"
+import { clearHostedAiStatusCache } from "./hosted-ai-status"
+import { clearTTSPlanCache } from "./tts-synthesize"
 
-const ALARM = "read-frog-self-hosted-sync"
+const ALARM = "read-frog-account"
+
+async function accountChanged() {
+  clearTTSPlanCache()
+  await Promise.all([clearHostedAiStatusCache(), clearDifficultWordsAccessCache()])
+  await storage.setItem("local:accountChange", Date.now())
+  void noteDifficultWordsAccount().catch(() => {})
+}
+
+async function loadModels(device: GatewayDevice) {
+  const status = await backgroundOrpcClient.hostedAi.status(
+    {},
+    { signal: AbortSignal.timeout(12000) },
+  )
+  const models = getHostedAiModelsFromStatus(status)
+  await storeHostedAiModels(models ?? [])
+  const managed =
+    !!models?.length && status.featureStatus.pageTranslation?.normal.accessAllowed === true
+  const advanced =
+    managed &&
+    models.some((model) => model.tier === "advance") &&
+    status.featureStatus.pageTranslation?.advance.accessAllowed === true
+  if (managed !== device.managed || advanced !== device.advanced) {
+    await db.gatewayDevice.update("device", { managed, advanced })
+    device.managed = managed
+    device.advanced = advanced
+  }
+}
+
+async function disconnect(device: GatewayDevice, expired: boolean) {
+  await db.gatewayDevice.put({
+    ...device,
+    session: undefined,
+    afterLogout: true,
+    issue: expired ? "expired" : undefined,
+  })
+  await browser.alarms.clear(ALARM)
+  await storeHostedAiModels([])
+  const config = await getLocalConfig()
+  if (config) await setLocalConfig(guestTranslators(config), { ownWrite: true })
+  await accountChanged()
+}
 
 function isOptionsPage(sender: { url?: string; tab?: { url?: string } }) {
   const page = (sender.url ?? sender.tab?.url)?.split(/[?#]/)[0]
@@ -42,6 +93,7 @@ async function connect(
       accountId: id,
       email,
       replacing,
+      afterLogout: !replacing && previous?.afterLogout,
       syncedAt: replacing ? undefined : previous?.syncedAt,
       session: { token, key, expiresAt },
     }
@@ -61,8 +113,7 @@ async function run(action: GatewayAction): Promise<GatewayIssue | null> {
   if (action.type === "logout") {
     if (!device?.session) return null
     const { origin, session } = device
-    await db.gatewayDevice.put({ ...device, session: undefined, issue: undefined })
-    await browser.alarms.clear(ALARM)
+    await disconnect(device, false)
     await revoke(origin, session.token)
     return null
   }
@@ -75,17 +126,24 @@ async function run(action: GatewayAction): Promise<GatewayIssue | null> {
     if (!(await browser.alarms.get(ALARM))) {
       await browser.alarms.create(ALARM, { periodInMinutes: 3 })
     }
+    if (
+      action.type === "login" ||
+      action.type === "register" ||
+      !device.managed ||
+      (action.type === "sync" && action.refresh)
+    ) {
+      await loadModels(device).catch(() => {})
+    }
     await syncDevice(device, action.type === "sync" ? action.prefer : undefined)
     void refreshChatBadge().catch(() => {})
     return null
   } catch (error) {
     const issue = error instanceof GatewayError ? error.issue : "failed"
-    await db.gatewayDevice.update("device", {
-      issue,
-      ...(issue === "expired" && { session: undefined }),
-    })
-    if (issue === "expired") await browser.alarms.clear(ALARM)
+    if (issue === "expired") await disconnect(device, true)
+    else await db.gatewayDevice.update("device", { issue })
     return issue
+  } finally {
+    if (action.type === "login" || action.type === "register") await accountChanged()
   }
 }
 
@@ -115,6 +173,31 @@ export function setupGateway(ready: Promise<void>) {
       })
       .catch(() => {})
   }
+  onMessage("gatewayFetch", async ({ data, sender }) => {
+    const request = new Request(data.url, {
+      method: data.method,
+      headers: data.headers,
+      body: data.body,
+    })
+    const path = privateRoute(request)
+    const signingOut = path === AUTH_BASE_PATH + "/sign-out" && request.method === "POST"
+    if (path.startsWith(AUTH_BASE_PATH + "/") && request.method === "POST") {
+      const page = (sender.url ?? sender.tab?.url)?.split(/[?#]/)[0]
+      const accountMenu =
+        page === browser.runtime.getURL("/popup.html") ||
+        page === browser.runtime.getURL("/sidepanel.html")
+      if (!isOptionsPage(sender) && !(signingOut && accountMenu)) throw new GatewayError("failed")
+    }
+    const response = signingOut
+      ? Response.json({ success: !(await submit({ type: "logout" })) })
+      : await gatewayFetch(request)
+    return {
+      status: response.status,
+      statusText: response.statusText,
+      headers: [...response.headers.entries()],
+      body: await response.text(),
+    }
+  })
   onMessage("gatewayAction", ({ data, sender }) => {
     if (!isOptionsPage(sender)) return "failed" as const
     return submit(data)
@@ -128,10 +211,11 @@ export function setupGateway(ready: Promise<void>) {
   )
   storage.watch(`local:${CONFIG_STORAGE_KEY}`, schedule)
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === ALARM) sync()
+    if (alarm.name === ALARM) void submit({ type: "sync", refresh: true })
   })
   void ready
     .then(async () => {
+      await browser.alarms.clear("read-frog-self-hosted-sync")
       const device = await db.gatewayDevice.get("device")
       if (
         device?.session &&

@@ -11,12 +11,14 @@ import {
   SPEECH_VOLUME_MIN,
   speechVoiceNameSchema,
 } from "@read-frog/api-contract"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { createLogger } from "@/utils/logging/logger"
 import { isORPCPublicAppError, isORPCUnauthorizedError } from "@/utils/notebase/errors"
 import { backgroundOrpcClient } from "@/utils/orpc/background-client"
 import { synthesizeEdgeTTS } from "@/utils/server/edge-tts/api"
 import { splitTextByLength } from "@/utils/server/edge-tts/chunk"
 import { concatArrayBuffers } from "@/utils/server/edge-tts/synthesize"
+import { hasGatewayService } from "./gateway-services"
 
 const log = createLogger("background/tts-synthesize")
 
@@ -56,6 +58,9 @@ async function readPlan(): Promise<{ paid: boolean; ttl: number }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), PLAN_READ_TIMEOUT_MS)
   try {
+    if (PRIVATE_GATEWAY) {
+      return { paid: await hasGatewayService("speech", controller.signal), ttl: PLAN_TTL_MS }
+    }
     const { plan } = await backgroundOrpcClient.billing.status(undefined, {
       signal: controller.signal,
     })
@@ -134,6 +139,9 @@ async function synthesizePiece(
     ...(voice !== undefined && { voice }),
     ...prosody,
   })
+  if (PRIVATE_GATEWAY && !url.startsWith("data:audio/mpeg;base64,")) {
+    throw new Error("Expected audio from the account gateway")
+  }
   const response = await fetch(url)
   if (!response.ok) {
     throw new Error(`Could not download the speech audio: ${response.status}`)

@@ -162,6 +162,7 @@ export async function applySnapshot(
       syncedAt: Date.now(),
       issue: undefined,
       replacing: false,
+      afterLogout: false,
     })
   })
   if (glossaryChanged) await bumpGlossaryRevision()

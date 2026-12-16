@@ -4,7 +4,10 @@ import { use, useState } from "react"
 import { PlanBadge } from "@/components/badges/plan-badge"
 import { Button } from "@/components/ui/base-ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import { authClient } from "@/utils/auth/auth-client"
 import { SUBTITLES_SOURCE } from "@/utils/constants/subtitles"
+import { serviceAvailable } from "@/utils/gateway/services"
 import { i18n } from "@/utils/i18n"
 import { ShadowWrapperContext } from "@/utils/react-shadow-host/create-shadow-host"
 import { cn } from "@/utils/styles/utils"
@@ -15,9 +18,19 @@ import { SubtitlesSettingsItem } from "./subtitles-settings-item"
 import { useAiSubtitlesRowHint } from "./use-ai-subtitles-row-hint"
 
 export function RequestAiSubtitlesItem() {
-  const { supportsAiSubtitles } = useSubtitlesUI()
+  const { supportsAiSubtitles, platform } = useSubtitlesUI()
+  if (PRIVATE_GATEWAY) {
+    return supportsAiSubtitles && (platform === "youtube" || platform === "xcom") ? (
+      <GatewaySubtitlesRow />
+    ) : null
+  }
   // Only a player that can ask for AI subtitles watches its video for the estimate.
   return supportsAiSubtitles ? <RequestAiSubtitlesRow /> : null
+}
+
+function GatewaySubtitlesRow() {
+  const { data } = authClient.useSession()
+  return serviceAvailable(data?.user, "transcript") ? <RequestAiSubtitlesRow /> : null
 }
 
 function RequestAiSubtitlesRow() {

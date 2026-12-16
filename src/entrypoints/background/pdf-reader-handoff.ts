@@ -2,6 +2,7 @@ import type PdfReaderHandoff from "@/utils/db/dexie/tables/pdf-reader-handoff"
 import type { PdfReadFailure } from "@/utils/pdf-reader-handoff/read-pdf"
 import { PDF_READER_HANDOFF_MAX_BYTES } from "@read-frog/definitions"
 import { browser } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
 import { db } from "@/utils/db/dexie/db"
 import { createLogger } from "@/utils/logging/logger"
@@ -186,6 +187,15 @@ function requireTabId(sender: { tab?: { id?: number } }): number {
 }
 
 export function setupPdfReaderHandoff() {
+  if (PRIVATE_GATEWAY) {
+    onMessage("openLocalReader", async ({ data, sender }) => {
+      await browser.tabs.update(requireTabId(sender), {
+        url: browser.runtime.getURL(
+          `/options.html#/file-translation?handoff=${encodeURIComponent(data.handoffId)}`,
+        ),
+      })
+    })
+  }
   const store = createPdfReaderHandoffStore({
     onSaved: (createdAt) => {
       // One alarm, set for the newest PDF; every older one has expired by then too.

@@ -4,6 +4,7 @@ import { createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import { ORPC_PREFIX } from "@read-frog/definitions"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 
 /**
  * The background's oRPC client for calls that must not tell the API who is calling: no
@@ -13,7 +14,10 @@ import { env } from "@/env"
 const link = new RPCLink({
   url: `${env.WXT_API_URL}${ORPC_PREFIX}`,
   headers: { "x-orpc-source": "extension" },
-  fetch: (request, init) => fetch(request, { ...init, credentials: "omit" }),
+  fetch: (request, init) =>
+    PRIVATE_GATEWAY
+      ? Promise.resolve(Response.json({ error: "disabled" }, { status: 404 }))
+      : fetch(request, { ...init, credentials: "omit" }),
 })
 
 export const anonymousBackgroundOrpcClient: ContractRouterClient<typeof contract> =

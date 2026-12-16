@@ -38,6 +38,7 @@ interface CachedStatus {
 
 /** Coalesces concurrent asks from every tab into one upstream request. */
 let inflight: Promise<HostedAiStatus | null> | null = null
+let generation = 0
 
 /**
  * Drop the cached verdict. Called when the auth cookie changes: a guest verdict
@@ -46,6 +47,8 @@ let inflight: Promise<HostedAiStatus | null> | null = null
  * changes.
  */
 export async function clearHostedAiStatusCache(): Promise<void> {
+  generation++
+  inflight = null
   try {
     await storage.removeItem(CACHE_KEY)
   } catch (error) {
@@ -67,9 +70,11 @@ async function readCachedStatus(): Promise<HostedAiStatus | null> {
 }
 
 function fetchAndCache(): Promise<HostedAiStatus | null> {
+  const started = generation
   inflight ??= backgroundOrpcClient.hostedAi
     .status({})
     .then(async (status) => {
+      if (started !== generation) return null
       // Successes only. Caching a failure would pin `modelRevision: "unknown"`
       // into every provider ref minted during the window, and that value is
       // hashed into the *persistent* translation cache keys — so everything
@@ -95,7 +100,7 @@ function fetchAndCache(): Promise<HostedAiStatus | null> {
       return null
     })
     .finally(() => {
-      inflight = null
+      if (started === generation) inflight = null
     })
 
   return inflight

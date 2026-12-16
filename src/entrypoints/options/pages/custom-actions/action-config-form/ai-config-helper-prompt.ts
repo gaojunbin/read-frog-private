@@ -337,7 +337,7 @@ In the editor, ${addField} adds a field, clicking a field edits it, and each fie
 How the result looks in the popup: HTML with Liquid, described in "Layout reference". ${edit} opens a code editor with a live preview on sample data (and lint messages); ${reset} replaces the layout with the default field list (or, when the fields fit, a Dictionary or Sentence analysis card). An empty layout shows the default field list: each field's name above its value. The default is often enough; write a layout when it clearly helps, e.g. a headword card, highlights on the selected text, a list or table, badges.
 
 ### Notebase tab
-Optionally saves every result as a row in one of my Notebases (Read Frog's online notes and flashcards; needs a readfrog.app account). I choose the Notebase and map output fields to its columns myself; you can't set that up. If I want to save results, plan one field per column, with \`number\` fields for number columns.
+Optionally saves every result as a row in one of my Notebases (Read Frog's notes and flashcards, available when signed in). I choose the Notebase and map output fields to its columns myself. If I want to save results, plan one field per column, with \`number\` fields for number columns.
 
 ## Layout reference
 

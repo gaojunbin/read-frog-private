@@ -1,5 +1,6 @@
 import type { BetaExperienceConfig, BetaFeatureId } from "@/types/config/beta-experience"
 import type { Config } from "@/types/config/config"
+import { PRIVATE_GATEWAY } from "@/env/private"
 
 export type BetaFeatureTitleKey =
   `options.preference.betaExperience.features.${BetaFeatureId}.title`
@@ -30,6 +31,7 @@ export const BETA_FEATURES: readonly BetaFeatureDefinition[] = [
   },
   {
     id: "cloudSync",
+    isAvailable: () => !PRIVATE_GATEWAY,
     sectionId: "beta-feature-cloudSync",
     titleKey: "options.preference.betaExperience.features.cloudSync.title",
     descriptionKey: "options.preference.betaExperience.features.cloudSync.description",

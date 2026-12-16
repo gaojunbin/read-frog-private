@@ -10,6 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/base-ui/command"
+import { isAccountPageAvailable } from "@/utils/app-links"
 import { configAtom } from "@/utils/atoms/config"
 import {
   getAvailableBetaFeatures,
@@ -58,6 +59,7 @@ export function SettingsSearch() {
     const sidePanelEnabled = isSidePanelEnabled(config)
     const groups = new Map<(typeof SEARCH_ITEMS)[number]["pageKey"], typeof SEARCH_ITEMS>()
     for (const item of SEARCH_ITEMS) {
+      if (!isAccountPageAvailable(item.route)) continue
       if (item.gate === "difficultWords" && !isDifficultWordsOpen) continue
       if (item.gate === "sidePanel" && !sidePanelEnabled) continue
       if (item.gate === "betaFeatures" && !hasAvailableBetaFeatures) continue

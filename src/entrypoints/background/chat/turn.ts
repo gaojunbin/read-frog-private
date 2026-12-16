@@ -104,6 +104,7 @@ import { createLogger } from "@/utils/logging/logger"
 import { truncateText } from "@/utils/truncate-text"
 import { captureFeatureUsedEventInBackground } from "../analytics"
 import { BackgroundStreamError } from "../background-stream"
+import { hasGatewayService } from "../gateway-services"
 import { refreshChatBadge } from "./badge"
 import { previewCall } from "./call-preview"
 import { resolveChatModel } from "./model"
@@ -652,9 +653,10 @@ export async function startChatTurn(
     }
 
     const page = pageOf(question)
-    const [notebookTools, choices] = await Promise.all([
+    const [notebookTools, choices, searchEnabled] = await Promise.all([
       listNotebookTools(signal),
       readToolPermissionChoices(),
+      hasGatewayService("search", AbortSignal.any([signal, AbortSignal.timeout(3000)])),
     ])
     // Stopped before the turn had its tools.
     if (signal.aborted) {
@@ -665,6 +667,7 @@ export async function startChatTurn(
     // The model is not told of a tool the user keeps from it, and a call of
     // one the user is asked about waits for them (`toolPermission`).
     const given = (entry: ChatToolEntry) =>
+      (entry.name !== "web_search" || searchEnabled) &&
       toolPermission(entry.name, entry.effect, choices) !== "off"
     const notebookEntries = createNotebookTools(notebookTools ?? [], { page })
     const entries = [

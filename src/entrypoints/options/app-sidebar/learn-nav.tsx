@@ -6,6 +6,7 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
 } from "@/components/ui/base-ui/sidebar"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { i18n } from "@/utils/i18n"
 import { isAt, NavLinkItem } from "./nav-link-item"
 
@@ -27,12 +28,14 @@ export function LearnNav() {
             label={i18n.t("options.notebase.title")}
             isActive={isAt(pathname, "/notebase")}
           />
-          <NavLinkItem
-            to="/mcp"
-            icon={plugConnected}
-            label={i18n.t("options.mcp.title")}
-            isActive={isAt(pathname, "/mcp")}
-          />
+          {!PRIVATE_GATEWAY && (
+            <NavLinkItem
+              to="/mcp"
+              icon={plugConnected}
+              label={i18n.t("options.mcp.title")}
+              isActive={isAt(pathname, "/mcp")}
+            />
+          )}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

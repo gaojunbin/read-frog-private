@@ -3,6 +3,7 @@ import type { contract } from "@read-frog/api-contract"
 import type { ClientContextHeaderInput } from "@read-frog/definitions"
 import { CLIENT_CONTEXT_HEADER, formatClientContextHeader } from "@read-frog/definitions"
 import { storage } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import {
   ANALYTICS_ENABLED_STORAGE_KEY,
   DEFAULT_ANALYTICS_ENABLED,
@@ -22,6 +23,7 @@ export type ExtensionORPCClient = ContractRouterClient<typeof contract, Extensio
 
 /** The user's Analytics setting: telemetry sent with Read Frog's own API calls follows it. */
 export async function isAnalyticsEnabled(): Promise<boolean> {
+  if (PRIVATE_GATEWAY) return false
   try {
     const enabled = await storage.getItem<boolean>(`local:${ANALYTICS_ENABLED_STORAGE_KEY}`)
     return typeof enabled === "boolean" ? enabled : DEFAULT_ANALYTICS_ENABLED

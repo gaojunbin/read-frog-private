@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/base-ui/card"
 import { Switch } from "@/components/ui/base-ui/switch"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
 import { hasPdfViewerButton } from "@/utils/pdf-reader-handoff/viewer-button"
@@ -22,6 +23,7 @@ import { WebsiteLink } from "../../components/website-link"
 import { EbookPreview } from "./ebook-preview"
 import { LibraryActions } from "./library-section"
 import { PdfPreview } from "./pdf-preview"
+import { PrivateReader } from "./private-reader"
 
 const PDF_TRANSLATION_PATH = "/pdf-translation"
 
@@ -81,6 +83,8 @@ function ViewerButtonItem() {
  * the extension, so its translation follows the web page settings.
  */
 export function FileTranslationPage() {
+  if (PRIVATE_GATEWAY)
+    return <PrivateReader viewerButton={hasPdfViewerButton() && <ViewerButtonItem />} />
   return (
     <PageLayout
       title={i18n.t("options.fileTranslation.title")}

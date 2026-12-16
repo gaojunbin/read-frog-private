@@ -156,6 +156,10 @@ async function translateTextUsingPageConfig(
   })
 }
 
+export async function translateTextForDocument(text: string) {
+  return translateTextUsingPageConfig(await getConfigOrThrow(), text, { preserveLineBreaks: true })
+}
+
 export interface PageTranslationRequestOptions {
   preserveLineBreaks?: boolean
   forceRetranslation?: boolean

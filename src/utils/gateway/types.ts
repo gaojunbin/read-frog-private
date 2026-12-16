@@ -36,7 +36,7 @@ export type GatewayAction =
       password: string
       replace?: boolean
     }
-  | { type: "sync"; prefer?: "local" | "remote" }
+  | { type: "sync"; prefer?: "local" | "remote"; refresh?: boolean }
   | { type: "logout" }
   | { type: "clearHistory" }
 
@@ -55,6 +55,9 @@ export interface GatewayDevice {
   syncedAt?: number
   issue?: GatewayIssue
   replacing?: boolean
+  managed?: boolean
+  advanced?: boolean
+  afterLogout?: boolean
 }
 
 export interface TranslationEntry {

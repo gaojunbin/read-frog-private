@@ -1,7 +1,9 @@
 import type { CacheConfig } from "@/types/proxy-fetch"
 import { AUTH_BASE_PATH } from "@read-frog/definitions"
 import { createAuthClient } from "better-auth/react"
+import { storage } from "#imports"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { AUTH_CACHE_GROUP_KEY } from "@/utils/constants/proxy-fetch"
 import { sendMessage } from "@/utils/message"
 import { normalizeHeaders } from "../http"
@@ -22,7 +24,7 @@ function createCustomFetch(cacheConfig?: CacheConfig) {
     const headers = normalizeHeaders(init?.headers)
     const body = typeof init?.body === "string" ? init.body : undefined
 
-    const resp = await sendMessage("backgroundFetch", {
+    const resp = await sendMessage(PRIVATE_GATEWAY ? "gatewayFetch" : "backgroundFetch", {
       url,
       method,
       headers,
@@ -58,3 +60,7 @@ export const authClient = createAuthClient({
     }),
   },
 })
+
+if (PRIVATE_GATEWAY) {
+  storage.watch("local:accountChange", () => authClient.$store.notify("$sessionSignal"))
+}

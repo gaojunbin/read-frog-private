@@ -1,5 +1,6 @@
 import { browser } from "#imports"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { createLogger } from "@/utils/logging/logger"
 
 const log = createLogger("auth/host-permission")
@@ -27,6 +28,7 @@ export const ACCOUNT_ORIGIN_PATTERNS = [
 ]
 
 export async function hasAccountHostPermission(): Promise<boolean> {
+  if (PRIVATE_GATEWAY) return true
   try {
     return await browser.permissions.contains({ origins: ACCOUNT_ORIGIN_PATTERNS })
   } catch (error) {
@@ -43,5 +45,6 @@ export async function hasAccountHostPermission(): Promise<boolean> {
  * Resolves false when the user dismisses the browser's prompt.
  */
 export async function requestAccountHostPermission(): Promise<boolean> {
+  if (PRIVATE_GATEWAY) return true
   return await browser.permissions.request({ origins: ACCOUNT_ORIGIN_PATTERNS })
 }

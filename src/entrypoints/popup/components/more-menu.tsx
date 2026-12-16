@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/base-ui/dropdown-menu"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { SUPPORT_EMAIL } from "@/utils/constants/app"
 import { buildFeaturebasePortalUrl } from "@/utils/featurebase"
@@ -50,6 +51,22 @@ function NewPostDot({ className }: { className?: string }) {
  * a new blog post puts a dot on it and on the menu's trigger.
  */
 export function MoreMenu() {
+  if (PRIVATE_GATEWAY) {
+    return (
+      <button
+        type="button"
+        className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium hover:bg-muted"
+        onClick={() => void diagnoseCurrentPage()}
+      >
+        <IconStethoscope className="size-4" />
+        {i18n.t("popup.more.diagnosePage")}
+      </button>
+    )
+  }
+  return <CommunityMenu />
+}
+
+function CommunityMenu() {
   const uiLanguage = useAtomValue(configFieldsAtomMap.uiLanguage)
   const locale = resolveUiLocale(uiLanguage)
   const latestBlogPost = useLatestBlogPost()

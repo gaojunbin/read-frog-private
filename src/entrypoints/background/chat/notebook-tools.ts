@@ -6,10 +6,12 @@ import type { ChatToolEntry } from "./tools"
 import type { ChatPageContext } from "@/utils/chat/types"
 import type { ExtensionORPCClientContext } from "@/utils/orpc/client-context"
 import { toNoteOriginUrl } from "@read-frog/definitions"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { digestSessionCookies, readApiSessionCookies } from "@/utils/auth/api-session"
 import { toolEffect } from "@/utils/chat/permissions"
 import { PAGE_PART_MAX_TOKENS } from "@/utils/chat/read-page"
 import { truncateToTokens } from "@/utils/chat/tokens"
+import { currentAccount } from "@/utils/gateway/transport"
 import { createLogger } from "@/utils/logging/logger"
 import { backgroundOrpcClient } from "@/utils/orpc/background-client"
 
@@ -61,10 +63,12 @@ function isUnauthorized(error: unknown): boolean {
  * decides, with the user's choice for it, whether a call waits for the user.
  */
 export async function listNotebookTools(signal: AbortSignal): Promise<ChatTool[] | null> {
-  const cookies = await readApiSessionCookies()
+  const account = PRIVATE_GATEWAY ? await currentAccount() : null
+  if (PRIVATE_GATEWAY && !account) return []
+  const cookies = PRIVATE_GATEWAY ? null : await readApiSessionCookies()
   // Signed out: the server could only refuse, so it is not asked.
   if (cookies?.length === 0) return []
-  const session = cookies === null ? null : await digestSessionCookies(cookies)
+  const session = cookies === null ? account : await digestSessionCookies(cookies)
   const lastListed = cachedList?.session === session ? cachedList : null
   if (lastListed && Date.now() - lastListed.listedAt < TOOL_LIST_TTL_MS) return lastListed.tools
   const controller = new AbortController()

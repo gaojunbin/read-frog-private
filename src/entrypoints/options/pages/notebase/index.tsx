@@ -1,5 +1,6 @@
 import { Link } from "react-router"
 import { buttonVariants } from "@/components/ui/base-ui/button"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { useReviewDueCount } from "@/hooks/use-review-due-count"
 import { i18n } from "@/utils/i18n"
 import { cn } from "@/utils/styles/utils"
@@ -8,6 +9,7 @@ import { ConfigSection } from "../../components/config-section"
 import { PageLayout } from "../../components/page-layout"
 import { WebsiteLink } from "../../components/website-link"
 import { NotebasePreview } from "./notebase-preview"
+import { PrivateNotebook } from "./private-notebook"
 
 /** Another settings page, as a button. */
 function PageLink({ to, children }: { to: string; children: string }) {
@@ -34,6 +36,11 @@ function reviewDescription(count: number) {
  * MCP.
  */
 export function NotebasePage() {
+  if (PRIVATE_GATEWAY) return <PrivateNotebook />
+  return <WebsiteNotebase />
+}
+
+function WebsiteNotebase() {
   const dueCount = useReviewDueCount()
 
   return (

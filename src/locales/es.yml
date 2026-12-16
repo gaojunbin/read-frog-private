@@ -342,6 +342,17 @@ options:
     settings: Configuración
     product: Producto
   fileTranslation:
+    reader:
+      description: "Lee texto de archivos PDF y EPUB localmente. Al traducir se envía el texto al proveedor de traducción de páginas."
+      open: "Abrir PDF o EPUB"
+      previous: "Página anterior"
+      next: "Página siguiente"
+      page: "Traducir página"
+      all: "Traducir todo"
+      stop: "Detener"
+      failed: "Error de lectura o traducción. Comprueba el archivo y el proveedor."
+      empty: "No hay texto. Las páginas escaneadas necesitan OCR."
+      invalid: "Elige un PDF o EPUB con texto legible."
     title: "Traducción de archivos"
     pageDescription: "Traduce y lee PDF y libros electrónicos EPUB en el sitio web de Read Frog."
     settings: "Configuración"
@@ -370,6 +381,23 @@ options:
       title: "Traducción en el libro"
       description: "La traducción de párrafos y de texto seleccionado en el lector usa la misma configuración que las páginas web."
   notebase:
+    private:
+      name: "Nombre del cuaderno"
+      create: "Nuevo cuaderno"
+      front: "Anverso"
+      back: "Reverso"
+      add: "Añadir nota"
+      edit: "Editar nota"
+      deleteNote: "¿Eliminar esta nota y su tarjeta?"
+      removeBook: "Eliminar cuaderno"
+      deleteBook: "¿Eliminar el cuaderno, sus notas y repasos?"
+      reveal: "Mostrar respuesta"
+      again: "Otra vez"
+      hard: "Difícil"
+      good: "Bien"
+      easy: "Fácil"
+      caughtUp: "No hay tarjetas pendientes."
+      failed: "Error al cargar o guardar. Actualiza la página."
     title: "Notebase"
     pageDescription: "Las palabras y explicaciones que guardas al leer van a tus Notebase. Read Frog las convierte en tarjetas y programa los repasos para que no las olvides."
     demoImageAlt: "Un Notebase en el sitio web de Read Frog con palabras guardadas de un artículo y, al lado, la tarjeta de repaso de una de ellas"
@@ -751,8 +779,10 @@ options:
     config:
       title: Configuración
       gateway:
-        title: "Servidor propio"
-        description: "Inicia sesión para sincronizar ajustes, claves de API, cabeceras, glosarios, chats y las últimas 500 traducciones con su texto original. Los datos se cifran antes de subirlos a tu servidor. Se conserva una copia local al cerrar sesión."
+        title: "Cuenta y uso"
+        description: "Inicia sesión para usar la IA del servidor. Los ajustes, glosarios, chats y las últimas 500 traducciones se sincronizan con cifrado. Las claves y cabeceras personales se quedan en este dispositivo."
+        noModel: "El servidor no tiene un modelo de IA configurado."
+        noAccess: "Esta cuenta puede sincronizar datos. Contacta con el administrador para activar la IA."
         address: "Dirección del servidor"
         email: "Correo electrónico"
         password: "Contraseña (10–256 caracteres)"
@@ -1299,7 +1329,7 @@ options:
           title: Conexión de Notebase
           description: Guarda los resultados estructurados de esta acción en una Notebase remota.
           loginRequiredTitle: Inicia sesión para configurar Notebase
-          loginRequiredDescription: Inicia sesión en readfrog.app antes de elegir una Notebase o editar asignaciones.
+          loginRequiredDescription: Inicia sesión antes de elegir una Notebase o editar asignaciones.
           loginRequiredConnectedDescription: Esta conexión fue creada por la cuenta de abajo. Si inicias sesión con la misma cuenta, se restaurarán las asignaciones de campos. Si inicias sesión con otra cuenta, las asignaciones anteriores se borrarán al crear o conectar una Notebase.
           loginAction: Iniciar sesión
           connectedAccountLabel: Cuenta conectada
@@ -1311,7 +1341,7 @@ options:
           clearConnectionAction: Borrar conexión
           refreshAction: Actualizar
           emptyTitle: Aún no hay Notebases
-          emptyDescription: Crea una Notebase en readfrog.app y vuelve aquí para asignar campos.
+          emptyDescription: Crea una Notebase y vuelve aquí para asignar campos.
           openNotebaseAction: Abrir Notebase
           accessDeniedTitle: No se puede acceder a Notebase
           accessDeniedDescription: Esta cuenta no tiene permiso para cargar datos de Notebase.
@@ -2335,7 +2365,7 @@ action:
   saveToNotebaseSaving: Guardando...
   saveToNotebaseSuccess: Guardado en Notebase
   saveToNotebaseFailed: No se pudo guardar en Notebase
-  saveToNotebaseLoginRequired: Inicia sesión en readfrog.app para guardar en Notebase
+  saveToNotebaseLoginRequired: Inicia sesión para guardar en Notebase
   saveToNotebaseAccessDenied: Esta cuenta no puede acceder a la Notebase seleccionada
   saveToNotebaseLimitExceeded: Se requiere una mejora para guardar más notas de Notebase
   saveToNotebaseTableUnavailable: La Notebase seleccionada ya no está disponible

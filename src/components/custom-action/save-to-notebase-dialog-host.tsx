@@ -15,12 +15,13 @@ import {
   DialogTitle,
 } from "@/components/ui/base-ui/dialog"
 import { toastManager } from "@/components/ui/base-ui/toast"
-import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { authClient } from "@/utils/auth/auth-client"
 import { SELECTION_CONTENT_OVERLAY_LAYERS } from "@/utils/constants/selection-overlay-layers"
 import { patchSelectionToolbarAction } from "@/utils/custom-actions"
+import { logInUrl } from "@/utils/error-action"
 import { i18n } from "@/utils/i18n"
 import { createLogger } from "@/utils/logging/logger"
 import { sendMessage } from "@/utils/message"
@@ -271,8 +272,8 @@ export function SaveToNotebaseDialogHost() {
     try {
       await setPendingNotebaseSave(pendingSave)
 
-      const loginUrl = new URL("/log-in", env.WXT_WEBSITE_URL)
-      loginUrl.searchParams.set("redirectTo", "/home")
+      const loginUrl = new URL(logInUrl())
+      if (!PRIVATE_GATEWAY) loginUrl.searchParams.set("redirectTo", "/home")
 
       await sendMessage("openPage", {
         url: loginUrl.toString(),

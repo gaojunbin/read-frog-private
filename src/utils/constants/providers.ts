@@ -27,6 +27,7 @@ import ifapiLogoLight from "@/assets/providers/ifapi-light.svg?url&no-inline"
 import jalapenoCloudLogo from "@/assets/providers/jalapeno-cloud.png?url&no-inline"
 import tensdaqLogoColor from "@/assets/providers/tensdaq-color.svg?url&no-inline"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { omit, pick } from "@/types/utils"
 import { i18n } from "@/utils/i18n"
 import { getLobeIconsCDNUrlFn } from "../logo"
@@ -75,10 +76,22 @@ const PROVIDER_LOGOS: Record<AllProviderTypes, (theme: Theme) => string> = {
 
 export type ProviderItem = ProviderInfo & { logo: (theme: Theme) => string }
 
+function providerLinks(info: ProviderInfo) {
+  if (!PRIVATE_GATEWAY) return info
+  // Some registry entries link to hosted tutorials or affiliate redirects.
+  const affiliated = info.website.includes("readfrog")
+  return {
+    ...info,
+    sponsor: undefined,
+    website: affiliated ? "" : info.website,
+    apiKeyUrl: affiliated ? undefined : info.apiKeyUrl,
+  }
+}
+
 export const PROVIDER_ITEMS = Object.fromEntries(
   Object.entries(PROVIDER_INFO).map(([type, info]) => [
     type,
-    { ...info, logo: PROVIDER_LOGOS[type as AllProviderTypes] },
+    { ...providerLinks(info), logo: PROVIDER_LOGOS[type as AllProviderTypes] },
   ]),
 ) as Record<AllProviderTypes, ProviderItem>
 

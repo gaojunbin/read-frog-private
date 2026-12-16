@@ -342,6 +342,17 @@ options:
     settings: Ayarlar
     product: Ürün
   fileTranslation:
+    reader:
+      description: "PDF ve EPUB metnini cihazınızda okuyun. Çeviri için metin sayfa çevirisi sağlayıcınıza gönderilir."
+      open: "PDF veya EPUB aç"
+      previous: "Önceki sayfa"
+      next: "Sonraki sayfa"
+      page: "Sayfayı çevir"
+      all: "Tümünü çevir"
+      stop: "Durdur"
+      failed: "Okuma veya çeviri başarısız. Dosyayı ve sağlayıcıyı kontrol edin."
+      empty: "Metin yok. Taranmış sayfalar için OCR gerekir."
+      invalid: "Okunabilir metin içeren PDF veya EPUB seçin."
     title: "Dosya çevirisi"
     pageDescription: "PDF'leri ve EPUB e-kitapları Read Frog web sitesinde çevirin ve okuyun."
     settings: "Ayarlar"
@@ -370,6 +381,23 @@ options:
       title: "Kitaptaki çeviri"
       description: "Okuyucudaki paragraf çevirisi ve seçili metin çevirisi, web sayfalarıyla aynı ayarları kullanır."
   notebase:
+    private:
+      name: "Defter adı"
+      create: "Yeni defter"
+      front: "Ön"
+      back: "Arka"
+      add: "Not ekle"
+      edit: "Notu düzenle"
+      deleteNote: "Not ve kart silinsin mi?"
+      removeBook: "Defteri sil"
+      deleteBook: "Defter, notları ve tekrar geçmişi silinsin mi?"
+      reveal: "Yanıtı göster"
+      again: "Tekrar"
+      hard: "Zor"
+      good: "İyi"
+      easy: "Kolay"
+      caughtUp: "Şu anda kart yok."
+      failed: "Okuma veya kaydetme hatası. Sayfayı yenileyin."
     title: "Notebase"
     pageDescription: "Okurken kaydettiğiniz kelimeler ve açıklamalar Notebase'e gider. Read Frog bunları kartlara dönüştürür ve unutmadan önce tekrar etmeniz için planlar."
     demoImageAlt: "Read Frog web sitesinde bir makaleden kaydedilen kelimelerin bulunduğu Notebase ve yanında bunlardan birinin tekrar kartı"
@@ -750,8 +778,10 @@ options:
     config:
       title: Yapılandırma
       gateway:
-        title: "Kendi sunucum"
-        description: "Ayarlar, API anahtarları, üst bilgiler, sözlükler, sohbetler ve son 500 çeviriyi kaynak metinleriyle eşitlemek için oturum açın. Veriler sunucuya yüklenmeden önce şifrelenir. Çıkışta yerel kopya korunur."
+        title: "Hesap ve kullanım"
+        description: "Sunucunun yapay zekasını kullanmak için giriş yapın. Ayarlar, sözlükler, sohbetler ve son 500 çeviri şifrelenerek eşitlenir. Kişisel anahtarlar ve başlıklar cihazınızda kalır."
+        noModel: "Sunucuda yapay zeka modeli yapılandırılmadı."
+        noAccess: "Hesabınız verileri eşitleyebilir. Yapay zeka için yöneticinize başvurun."
         address: "Sunucu adresi"
         email: "E-posta"
         password: "Parola (10–256 karakter)"
@@ -1298,7 +1328,7 @@ options:
           title: Notebase bağlantısı
           description: Bu eylemin yapılandırılmış sonuçlarını uzak bir Notebase'e kaydedin.
           loginRequiredTitle: Notebase yapılandırmak için giriş yapın
-          loginRequiredDescription: notebase seçmeden veya eşlemeleri düzenlemeden önce readfrog.app'te oturum açın.
+          loginRequiredDescription: Notebase seçmeden veya eşlemeleri düzenlemeden önce oturum açın.
           loginRequiredConnectedDescription: Bu bağlantı aşağıdaki hesapla oluşturuldu. Aynı hesapla giriş yaparsanız alan eşlemeleri geri yüklenir. Başka bir hesapla giriş yaparsanız Notebase oluştururken veya bağlarken önceki eşlemeler temizlenir.
           loginAction: Giriş yap
           connectedAccountLabel: Bağlı hesap
@@ -1310,7 +1340,7 @@ options:
           clearConnectionAction: Bağlantıyı temizle
           refreshAction: Yenile
           emptyTitle: Henüz Notebase yok
-          emptyDescription: readfrog.app'te bir notebase oluşturun, sonra alanları eşlemek için buraya dönün.
+          emptyDescription: Bir notebase oluşturun, sonra alanları eşlemek için buraya dönün.
           openNotebaseAction: Notebase'i aç
           accessDeniedTitle: Notebase'e erişilemiyor
           accessDeniedDescription: Bu hesabın Notebase verilerini yükleme izni yok.
@@ -2330,7 +2360,7 @@ action:
   saveToNotebaseSaving: Kaydediliyor...
   saveToNotebaseSuccess: Notebase'e kaydedildi
   saveToNotebaseFailed: Notebase'e kaydetme başarısız oldu
-  saveToNotebaseLoginRequired: Notebase'e kaydetmek için readfrog.app'te oturum açın
+  saveToNotebaseLoginRequired: Notebase'e kaydetmek için oturum açın
   saveToNotebaseAccessDenied: Bu hesap seçilen Notebase'e erişemiyor
   saveToNotebaseLimitExceeded: Daha fazla Notebase notu kaydetmek için yükseltme gerekir
   saveToNotebaseTableUnavailable: Seçilen Notebase artık kullanılamıyor

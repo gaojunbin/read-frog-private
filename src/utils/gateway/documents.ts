@@ -8,6 +8,7 @@ import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { buildGlossaryDocument, readGlossaryDocument } from "@/utils/glossary/sync/document"
 import { checkGlossaryCaps } from "@/utils/glossary/sync/local-store"
 import { unseal } from "./encryption"
+import { portableConfig } from "./providers"
 import { GatewayError } from "./types"
 
 export const HISTORY_LIMIT = 500
@@ -57,6 +58,7 @@ const chatSchema = z.object({
 
 export interface Snapshot {
   config: Config
+  managed?: boolean
   history: TranslationEntry[]
   chat: z.infer<typeof chatSchema>
   glossary: GlossarySnapshot
@@ -72,7 +74,12 @@ export function emptySnapshot(): Snapshot {
 }
 
 export function serialize(snapshot: Snapshot, name: DocumentName) {
-  if (name === "config") return { schemaVersion: CONFIG_SCHEMA_VERSION, config: snapshot.config }
+  if (name === "config")
+    return {
+      schemaVersion: CONFIG_SCHEMA_VERSION,
+      config: portableConfig(snapshot.config),
+      managed: !!snapshot.managed,
+    }
   if (name === "glossary") return buildGlossaryDocument(snapshot.glossary)
   return snapshot[name]
 }
@@ -87,7 +94,11 @@ export async function decryptSnapshot(key: CryptoKey, base: GatewayBase): Promis
 
   try {
     const config = z
-      .object({ schemaVersion: z.number().int().positive(), config: z.unknown() })
+      .object({
+        schemaVersion: z.number().int().positive(),
+        config: z.unknown(),
+        managed: z.boolean().optional(),
+      })
       .parse(await read("config"))
     const migrated = await migrateConfigWithRepairs(config.config, config.schemaVersion)
     const glossary = readGlossaryDocument(await read("glossary"))
@@ -95,6 +106,7 @@ export async function decryptSnapshot(key: CryptoKey, base: GatewayBase): Promis
     if (checkGlossaryCaps(glossary.document)) throw new GatewayError("large")
     return {
       config: migrated.config,
+      managed: config.managed,
       history: historySchema.parse(await read("history")),
       chat: chatSchema.parse(await read("chat")),
       glossary: { glossaries: glossary.document.glossaries, terms: glossary.document.terms },

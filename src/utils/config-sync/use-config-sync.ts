@@ -3,6 +3,7 @@ import type { ConfigSyncState } from "./state"
 import { useAtomValue } from "jotai"
 import { useEffect, useRef, useState } from "react"
 import { storage } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configAtom } from "@/utils/atoms/config"
 import { sendMessage } from "@/utils/message"
 import { CONFIG_SYNC_STATE_ITEM, readStoredConfigSyncState } from "./browser-storage"
@@ -39,7 +40,7 @@ export function useConfigSyncState(): ConfigSyncState | null {
 export function useConfigSyncActive(): boolean {
   const betaEnabled = useAtomValue(configAtom).betaExperience.cloudSync
   const state = useConfigSyncState()
-  return state !== null && isConfigSyncActiveIn(state, betaEnabled)
+  return !PRIVATE_GATEWAY && state !== null && isConfigSyncActiveIn(state, betaEnabled)
 }
 
 /**
@@ -54,7 +55,7 @@ export function useConfigSyncOnOpen(plan: ConfigSyncPlan | null | undefined): vo
   const betaEnabled = useAtomValue(configAtom).betaExperience.cloudSync
   const sent = useRef<"nothing" | "unpaid" | "paid">("nothing")
   useEffect(() => {
-    if (!betaEnabled || plan === undefined) return
+    if (PRIVATE_GATEWAY || !betaEnabled || plan === undefined) return
     const paid = isPaidConfigSyncPlan(plan)
     if (sent.current === "paid" || (sent.current === "unpaid" && !paid)) return
     sent.current = paid ? "paid" : "unpaid"

@@ -1,8 +1,8 @@
 import type { ReviewEntrySource } from "@read-frog/definitions"
 import { domAnimation, LazyMotion, m, useReducedMotion } from "motion/react"
 import { ArrowUpRightIcon } from "@/components/icons/arrow-up-right-icon"
-import { env } from "@/env"
 import { useReviewDueCount } from "@/hooks/use-review-due-count"
+import { reviewUrl } from "@/utils/app-links"
 import { i18n } from "@/utils/i18n"
 import { sendMessage } from "@/utils/message"
 
@@ -25,8 +25,6 @@ export function ReviewDueTab({ source }: { source: ReviewEntrySource }) {
   const [before, after] = i18n
     .t(count === 1 ? "action.reviewDueOne" : "action.reviewDueOther", [COUNT_MARK])
     .split(COUNT_MARK)
-  const reviewUrl = new URL("/review", env.WXT_WEBSITE_URL)
-  reviewUrl.searchParams.set("source", source)
 
   return (
     <LazyMotion features={domAnimation}>
@@ -36,7 +34,7 @@ export function ReviewDueTab({ source }: { source: ReviewEntrySource }) {
         whileHover={prefersReducedMotion ? undefined : "animate"}
         className="flex shrink-0 cursor-pointer items-center gap-1 self-end rounded-tl-lg border-t border-l bg-popover py-1 pr-3 pl-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:bg-muted/40"
         onClick={() => {
-          void sendMessage("openPage", { url: reviewUrl.toString(), active: true })
+          void sendMessage("openPage", { url: reviewUrl(source), active: true })
         }}
       >
         <span>

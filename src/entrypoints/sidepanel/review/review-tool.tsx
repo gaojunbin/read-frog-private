@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/base-ui/empty"
 import { Skeleton } from "@/components/ui/base-ui/skeleton"
 import { openLogIn } from "@/components/user-account-menu/shared"
-import { env } from "@/env"
 import { useReviewDue } from "@/hooks/use-review-due-count"
+import { notebookUrl } from "@/utils/app-links"
 import { i18n } from "@/utils/i18n"
 import { cn } from "@/utils/styles/utils"
 import { SidePanelToolHeader } from "../components/tool-header"
@@ -79,7 +79,7 @@ function HomeEmpty({
       </EmptyHeader>
       <EmptyContent>
         <a
-          href={new URL("/home", env.WXT_WEBSITE_URL).href}
+          href={notebookUrl()}
           target="_blank"
           rel="noopener noreferrer"
           className={buttonVariants({ variant: "outline", size: "sm" })}

@@ -24,7 +24,10 @@ import {
   SelectValue,
 } from "@/components/ui/base-ui/select"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import { notebookUrl } from "@/utils/app-links"
 import { authClient } from "@/utils/auth/auth-client"
+import { logInUrl } from "@/utils/error-action"
 import { i18n } from "@/utils/i18n"
 import {
   classifyConnectedNotebaseOwnership,
@@ -384,7 +387,7 @@ export const NotebaseConnectionField = withForm({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => window.open(`${env.WXT_WEBSITE_URL}/log-in`, "_blank")}
+                onClick={() => window.open(logInUrl(), "_blank")}
               >
                 {t("loginAction")}
               </Button>
@@ -400,10 +403,7 @@ export const NotebaseConnectionField = withForm({
                 <div className="flex items-center gap-2">
                   {isOwnedConnection && !!sanitizedConnection?.notebaseId && (
                     <a
-                      href={new URL(
-                        `/notebase/${encodeURIComponent(sanitizedConnection.notebaseId)}`,
-                        env.WXT_WEBSITE_URL,
-                      ).toString()}
+                      href={notebookUrl(sanitizedConnection.notebaseId)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -504,7 +504,12 @@ export const NotebaseConnectionField = withForm({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => window.open(`${env.WXT_WEBSITE_URL}/notebase`, "_blank")}
+                    onClick={() =>
+                      window.open(
+                        PRIVATE_GATEWAY ? notebookUrl() : `${env.WXT_WEBSITE_URL}/notebase`,
+                        "_blank",
+                      )
+                    }
                   >
                     {t("openNotebaseAction")}
                   </Button>

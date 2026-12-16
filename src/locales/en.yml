@@ -342,6 +342,17 @@ options:
     settings: Settings
     product: Product
   fileTranslation:
+    reader:
+      description: "Read PDF and EPUB text locally. Translation sends the selected text to your page translation provider."
+      open: "Open PDF or EPUB"
+      previous: "Previous page"
+      next: "Next page"
+      page: "Translate page"
+      all: "Translate all"
+      stop: "Stop"
+      failed: "Could not read or translate the page. Check the file and provider, then try again."
+      empty: "No text on this page. Scanned pages need OCR."
+      invalid: "Cannot open this file. Choose a PDF or EPUB with readable text."
     title: "File Translation"
     pageDescription: "Translate and read PDFs and EPUB ebooks on the Read Frog website."
     settings: "Settings"
@@ -370,6 +381,23 @@ options:
       title: "Translation in the book"
       description: "Paragraph translation and selection translation in the reader use the same settings as web pages."
   notebase:
+    private:
+      name: "Notebook name"
+      create: "New notebook"
+      front: "Front"
+      back: "Back"
+      add: "Add note"
+      edit: "Edit note"
+      deleteNote: "Delete this note and its card?"
+      removeBook: "Delete notebook"
+      deleteBook: "Delete this notebook, including its notes and review history?"
+      reveal: "Show answer"
+      again: "Again"
+      hard: "Hard"
+      good: "Good"
+      easy: "Easy"
+      caughtUp: "No cards due right now."
+      failed: "Could not load or save. Refresh and try again."
     title: "Notebase"
     pageDescription: "The words and explanations you save while reading go into your notebases. Read Frog turns them into cards and schedules each review before you would forget."
     demoImageAlt: "A notebase of words saved from an article on the Read Frog website, beside one of them as a review card"
@@ -751,8 +779,10 @@ options:
     config:
       title: Config
       gateway:
-        title: "Self-hosted sync"
-        description: "Sign in to sync your settings, API keys, headers, glossaries, chats and the last 500 translations (source and result) with your gateway. Data is encrypted before upload. Signing out keeps a local copy."
+        title: "Account and usage"
+        description: "Sign in to use AI configured by your server. Settings, glossaries, chats and the last 500 translations sync automatically with encryption. Personal keys and headers stay on this device."
+        noModel: "No AI model is configured on this server."
+        noAccess: "This account can sync data. Contact the administrator to enable AI."
         address: "Gateway address"
         email: "Email"
         password: "Password (10–256 characters)"
@@ -1304,7 +1334,7 @@ options:
           title: Notebase connection
           description: Save this action's structured results to a remote notebase.
           loginRequiredTitle: Log in to configure Notebase
-          loginRequiredDescription: Sign in on readfrog.app before choosing a notebase or editing mappings.
+          loginRequiredDescription: Sign in before choosing a notebase or editing mappings.
           loginRequiredConnectedDescription: This connection was created by the account below. If you log in as the same account, field mappings will be restored. If you log in as another account, the previous mappings will be cleared when you create or connect a Notebase.
           loginAction: Log in
           connectedAccountLabel: Connected account
@@ -1316,7 +1346,7 @@ options:
           clearConnectionAction: Clear connection
           refreshAction: Refresh
           emptyTitle: No notebases yet
-          emptyDescription: Create a notebase on readfrog.app, then come back here to map fields.
+          emptyDescription: Create a notebase, then come back here to map fields.
           openNotebaseAction: Open Notebase
           accessDeniedTitle: Cannot access Notebase
           accessDeniedDescription: This account does not have permission to load Notebase data.
@@ -2477,7 +2507,7 @@ action:
   saveToNotebaseSaving: Saving...
   saveToNotebaseSuccess: Saved to Notebase
   saveToNotebaseFailed: Failed to save to Notebase
-  saveToNotebaseLoginRequired: Log in on readfrog.app to save to Notebase
+  saveToNotebaseLoginRequired: Sign in to save to Notebase
   saveToNotebaseAccessDenied: This account cannot access the selected Notebase
   saveToNotebaseLimitExceeded: Upgrade is required to save more Notebase notes
   saveToNotebaseTableUnavailable: The selected Notebase is no longer available

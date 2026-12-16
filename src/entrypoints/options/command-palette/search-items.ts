@@ -1,6 +1,7 @@
 import type { GeneratedI18nStructure } from "#i18n"
 import type { BetaFeatureId } from "@/types/config/beta-experience"
 import type { FeatureTag } from "@/utils/features"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { BETA_FEATURES } from "@/utils/beta-features"
 import {
   CUSTOM_ACTION_LAYOUT_SECTION_ID,
@@ -39,7 +40,7 @@ type SearchItemDefinition = Omit<SearchItem, "titleKey" | "descriptionKey" | "pa
   pageKey: I18nKey
 }
 
-export const SEARCH_ITEMS: SearchItem[] = [
+const sections: SearchItem[] = [
   // Advanced page
   {
     // The page's Features section, under the description that says what turning a feature off
@@ -130,13 +131,6 @@ export const SEARCH_ITEMS: SearchItem[] = [
     route: "/preference/extension-activation",
     titleKey: "options.preference.extensionActivation.mode.title",
     descriptionKey: "options.preference.extensionActivation.mode.description",
-    pageKey: "options.preference.title",
-  },
-  {
-    sectionId: "self-hosted-sync",
-    route: "/preference",
-    titleKey: "options.preference.config.gateway.title",
-    descriptionKey: "options.preference.config.gateway.description",
     pageKey: "options.preference.title",
   },
   {
@@ -803,3 +797,21 @@ export const SEARCH_ITEMS: SearchItem[] = [
     pageKey: "options.chat.title",
   },
 ] satisfies SearchItemDefinition[]
+
+export const SEARCH_ITEMS: SearchItem[] = PRIVATE_GATEWAY
+  ? [
+      {
+        sectionId: "gateway-account",
+        route: "/usage",
+        titleKey: "options.preference.config.gateway.title",
+        descriptionKey: "options.preference.config.gateway.description",
+        pageKey: "options.preference.config.gateway.title",
+      },
+      ...sections.filter(
+        ({ route, sectionId }) =>
+          route !== "/usage" &&
+          sectionId !== "google-drive-sync" &&
+          sectionId !== "ebook-translation",
+      ),
+    ]
+  : sections

@@ -8,6 +8,7 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
 } from "@/components/ui/base-ui/sidebar"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configAtom } from "@/utils/atoms/config"
 import { isShown } from "@/utils/features"
 import { i18n } from "@/utils/i18n"
@@ -28,7 +29,9 @@ export function SettingsNav() {
           <NavLinkItem
             to="/usage"
             icon={gauge}
-            label={i18n.t("options.usage.title")}
+            label={i18n.t(
+              PRIVATE_GATEWAY ? "options.preference.config.gateway.title" : "options.usage.title",
+            )}
             isActive={isAt(pathname, "/usage")}
           />
           <NavLinkItem
@@ -61,11 +64,13 @@ export function SettingsNav() {
               label={i18n.t("options.simpleMode.title")}
               isActive={isAt(pathname, "/advanced/simple-mode")}
             />
-            <NavSubLinkItem
-              to="/advanced/other-settings"
-              label={i18n.t("options.advanced.otherSettings.title")}
-              isActive={isAt(pathname, "/advanced/other-settings")}
-            />
+            {!PRIVATE_GATEWAY && (
+              <NavSubLinkItem
+                to="/advanced/other-settings"
+                label={i18n.t("options.advanced.otherSettings.title")}
+                isActive={isAt(pathname, "/advanced/other-settings")}
+              />
+            )}
           </NavGroup>
         </SidebarMenu>
       </SidebarGroupContent>

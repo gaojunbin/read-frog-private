@@ -18,8 +18,9 @@ import type {
   PendingNotebaseSaveActionStatus,
 } from "@/utils/notebase/pending-save"
 import { AUTH_COOKIE_PATTERNS } from "@read-frog/definitions"
-import { browser } from "#imports"
+import { browser, storage } from "#imports"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { buildFeatureUsedEventProperties } from "@/utils/analytics"
 import { classifyFailureReason } from "@/utils/analytics-failure-reason"
 import { backgroundAuthClient } from "@/utils/auth/background-auth-client"
@@ -757,6 +758,14 @@ export function setupNotebasePendingSaveProcessor(waitUntilReady: () => Promise<
   })
 
   void processPendingNotebaseSave("startup")
+
+  if (PRIVATE_GATEWAY) {
+    storage.watch(
+      "local:accountChange",
+      () => void processPendingNotebaseSave("auth-cookie-change"),
+    )
+    return
+  }
 
   if (browser.cookies?.onChanged) {
     // Safari calls this with no argument (webkit.org/b/267514), so there's no

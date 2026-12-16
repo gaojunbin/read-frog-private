@@ -4,6 +4,7 @@ import type { ComponentProps } from "react"
 import type { badgeVariants } from "@/components/ui/base-ui/badge"
 import { Badge } from "@/components/ui/base-ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { pricingUrl } from "@/utils/error-action"
 import { sendMessage } from "@/utils/message"
 import { cn } from "@/utils/styles/utils"
@@ -81,7 +82,7 @@ export function PlanBadge({
   tooltipPositionerClassName,
   ...props
 }: PlanBadgeProps) {
-  if (upgradeTooltip === undefined) {
+  if (PRIVATE_GATEWAY || upgradeTooltip === undefined) {
     return (
       <Badge variant="glass" size={size} className={cn(PLAN_GLASS[plan], className)} {...props}>
         {PLAN_LABEL[plan]}

@@ -1,5 +1,6 @@
 import type { SiteRule } from "@/types/config/site-rules"
 import { z } from "zod"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { siteRuleSchema } from "@/types/config/site-rules"
 
 /**
@@ -20,7 +21,7 @@ export const REMOTE_SITE_RULES_URL = `https://rules.readfrog.app/v${REMOTE_SITE_
  * Off in development, where the rules.json being edited must be what runs (a
  * published document would otherwise replace it), and in tests.
  */
-export const REMOTE_SITE_RULES_ENABLED = !import.meta.env.DEV
+export const REMOTE_SITE_RULES_ENABLED = !PRIVATE_GATEWAY && !import.meta.env.DEV
 
 /** Far above the published file (about 150 KB for 500 rules). */
 export const MAX_REMOTE_SITE_RULES_LENGTH = 2 * 1024 * 1024

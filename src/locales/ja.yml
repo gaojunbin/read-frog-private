@@ -342,6 +342,17 @@ options:
     settings: 設定
     product: 製品
   fileTranslation:
+    reader:
+      description: "PDF と EPUB の文字を端末で抽出します。翻訳するページのテキストはウェブ翻訳プロバイダーに送信されます。"
+      open: "PDF または EPUB を開く"
+      previous: "前のページ"
+      next: "次のページ"
+      page: "このページを翻訳"
+      all: "全文を翻訳"
+      stop: "停止"
+      failed: "読み込みまたは翻訳に失敗しました。ファイルと翻訳設定を確認してください。"
+      empty: "文字がありません。スキャン画像には OCR が必要です。"
+      invalid: "テキストを抽出できる PDF または EPUB を選んでください。"
     title: "ファイル翻訳"
     pageDescription: "Read Frog のウェブサイトで、PDF と EPUB の電子書籍を翻訳したり読んだりできます。"
     settings: "設定"
@@ -370,6 +381,23 @@ options:
       title: "本の中の翻訳"
       description: "リーダーでの段落翻訳と選択範囲の翻訳には、ウェブページと同じ設定が使われます。"
   notebase:
+    private:
+      name: "ノート名"
+      create: "ノートを作成"
+      front: "表面"
+      back: "裏面"
+      add: "メモを追加"
+      edit: "メモを編集"
+      deleteNote: "メモとカードを削除しますか？"
+      removeBook: "ノートを削除"
+      deleteBook: "ノートとすべてのメモ、復習履歴を削除しますか？"
+      reveal: "答えを表示"
+      again: "もう一度"
+      hard: "難しい"
+      good: "正解"
+      easy: "簡単"
+      caughtUp: "今復習するカードはありません。"
+      failed: "読み込みまたは保存に失敗しました。再読み込みしてください。"
     title: "Notebase"
     pageDescription: "読みながら保存した単語や解説は Notebase に入ります。Read Frog がそれをカードにして、忘れる前に復習できるよう予定を組みます。"
     demoImageAlt: "Read Frog のウェブサイトにある、記事から保存した単語の Notebase と、そのうち 1 語の復習カード"
@@ -750,8 +778,10 @@ options:
     config:
       title: 設定
       gateway:
-        title: "独自サーバー同期"
-        description: "ログインすると設定、API キー、ヘッダー、用語集、チャット、直近 500 件の原文と訳文を端末で暗号化してゲートウェイと同期します。ログアウト後も端末にデータが残ります。"
+        title: "アカウントと使用量"
+        description: "ログインするとサーバーの AI を利用できます。設定、用語集、チャット、直近 500 件の翻訳履歴を暗号化して自動同期します。個人のキーとヘッダーはこの端末にのみ保存されます。"
+        noModel: "サーバーに AI モデルが設定されていません。"
+        noAccess: "データ同期が可能です。AI の利用は管理者にお問い合わせください。"
         address: "ゲートウェイのアドレス"
         email: "メールアドレス"
         password: "パスワード（10〜256 文字）"
@@ -1298,7 +1328,7 @@ options:
           title: Notebase 接続
           description: このアクションの構造化された結果をリモート Notebase に保存します。
           loginRequiredTitle: Notebase を設定するにはログインが必要です
-          loginRequiredDescription: notebase を選択したりマッピングを編集したりする前に、readfrog.app にログインしてください。
+          loginRequiredDescription: notebase を選択したりマッピングを編集したりする前に、ログインしてください。
           loginRequiredConnectedDescription: この接続は下のアカウントで作成されました。同じアカウントでログインするとフィールドマッピングが復元されます。別のアカウントでログインした場合、Notebase を作成または接続すると以前のマッピングは消去されます。
           loginAction: ログイン
           connectedAccountLabel: 接続済みアカウント
@@ -1310,7 +1340,7 @@ options:
           clearConnectionAction: 接続をクリア
           refreshAction: 更新
           emptyTitle: Notebase がまだありません
-          emptyDescription: readfrog.app で notebase を作成してから、ここに戻ってフィールドをマッピングしてください。
+          emptyDescription: notebase を作成してから、ここに戻ってフィールドをマッピングしてください。
           openNotebaseAction: Notebase を開く
           accessDeniedTitle: Notebase にアクセスできません
           accessDeniedDescription: このアカウントには Notebase データを読み込む権限がありません。
@@ -2330,7 +2360,7 @@ action:
   saveToNotebaseSaving: 保存中...
   saveToNotebaseSuccess: Notebase に保存しました
   saveToNotebaseFailed: Notebase への保存に失敗しました
-  saveToNotebaseLoginRequired: Notebase に保存するには readfrog.app にログインしてください
+  saveToNotebaseLoginRequired: Notebase に保存するにはログインしてください
   saveToNotebaseAccessDenied: このアカウントでは選択した Notebase にアクセスできません
   saveToNotebaseLimitExceeded: さらに Notebase ノートを保存するにはアップグレードが必要です
   saveToNotebaseTableUnavailable: 選択した Notebase は利用できなくなりました

@@ -2,6 +2,8 @@ import type { BillingCheckoutPlan, BillingCurrency, BillingInterval } from "@rea
 import type { AnalyticsFeature } from "@/types/analytics"
 import type { SupportedUiLocale } from "@/utils/i18n/locales"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import { accountUrl } from "@/utils/app-links"
 import { getUiLocale, i18n } from "@/utils/i18n"
 
 /**
@@ -50,6 +52,7 @@ export function pricingUrl(
   feature?: AnalyticsFeature,
   campaign?: string,
 ): string {
+  if (PRIVATE_GATEWAY) return accountUrl()
   const url = new URL(websiteUrl("/pricing"))
   url.searchParams.set("entry", entry)
   setAttribution(url, feature, campaign)
@@ -79,6 +82,7 @@ export function checkoutUrl({
   feature,
   campaign,
 }: CheckoutUrlOptions): string {
+  if (PRIVATE_GATEWAY) return accountUrl()
   const url = new URL(websiteUrl("/billing/checkout"))
   url.searchParams.set("plan", plan)
   url.searchParams.set("interval", interval)
@@ -109,10 +113,12 @@ export function getCheckoutCurrency(locale: SupportedUiLocale = getUiLocale()): 
 
 /** Billing lives in the app's settings dialog, not on the marketing page. */
 export function billingUrl(): string {
+  if (PRIVATE_GATEWAY) return accountUrl()
   return websiteUrl("/home")
 }
 
 export function logInUrl(): string {
+  if (PRIVATE_GATEWAY) return accountUrl()
   return websiteUrl("/log-in")
 }
 
@@ -120,6 +126,8 @@ export function upgradeAction(
   entry: ExtensionPricingEntry = "extension_upgrade",
   feature?: AnalyticsFeature,
 ): ErrorAction {
+  if (PRIVATE_GATEWAY)
+    return { label: i18n.t("options.preference.config.gateway.title"), url: accountUrl() }
   return { label: i18n.t("action.upgrade"), url: pricingUrl(entry, feature) }
 }
 
@@ -130,6 +138,7 @@ export function upgradeAction(
  * who already did.
  */
 export function billingAction(): ErrorAction {
+  if (PRIVATE_GATEWAY) return upgradeAction()
   return { label: i18n.t("action.updatePayment"), url: billingUrl() }
 }
 

@@ -5,6 +5,8 @@ import { UpgradePlanBadge } from "@/components/badges/upgrade-plan-badge"
 import { Switch } from "@/components/ui/base-ui/switch"
 import { useResolvedAccountPlan } from "@/components/user-account-menu/shared"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
+import { authClient } from "@/utils/auth/auth-client"
+import { serviceAvailable } from "@/utils/gateway/services"
 import { i18n } from "@/utils/i18n"
 import { ConfigItem } from "../../../components/config-item"
 import { ConfigSection } from "../../../components/config-section"
@@ -28,6 +30,8 @@ function ReadFrogVoiceItem() {
   const paid = plan === "pro" || plan === "ultra"
   const title = i18n.t("options.tts.voice.readFrog.title")
   const descriptionId = useId()
+  const { data } = authClient.useSession()
+  if (!serviceAvailable(data?.user, "speech")) return null
 
   return (
     <ConfigItem

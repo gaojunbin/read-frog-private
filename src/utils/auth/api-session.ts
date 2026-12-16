@@ -1,6 +1,8 @@
 import type { Browser } from "#imports"
 import { browser } from "#imports"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
+import { currentAccount } from "@/utils/gateway/transport"
 import { createLogger } from "@/utils/logging/logger"
 import { digest, readSessionCookies } from "./safari-session"
 
@@ -38,6 +40,7 @@ export async function readApiSessionCookies(): Promise<Browser.cookies.Cookie[] 
  * `true` when the cookies can't be read.
  */
 export async function mayBeSignedIn(): Promise<boolean> {
+  if (PRIVATE_GATEWAY) return !!(await currentAccount())
   const cookies = await readApiSessionCookies()
   return cookies === null || cookies.length > 0
 }
@@ -54,6 +57,10 @@ export async function digestSessionCookies(cookies: Browser.cookies.Cookie[]): P
 
 /** The session the API sees, as a digest of its cookies; `null` when they can't be read. */
 export async function readApiSession(): Promise<string | null> {
+  if (PRIVATE_GATEWAY) {
+    const account = await currentAccount()
+    return account ? digest(account) : digest("")
+  }
   const cookies = await readApiSessionCookies()
   if (cookies === null) return null
   return await digestSessionCookies(cookies)

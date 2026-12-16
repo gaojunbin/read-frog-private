@@ -4,6 +4,7 @@ import ProviderIcon from "@/components/provider-icon"
 import { useTheme } from "@/components/providers/theme-provider"
 import { buttonVariants } from "@/components/ui/base-ui/button"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { PROVIDER_ITEMS, getProviderItemName } from "@/utils/constants/providers"
 import { i18n } from "@/utils/i18n"
 import { cn } from "@/utils/styles/utils"
@@ -27,7 +28,7 @@ export function ConfigHeader({
   return (
     <div className="flex items-start justify-between">
       <a
-        href={providerWebsiteUrl}
+        href={providerWebsiteUrl || undefined}
         className="flex items-center gap-2"
         target="_blank"
         rel="noreferrer"
@@ -36,8 +37,8 @@ export function ConfigHeader({
           logo={providerItem.logo(theme)}
           name={getProviderItemName(providerType)}
           size="base"
-          className="group hover:cursor-pointer"
-          textClassName="font-medium group-hover:text-link"
+          className={providerWebsiteUrl ? "group hover:cursor-pointer" : undefined}
+          textClassName={cn("font-medium", providerWebsiteUrl && "group-hover:text-link")}
         />
       </a>
       {shouldShowSponsorCTA ? (
@@ -66,6 +67,7 @@ export function ConfigHeader({
 }
 
 function getHowToConfigureURL(providerType: APIProviderTypes): string | undefined {
+  if (PRIVATE_GATEWAY) return undefined
   if (SPECIFIC_TUTORIAL_PROVIDER_TYPES.includes(providerType)) {
     return `${env.WXT_WEBSITE_URL}/docs/providers/${providerType}`
   }

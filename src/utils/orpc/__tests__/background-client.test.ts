@@ -1,13 +1,18 @@
 import { ORPC_PREFIX } from "@read-frog/definitions"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { env } from "@/env"
-import { backgroundOrpcClient } from "../background-client"
+import { PRIVATE_API } from "@/env/private"
 
-const { fetchWithSessionTokenMock } = vi.hoisted(() => ({
-  fetchWithSessionTokenMock: vi.fn<typeof fetch>(),
+async function loadClient() {
+  vi.resetModules()
+  const { backgroundOrpcClient } = await import("../background-client")
+  return backgroundOrpcClient
+}
+
+const { gatewayFetchMock } = vi.hoisted(() => ({
+  gatewayFetchMock: vi.fn<typeof fetch>(),
 }))
 
-vi.mock("../../auth/safari-session", () => ({ fetchWithSessionToken: fetchWithSessionTokenMock }))
+vi.mock("@/utils/gateway/transport", () => ({ gatewayFetch: gatewayFetchMock }))
 
 function allowed() {
   return Response.json({ json: { allowed: true }, meta: [] })
@@ -19,7 +24,7 @@ describe("backgroundOrpcClient", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     plainFetch.mockImplementation(async () => allowed())
-    fetchWithSessionTokenMock.mockImplementation(async () => allowed())
+    gatewayFetchMock.mockImplementation(async () => allowed())
     vi.stubGlobal("fetch", plainFetch)
   })
 
@@ -28,26 +33,27 @@ describe("backgroundOrpcClient", () => {
     vi.unstubAllGlobals()
   })
 
-  it("calls the API with the session-carrying fetch in Safari", async () => {
+  it("calls the API with the private account transport in Safari", async () => {
     vi.stubEnv("BROWSER", "safari")
+    const backgroundOrpcClient = await loadClient()
 
     await expect(
       backgroundOrpcClient.featureAccess.status({ featureKey: "difficult_words" }),
     ).resolves.toEqual({ allowed: true })
 
-    expect(fetchWithSessionTokenMock).toHaveBeenCalledOnce()
-    const [request, init] = fetchWithSessionTokenMock.mock.calls[0]!
-    expect((request as Request).url).toBe(`${env.WXT_API_URL}${ORPC_PREFIX}/featureAccess/status`)
-    expect(init).toMatchObject({ credentials: "include" })
+    expect(gatewayFetchMock).toHaveBeenCalledOnce()
+    const [request] = gatewayFetchMock.mock.calls[0]!
+    expect((request as Request).url).toBe(`${PRIVATE_API}${ORPC_PREFIX}/featureAccess/status`)
     expect(plainFetch).not.toHaveBeenCalled()
   })
 
   it.each(["chrome", "edge", "firefox"])("calls the API with plain fetch in %s", async (target) => {
     vi.stubEnv("BROWSER", target)
+    const backgroundOrpcClient = await loadClient()
 
     await backgroundOrpcClient.featureAccess.status({ featureKey: "difficult_words" })
 
     expect(plainFetch).toHaveBeenCalledOnce()
-    expect(fetchWithSessionTokenMock).not.toHaveBeenCalled()
+    expect(gatewayFetchMock).not.toHaveBeenCalled()
   })
 })

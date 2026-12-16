@@ -9,6 +9,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/base-ui/sidebar"
 import { UserAccountMenuSidebar } from "@/components/user-account-menu"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { i18n } from "@/utils/i18n"
 import { getCommandPaletteShortcutHint } from "@/utils/os"
 import { commandPaletteOpenAtom } from "../command-palette/atoms"
@@ -47,11 +48,13 @@ export function AppSidebar() {
         <ToolsNav />
         <LearnNav />
         <SettingsNav />
-        <ProductNav />
+        {!PRIVATE_GATEWAY && <ProductNav />}
       </SidebarContent>
-      <SidebarFooter className="transition-all group-data-[state=expanded]:px-2">
-        <WhatsNewFooter />
-      </SidebarFooter>
+      {!PRIVATE_GATEWAY && (
+        <SidebarFooter className="transition-all group-data-[state=expanded]:px-2">
+          <WhatsNewFooter />
+        </SidebarFooter>
+      )}
       <CollapseToggle />
     </Sidebar>
   )

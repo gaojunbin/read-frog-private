@@ -1,12 +1,12 @@
 import { AUTH_BASE_PATH } from "@read-frog/definitions"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { env } from "@/env"
+import { PRIVATE_API } from "@/env/private"
 
-const { fetchWithSessionTokenMock } = vi.hoisted(() => ({
-  fetchWithSessionTokenMock: vi.fn<typeof fetch>(async () => Response.json(null)),
+const { gatewayFetchMock } = vi.hoisted(() => ({
+  gatewayFetchMock: vi.fn<typeof fetch>(async () => Response.json(null)),
 }))
 
-vi.mock("../safari-session", () => ({ fetchWithSessionToken: fetchWithSessionTokenMock }))
+vi.mock("@/utils/gateway/transport", () => ({ gatewayFetch: gatewayFetchMock }))
 
 // The client takes its options when it is made, so each test makes it afresh.
 async function loadClient() {
@@ -28,15 +28,15 @@ describe("backgroundAuthClient", () => {
     vi.unstubAllGlobals()
   })
 
-  it("asks for the session with the session-carrying fetch in Safari", async () => {
+  it("asks for the session with the private account transport in Safari", async () => {
     vi.stubEnv("BROWSER", "safari")
     const client = await loadClient()
 
     await client.getSession()
 
-    expect(fetchWithSessionTokenMock).toHaveBeenCalledOnce()
-    const [input] = fetchWithSessionTokenMock.mock.calls[0]!
-    expect(new Request(input).url).toBe(`${env.WXT_API_URL}${AUTH_BASE_PATH}/get-session`)
+    expect(gatewayFetchMock).toHaveBeenCalledOnce()
+    const [input] = gatewayFetchMock.mock.calls[0]!
+    expect(new Request(input).url).toBe(`${PRIVATE_API}${AUTH_BASE_PATH}/get-session`)
     expect(plainFetch).not.toHaveBeenCalled()
   })
 
@@ -49,7 +49,7 @@ describe("backgroundAuthClient", () => {
       await client.getSession()
 
       expect(plainFetch).toHaveBeenCalledOnce()
-      expect(fetchWithSessionTokenMock).not.toHaveBeenCalled()
+      expect(gatewayFetchMock).not.toHaveBeenCalled()
     },
   )
 })

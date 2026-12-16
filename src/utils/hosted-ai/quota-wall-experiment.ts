@@ -1,5 +1,6 @@
 import type { BuiltInAiUpgradePlanRead } from "./upgrade-plan"
 import type { AnalyticsFeature, BuiltInAiPromptVariant } from "@/types/analytics"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { BUILT_IN_AI_PROMPT_VARIANTS } from "@/types/analytics"
 import { authClient } from "@/utils/auth/auth-client"
 import { checkoutUrl, getCheckoutCurrency, pricingUrl } from "@/utils/error-action"
@@ -80,6 +81,7 @@ export async function getQuotaWallArm(
 }
 
 async function readAccountId(): Promise<string | null> {
+  if (PRIVATE_GATEWAY) return null
   try {
     const { data } = await authClient.getSession()
     return data?.user?.id ?? null

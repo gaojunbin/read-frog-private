@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/client"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { authClient } from "@/utils/auth/auth-client"
+import { serviceAvailable } from "@/utils/gateway/services"
 import { i18n } from "@/utils/i18n"
 import { sendMessage } from "@/utils/message"
 import { orpc } from "@/utils/orpc/client"
@@ -35,10 +36,11 @@ export function useAiSubtitlesUsage({ enabled = true }: { enabled?: boolean } = 
     refetch: refetchSession,
   } = authClient.useSession()
   const isSignedIn = !!session?.user
+  const available = serviceAvailable(session?.user, "transcript")
 
   const usageQuery = useQuery(
     orpc.videoTranscript.getUsage.queryOptions({
-      enabled: enabled && isSignedIn,
+      enabled: enabled && isSignedIn && available,
       retry: false,
       staleTime: 60_000,
       meta: {
@@ -62,7 +64,7 @@ export function useAiSubtitlesUsage({ enabled = true }: { enabled?: boolean } = 
     })()
   }, [isStaleSession, refetchSession])
 
-  return { isSignedIn, isSessionPending, usageQuery, status }
+  return { isSignedIn, isSessionPending, usageQuery, status, available }
 }
 
 /**

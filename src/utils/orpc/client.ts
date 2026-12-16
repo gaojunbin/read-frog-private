@@ -4,6 +4,7 @@ import { RPCLink } from "@orpc/client/fetch"
 import { createTanstackQueryUtils } from "@orpc/tanstack-query"
 import { ORPC_PREFIX } from "@read-frog/definitions"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { normalizeHeaders } from "../http"
 import { sendMessage } from "../message"
 import { buildExtensionORPCHeaders } from "./client-context"
@@ -19,7 +20,7 @@ const link = new RPCLink<ExtensionORPCClientContext>({
     const text = await request.text()
     const body = text.length > 0 ? text : undefined
 
-    const resp = await sendMessage("backgroundFetch", {
+    const resp = await sendMessage(PRIVATE_GATEWAY ? "gatewayFetch" : "backgroundFetch", {
       url,
       method,
       headers: headerEntries,

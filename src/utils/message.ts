@@ -67,6 +67,7 @@ interface ProtocolMap {
   gatewayAction: (data: GatewayAction) => GatewayIssue | null
   gatewayStatus: (data: { includeHistory: boolean }) => GatewayStatus
   gatewayChanged: () => void
+  gatewayFetch: (data: ProxyRequest) => Promise<ProxyResponse>
   recordTranslation: (data: TranslationResult) => void
   // navigation
   openPage: (data: { url: string; active?: boolean }) => void
@@ -379,6 +380,7 @@ interface ProtocolMap {
   beginPdfReaderHandoff: (data: { fileName: string; size: number }) => { handoffId: string }
   appendPdfReaderHandoff: (data: { handoffId: string; base64: string }) => void
   finishPdfReaderHandoff: (data: { handoffId: string }) => void
+  openLocalReader: (data: { handoffId: string }) => void
   // ...or, for a local file, has the background read it.
   handOffLocalPdf: () => Promise<
     { ok: true; handoffId: string } | { ok: false; reason: PdfReadFailure }

@@ -1,6 +1,7 @@
 import type { PdfReadFailure } from "@/utils/pdf-reader-handoff/read-pdf"
 import { buildPdfReaderHandoffUrl } from "@read-frog/definitions"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { bytesToBase64 } from "@/utils/base64"
 import { sendMessage } from "@/utils/message"
 import {
@@ -55,5 +56,9 @@ export async function handOffThisPdf(
 
 /** Sends this tab to the website's reader, which asks for its PDF by `handoffId`. Back returns to the PDF. */
 export function openInReader(handoffId: string) {
+  if (PRIVATE_GATEWAY) {
+    void sendMessage("openLocalReader", { handoffId })
+    return
+  }
   window.location.assign(buildPdfReaderHandoffUrl(env.WXT_WEBSITE_URL, handoffId))
 }

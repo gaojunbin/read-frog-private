@@ -11,6 +11,7 @@ import { AiSubtitlesUsage, useAiSubtitlesUsage } from "@/components/usage/ai-sub
 import { BuiltInAiUsage } from "@/components/usage/built-in-ai-usage"
 import { NEAR_LIMIT_REMAINING_PERCENT } from "@/components/usage/usage-group"
 import { useResolvedAccountPlan } from "@/components/user-account-menu/shared"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { useFeatureOn } from "@/hooks/use-feature-on"
 import { pricingUrl } from "@/utils/error-action"
 import { i18n } from "@/utils/i18n"
@@ -42,9 +43,10 @@ interface UsageKind {
  */
 export function UsageRing() {
   // Simple mode: with video subtitles off, their quota leaves the ring, as it leaves the usage page.
-  const subtitlesOn = useFeatureOn("videoSubtitles")
+  const subtitlesEnabled = useFeatureOn("videoSubtitles")
   const hostedAi = useHostedAiStatus()
-  const subtitles = useAiSubtitlesUsage({ enabled: subtitlesOn })
+  const subtitles = useAiSubtitlesUsage({ enabled: subtitlesEnabled })
+  const subtitlesOn = subtitlesEnabled && (!PRIVATE_GATEWAY || subtitles.available)
   const plan = useResolvedAccountPlan()
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [tooltipOpen, setTooltipOpen] = useState(false)
@@ -149,7 +151,7 @@ export function UsageRing() {
             {i18n.t("popup.usage.openUsagePage")}
             <IconArrowUpRight data-icon="inline-end" />
           </Button>
-          {plan === "free" && (
+          {!PRIVATE_GATEWAY && plan === "free" && (
             <Button
               variant="accent"
               size="sm"

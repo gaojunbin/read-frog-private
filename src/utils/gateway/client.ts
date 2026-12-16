@@ -13,6 +13,7 @@ export function gatewayOrigin(input: string): string {
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
   if (
     (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) ||
+    /(^|\.)readfrog\.app\.?$/i.test(url.hostname) ||
     url.username ||
     url.password ||
     url.pathname !== "/" ||
@@ -51,7 +52,7 @@ async function request(
 ): Promise<unknown> {
   let response
   try {
-    response = await fetch(`${gatewayOrigin(origin)}/v1/${path}`, {
+    response = await fetch(`${gatewayOrigin(origin)}/api/${path}`, {
       method,
       credentials: "omit",
       cache: "no-store",
@@ -67,9 +68,10 @@ async function request(
     throw new GatewayError("offline")
   }
   if (response.status === 401) throw new GatewayError(token ? "expired" : "credentials")
-  if (response.status === 403 && path === "register") throw new GatewayError("closed")
+  const registration = path === "identity/sign-up/email"
+  if (response.status === 403 && registration) throw new GatewayError("closed")
   if (response.status === 409) {
-    if (path === "register") throw new GatewayError("registered")
+    if (registration) throw new GatewayError("registered")
     if (method === "PUT") throw new RevisionChanged()
     throw new GatewayError("unreadable")
   }
@@ -83,18 +85,26 @@ export async function authenticate(action: Extract<GatewayAction, { email: strin
   const { origin, type, password } = action
   const email = action.email.trim().toLowerCase()
   const result = loginResponse.parse(
-    await request(origin, type, "POST", undefined, { email, password }),
+    await request(
+      origin,
+      type === "register" ? "identity/sign-up/email" : "identity/sign-in/email",
+      "POST",
+      undefined,
+      { email, password },
+    ),
   )
   if (result.email !== email) throw new GatewayError("failed")
   return result
 }
 
 export function revoke(origin: string, token: string) {
-  return request(origin, "session", "DELETE", token)
+  return request(origin, "identity/sign-out", "POST", token)
 }
 
 export async function download(origin: string, token: string, since: number) {
-  const data = snapshot.parse(await request(origin, `sync?since=${since}`, "GET", token))
+  const data = snapshot.parse(
+    await request(origin, `account/snapshot?since=${since}`, "GET", token),
+  )
   const changes = Object.values(data.documents)
   if (
     data.revision < since ||
@@ -111,6 +121,9 @@ export async function upload(
   baseRevision: number,
   documents: Partial<Record<DocumentName, string>>,
 ) {
-  const response = await request(origin, "sync", "PUT", token, { baseRevision, documents })
+  const response = await request(origin, "account/snapshot", "PUT", token, {
+    baseRevision,
+    documents,
+  })
   z.object({ revision: z.literal(baseRevision + 1) }).parse(response)
 }

@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/base-ui/dialog"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { getUiLocale, i18n } from "@/utils/i18n"
 
 /**
@@ -25,6 +26,7 @@ export function introVideoFor(locale: SupportedUiLocale) {
 }
 
 export function IntroVideoButton() {
+  if (PRIVATE_GATEWAY) return null
   const { src, poster } = introVideoFor(getUiLocale())
 
   return (

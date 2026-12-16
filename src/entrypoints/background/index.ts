@@ -2,6 +2,7 @@ import "@/utils/zod-config"
 import type { Config, UiLanguage } from "@/types/config/config"
 import { browser, defineBackground } from "#imports"
 import { env } from "@/env"
+import { ACCOUNT_ROUTE, PRIVATE_GATEWAY } from "@/env/private"
 import { storageAdapter } from "@/utils/atoms/storage-adapter"
 import { getFreeTranslateProviderId } from "@/utils/config/free-translate-provider"
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
@@ -76,12 +77,12 @@ export default defineBackground({
 
       await ensureInitializedConfig()
 
-      // Open tutorial page when extension is installed. `from=install` tells
-      // fresh installs apart from other visits in the website's guide analytics.
       if (details.reason === "install") {
-        await browser.tabs.create({
-          url: `${env.WXT_WEBSITE_URL}/guide/step-1?from=install`,
-        })
+        if (PRIVATE_GATEWAY) await openOptionsPage({ route: ACCOUNT_ROUTE })
+        else
+          await browser.tabs.create({
+            url: `${env.WXT_WEBSITE_URL}/guide/step-1?from=install`,
+          })
       }
 
       // Deliberately last: probing Google Translate can hang for seconds on networks that
@@ -97,12 +98,14 @@ export default defineBackground({
         log.info("Extension updated, clearing blog cache")
         await SessionCacheGroupRegistry.removeCacheGroup("blog-fetch")
         // A new version may read what an older one could not: one cloud sync.
-        syncConfigAfterUpdate()
+        if (!PRIVATE_GATEWAY) syncConfigAfterUpdate()
       }
     })
 
     onMessage("getFreeTranslateProviderId", () => getFreeTranslateProviderId())
-    onMessage("claimBuiltInAiAutoPrompt", () => claimBuiltInAiAutoPrompt())
+    onMessage("claimBuiltInAiAutoPrompt", () =>
+      PRIVATE_GATEWAY ? false : claimBuiltInAiAutoPrompt(),
+    )
 
     onMessage("openPage", async (message) => {
       const { url, active } = message.data
@@ -164,7 +167,7 @@ export default defineBackground({
       await cleanupAllAiSegmentationCache()
     })
 
-    newUserGuide()
+    if (!PRIVATE_GATEWAY) newUserGuide()
     setupFeatureUsedEventHandlers()
     translationMessage()
     registerActionIconListeners()
@@ -178,8 +181,10 @@ export default defineBackground({
     setupVideoSummaryHandlers()
     void setUpDatabaseCleanup()
     setUpConfigBackup()
-    setUpSiteRulesUpdate()
-    void ensureRemoteSiteRulesLoaded()
+    if (!PRIVATE_GATEWAY) {
+      setUpSiteRulesUpdate()
+      void ensureRemoteSiteRulesLoaded()
+    }
 
     // Start config and i18n initialization without delaying synchronous listener
     // registration. Consumers that materialize localized config-derived data await
@@ -202,8 +207,8 @@ export default defineBackground({
     // This ensures listeners are registered before Chrome completes initialization
     registerContextMenuListeners(() => backgroundReady)
     // Synchronously too; it syncs nothing before the config is initialized.
-    setupConfigSync(() => backgroundReady)
-    const rememberTranslation = setupGateway(backgroundReady)
+    if (!PRIVATE_GATEWAY) setupConfigSync(() => backgroundReady)
+    const rememberTranslation = PRIVATE_GATEWAY ? setupGateway(backgroundReady) : undefined
     setupPageTranslationHandlers(rememberTranslation)
 
     proxyFetch()
@@ -220,9 +225,9 @@ export default defineBackground({
     setupIframeInjection()
     setupSelectionToolbarHiddenUntilReload()
     setupPdfReaderHandoff()
-    setupSiteIntroHandlers()
+    if (!PRIVATE_GATEWAY) setupSiteIntroHandlers()
     // Also sends yesterday's subtitle counts, if any; it never asks our API at startup.
-    setupSubtitlePositionExperimentHandlers()
+    if (!PRIVATE_GATEWAY) setupSubtitlePositionExperimentHandlers()
 
     // i18n bootstrap for the non-React background context. Runs after the synchronous
     // listener registration above (MV3 requires listeners before the first await). The
@@ -231,7 +236,7 @@ export default defineBackground({
     void (async () => {
       await backgroundReady
       void initializeContextMenu()
-      await setupUninstallSurvey()
+      if (!PRIVATE_GATEWAY) await setupUninstallSurvey()
     })()
 
     // Keep background-resolved strings in the selected language when it changes.
@@ -258,7 +263,7 @@ export default defineBackground({
         if (newConfig.uiLanguage === currentUiLanguage) return
         currentUiLanguage = newConfig.uiLanguage
         await setUiLanguage(newConfig.uiLanguage)
-        await setupUninstallSurvey()
+        if (!PRIVATE_GATEWAY) await setupUninstallSurvey()
       })()
     })
   },

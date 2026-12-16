@@ -342,6 +342,17 @@ options:
     settings: Parametrlər
     product: Məhsul
   fileTranslation:
+    reader:
+      description: "PDF və EPUB mətnini cihazınızda oxuyun. Tərcümə edilən mətn səhifə tərcüməsi provayderinizə göndərilir."
+      open: "PDF və ya EPUB aç"
+      previous: "Əvvəlki səhifə"
+      next: "Növbəti səhifə"
+      page: "Səhifəni tərcümə et"
+      all: "Hamısını tərcümə et"
+      stop: "Dayandır"
+      failed: "Oxuma və ya tərcümə alınmadı. Faylı və xidməti yoxlayın."
+      empty: "Mətn yoxdur. Skan üçün OCR tələb olunur."
+      invalid: "Mətnli PDF və ya EPUB seçin."
     title: "Fayl tərcüməsi"
     pageDescription: "PDF-ləri və EPUB elektron kitablarını Read Frog saytında tərcümə edin və oxuyun."
     settings: "Parametrlər"
@@ -370,6 +381,23 @@ options:
       title: "Kitabdakı tərcümə"
       description: "Oxuyucudakı abzas tərcüməsi və seçilmiş mətnin tərcüməsi veb səhifələrlə eyni ayarlardan istifadə edir."
   notebase:
+    private:
+      name: "Dəftərin adı"
+      create: "Yeni dəftər"
+      front: "Ön tərəf"
+      back: "Arxa tərəf"
+      add: "Qeyd əlavə et"
+      edit: "Qeydi redaktə et"
+      deleteNote: "Qeyd və kartı silinsin?"
+      removeBook: "Dəftəri sil"
+      deleteBook: "Dəftər, qeydlər və təkrar tarixçəsi silinsin?"
+      reveal: "Cavabı göstər"
+      again: "Yenidən"
+      hard: "Çətin"
+      good: "Yaxşı"
+      easy: "Asan"
+      caughtUp: "Hazırda kart yoxdur."
+      failed: "Oxuma və ya saxlama xətası. Səhifəni yeniləyin."
     title: "Notebase"
     pageDescription: "Oxuyarkən saxladığınız sözlər və izahlar Notebase-ə düşür. Read Frog onları kartlara çevirir və unutmamağınız üçün təkrarları planlaşdırır."
     demoImageAlt: "Read Frog saytında məqalədən saxlanmış sözlərlə Notebase və yanında onlardan birinin təkrar kartı"
@@ -751,8 +779,10 @@ options:
     config:
       title: Konfiqurasiya
       gateway:
-        title: "Şəxsi server"
-        description: "Ayarları, API açarlarını, başlıqları, lüğətləri, söhbətləri və son 500 tərcüməni orijinal mətnlə birlikdə sinxronlaşdırmaq üçün daxil olun. Məlumat serverə göndərilmədən əvvəl şifrələnir. Çıxış zamanı yerli nüsxə saxlanır."
+        title: "Hesab və istifadə"
+        description: "Serverin süni intellektindən istifadə üçün daxil olun. Parametrlər, lüğətlər, söhbətlər və son 500 tərcümə şifrələnərək sinxronlaşdırılır. Şəxsi açarlar və başlıqlar bu cihazda qalır."
+        noModel: "Serverdə süni intellekt modeli qurulmayıb."
+        noAccess: "Hesab sinxronlaşdıra bilər. Süni intellekt üçün administratora müraciət edin."
         address: "Server ünvanı"
         email: "E-poçt"
         password: "Parol (10–256 simvol)"
@@ -1299,7 +1329,7 @@ options:
           title: Notebase qoşulması
           description: Bu əməliyyatın strukturlaşdırılmış nəticələrini uzaqdakı Notebase daxilində saxlayın.
           loginRequiredTitle: Notebase parametrlərini tənzimləmək üçün daxil olun
-          loginRequiredDescription: Notebase seçməzdən və ya uyğunlaşdırmaları redaktə etməzdən əvvəl readfrog.app saytında daxil olun.
+          loginRequiredDescription: Notebase seçməzdən və ya uyğunlaşdırmaları redaktə etməzdən əvvəl daxil olun.
           loginRequiredConnectedDescription: Bu qoşulma aşağıdakı hesab tərəfindən yaradılıb. Eyni hesabla daxil olsanız, sahə uyğunlaşdırmaları bərpa ediləcək. Başqa hesabla daxil olsanız, Notebase yaradarkən və ya qoşarkən əvvəlki uyğunlaşdırmalar silinəcək.
           loginAction: Daxil ol
           connectedAccountLabel: Qoşulmuş hesab
@@ -1311,7 +1341,7 @@ options:
           clearConnectionAction: Qoşulmanı sil
           refreshAction: Yenilə
           emptyTitle: Hələ Notebase yoxdur
-          emptyDescription: readfrog.app saytında Notebase yaradın, sonra sahələri uyğunlaşdırmaq üçün buraya qayıdın.
+          emptyDescription: Notebase yaradın, sonra sahələri uyğunlaşdırmaq üçün buraya qayıdın.
           openNotebaseAction: Notebase səhifəsini aç
           accessDeniedTitle: Notebase əlçatan deyil
           accessDeniedDescription: Bu hesabın Notebase məlumatlarını yükləməyə icazəsi yoxdur.
@@ -2335,7 +2365,7 @@ action:
   saveToNotebaseSaving: Yadda saxlanılır...
   saveToNotebaseSuccess: Notebase daxilində yadda saxlanıldı
   saveToNotebaseFailed: Notebase daxilində yadda saxlamaq mümkün olmadı
-  saveToNotebaseLoginRequired: Notebase daxilində yadda saxlamaq üçün readfrog.app saytında daxil olun
+  saveToNotebaseLoginRequired: Notebase daxilində yadda saxlamaq üçün daxil olun
   saveToNotebaseAccessDenied: Bu hesabın seçilmiş Notebase üçün giriş icazəsi yoxdur
   saveToNotebaseLimitExceeded: Daha çox Notebase qeydi saxlamaq üçün abunəliyi yüksəltmək lazımdır
   saveToNotebaseTableUnavailable: Seçilmiş Notebase artıq əlçatan deyil

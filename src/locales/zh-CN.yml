@@ -342,6 +342,17 @@ options:
     settings: 设置
     product: 产品
   fileTranslation:
+    reader:
+      description: "在本机提取 PDF 和 EPUB 文字。点击翻译后，所选页面的文字会发给网页翻译服务商。"
+      open: "打开 PDF 或 EPUB"
+      previous: "上一页"
+      next: "下一页"
+      page: "翻译本页"
+      all: "翻译全文"
+      stop: "停止"
+      failed: "本页读取或翻译失败，请检查文件和翻译服务后重试。"
+      empty: "本页没有文字，扫描件需要先做文字识别。"
+      invalid: "无法打开文件，请选择包含可提取文字的 PDF 或 EPUB。"
     title: "文件翻译"
     pageDescription: "在陪读蛙网站上翻译和阅读 PDF 与 EPUB 电子书。"
     settings: "设置"
@@ -370,6 +381,23 @@ options:
       title: "书里的翻译"
       description: "阅读器里的段落翻译和划词翻译，用的是和网页相同的设置。"
   notebase:
+    private:
+      name: "笔记库名称"
+      create: "新建笔记库"
+      front: "正面"
+      back: "背面"
+      add: "添加笔记"
+      edit: "编辑笔记"
+      deleteNote: "删除这条笔记和对应的卡片？"
+      removeBook: "删除笔记库"
+      deleteBook: "删除整个笔记库及其中的笔记和复习记录？"
+      reveal: "显示答案"
+      again: "重来"
+      hard: "困难"
+      good: "记得"
+      easy: "简单"
+      caughtUp: "目前没有到期的卡片。"
+      failed: "读取或保存失败，请刷新后重试。"
     title: "笔记库"
     pageDescription: "读的时候存下的生词和讲解都在笔记库里。陪读蛙会把它们做成卡片，按遗忘规律安排复习。"
     demoImageAlt: "陪读蛙网站上的笔记库，存着从文章里保存的生词，旁边是其中一个词的复习卡片"
@@ -751,8 +779,10 @@ options:
     config:
       title: 配置
       gateway:
-        title: "自建云同步"
-        description: "登录后，设置、API 密钥、请求头、术语表、聊天记录及最近 500 条翻译的原文和译文会在本机加密后同步到你的网关。退出登录后本机保留数据。"
+        title: "账号与用量"
+        description: "登录后可使用服务器配置的 AI。设置、术语表、聊天和最近 500 条双语翻译记录会自动加密同步。自填密钥和请求头只保存在本机。"
+        noModel: "服务器尚未配置 AI 模型。"
+        noAccess: "当前账号仅可同步数据，请联系管理员开通 AI。"
         address: "网关地址"
         email: "邮箱"
         password: "密码（10 至 256 个字符）"
@@ -1304,7 +1334,7 @@ options:
           title: 笔记库连接
           description: 将这个指令的结构化结果保存到远程笔记库。
           loginRequiredTitle: 登录后才能配置笔记库
-          loginRequiredDescription: 先在 readfrog.app 登录，然后再选择笔记库和编辑映射。
+          loginRequiredDescription: 请先登录，再选择笔记库和编辑映射。
           loginRequiredConnectedDescription: 这个连接来自下面的账号。如果登录原账号，会恢复字段映射；如果登录其他账号，创建或连接笔记库时会清空之前的字段映射。
           loginAction: 去登录
           connectedAccountLabel: 已连接账号
@@ -1316,7 +1346,7 @@ options:
           clearConnectionAction: 清空连接
           refreshAction: 刷新
           emptyTitle: 还没有笔记库
-          emptyDescription: 先去 readfrog.app 创建一个笔记库，再回来映射字段。
+          emptyDescription: 请先创建笔记库，再回来映射字段。
           openNotebaseAction: 打开笔记库
           accessDeniedTitle: 无法访问笔记库
           accessDeniedDescription: 当前账号没有权限加载笔记库数据。
@@ -2340,7 +2370,7 @@ action:
   saveToNotebaseSaving: 保存中...
   saveToNotebaseSuccess: 已保存到笔记库
   saveToNotebaseFailed: 保存到笔记库失败
-  saveToNotebaseLoginRequired: 请先在 readfrog.app 登录后再保存到笔记库
+  saveToNotebaseLoginRequired: 请先登录再保存到笔记库
   saveToNotebaseAccessDenied: 当前账号无法访问选中的笔记库
   saveToNotebaseLimitExceeded: 需要升级后才能保存更多笔记库内容
   saveToNotebaseTableUnavailable: 选中的笔记库已不可用

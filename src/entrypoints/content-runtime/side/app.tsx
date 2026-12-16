@@ -1,4 +1,5 @@
 import { AnchoredToastProvider } from "@/components/ui/base-ui/toast"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import FloatingButton from "./components/floating-button"
 import PdfViewerButton from "./components/pdf-viewer-button"
 import SiteIntro from "./components/site-intro"
@@ -10,7 +11,7 @@ export default function App({ portalContainer }: { portalContainer: HTMLElement 
     <AnchoredToastProvider portalProps={{ container: portalContainer }}>
       <FloatingButton />
       <PdfViewerButton />
-      <SiteIntro />
+      {!PRIVATE_GATEWAY && <SiteIntro />}
     </AnchoredToastProvider>
   )
 }

@@ -6,6 +6,7 @@ import {
   latestBlogResponseSchema,
 } from "@read-frog/definitions"
 import { browser, storage } from "#imports"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { createLogger } from "@/utils/logging/logger"
 import { sendMessage } from "./message"
 
@@ -146,11 +147,12 @@ export function getBlogLocaleFromUILanguage(uiLanguage: UiLanguage): BlogLocale 
  * ```
  */
 export async function getLatestBlogDate(
-  apiUrl: string = "https://readfrog.app/api/blog/latest",
+  apiUrl: string = PRIVATE_GATEWAY ? "" : "https://readfrog.app/api/blog/latest",
   locale: string = "en",
   extensionVersion?: string,
   useCache: boolean = true,
 ): Promise<LatestBlogPost | null> {
+  if (PRIVATE_GATEWAY) return null
   try {
     const url = new URL(apiUrl)
     url.searchParams.set("locale", locale)

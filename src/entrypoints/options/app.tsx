@@ -4,6 +4,7 @@ import type { FeatureTag } from "@/utils/features"
 import { useAtomValue } from "jotai"
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
+import { isAccountPageAvailable } from "@/utils/app-links"
 import { configAtom } from "@/utils/atoms/config"
 import { switchedOffFeature } from "@/utils/features"
 import { getRouteFeature, ROUTE_DEFS } from "./app-sidebar/nav-items"
@@ -253,6 +254,8 @@ export default function App() {
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
         {ROUTE_DEFS.map(({ path }) => {
+          if (!isAccountPageAvailable(path))
+            return <Route key={path} path={path} element={<Navigate to="/usage" replace />} />
           const Component = ROUTE_COMPONENTS[path]
           const feature = getRouteFeature(path)
           return (

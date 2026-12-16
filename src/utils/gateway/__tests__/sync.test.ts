@@ -1,15 +1,20 @@
 import type { GatewayBase, GatewayDevice } from "../types"
-import { DEFAULT_PROVIDER_CONFIG } from "@read-frog/providers"
+import {
+  DEFAULT_PROVIDER_CONFIG,
+  getBuiltInAiProviderId,
+  GOOGLE_TRANSLATE_PROVIDER_ID,
+} from "@read-frog/providers"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
-import { DEFAULT_CONFIG } from "@/utils/constants/config"
+import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
 import { download, gatewayOrigin } from "../client"
 import { emptySnapshot } from "../documents"
 import { deriveKey, seal, unseal } from "../encryption"
 import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
+import { guestTranslators } from "../providers"
 import { syncDevice } from "../sync"
 
 // Dexie captures its IndexedDB dependencies when the module first loads.
@@ -32,6 +37,7 @@ describe("gateway addresses", () => {
     "file:///etc",
     "",
     "https://example.org/?id=x",
+    "https://api.readfrog.app",
   ])("rejects %s", (address) => {
     expect(() => gatewayOrigin(address)).toThrow("address")
   })
@@ -157,7 +163,7 @@ describe("device sync", () => {
     })
   })
 
-  it("restores secrets, translation history, glossary, chat and image on a clean installation", async () => {
+  it("restores history, glossary, chat and images while keeping credentials on each device", async () => {
     const config = structuredClone(DEFAULT_CONFIG)
     const apiKey = crypto.randomUUID()
     const token = crypto.randomUUID()
@@ -214,6 +220,15 @@ describe("device sync", () => {
     expect(JSON.stringify(cloud)).not.toContain(apiKey)
     expect(JSON.stringify(cloud)).not.toContain(token)
     expect(JSON.stringify(cloud)).not.toContain("你好")
+    const decoded = await unseal(
+      device.session!.key,
+      device.accountId,
+      "config",
+      cloud.documents.config!,
+    )
+    expect(JSON.stringify(decoded)).not.toContain(apiKey)
+    expect(JSON.stringify(decoded)).not.toContain(token)
+    expect((await getLocalConfig())?.providersConfig.at(-1)).toMatchObject({ apiKey })
 
     await db.delete()
     await db.open()
@@ -221,17 +236,66 @@ describe("device sync", () => {
     await setLocalConfig(structuredClone(DEFAULT_CONFIG))
     await db.gatewayDevice.put(device)
     await syncDevice((await db.gatewayDevice.get("device"))!)
-    expect((await getLocalConfig())?.providersConfig.at(-1)).toMatchObject({
-      apiKey,
-      headers: { Authorization: "Bearer " + token },
-      baseURL: "https://model.example/v1",
-    })
+    const restored = (await getLocalConfig())?.providersConfig.at(-1)
+    expect(restored).toMatchObject({ baseURL: "https://model.example/v1" })
+    expect(restored).not.toHaveProperty("apiKey")
+    expect(restored).not.toHaveProperty("headers")
     expect((await db.translationHistory.toArray())[0]?.translation).toBe("你好")
     expect((await db.glossary.get("book"))?.createdAt).toBeInstanceOf(Date)
     expect((await db.chatConversation.get("room"))?.title).toBe("hello")
     expect((await db.chatImage.get("pic"))?.data).toEqual(new Uint8Array([1, 2, 3]))
     await syncDevice(device)
     expect(writes).toBe(1)
+  })
+
+  it("upgrades old encrypted settings, removing credentials and migrating feature choices only once", async () => {
+    const { key } = device.session!
+    await syncDevice(device)
+    const oldConfig = structuredClone(DEFAULT_CONFIG)
+    const credential = crypto.randomUUID()
+    const oldProvider = {
+      ...DEFAULT_PROVIDER_CONFIG.openai,
+      id: "test-custom",
+      apiKey: credential,
+      providerOptions: { token: credential },
+      headers: { "x-api-key": credential },
+      baseURL: "https://model.example/v1?token=" + credential,
+    }
+    oldConfig.providersConfig.push(oldProvider)
+    oldConfig.chat.providerId = oldProvider.id
+    oldConfig.betaExperience.cloudSync = true
+    await setLocalConfig(oldConfig)
+    cloud.documents.config = await seal(key, device.accountId, "config", ++cloud.revision, {
+      schemaVersion: CONFIG_SCHEMA_VERSION,
+      config: oldConfig,
+    })
+    await db.gatewayBase.put(cloud)
+    device.managed = true
+    await syncDevice(device)
+    const clean = await unseal(key, device.accountId, "config", cloud.documents.config)
+    expect(JSON.stringify(clean)).not.toContain(credential)
+    expect(clean).toMatchObject({ managed: true })
+    const current = (await getLocalConfig())!
+    expect(current.providersConfig.at(-1)).toMatchObject(oldProvider)
+    expect(current.betaExperience.cloudSync).toBe(false)
+    const standard = getBuiltInAiProviderId("private-standard")
+    expect(current.chat.providerId).toBe(standard)
+    expect(current.pageTranslation.providerId).toBe(standard)
+    expect(current.selectionToolbar.features.translate.providerId).toBe(standard)
+    expect(current.inputTranslation.providerId).toBe(standard)
+    expect(current.videoSubtitles.providerId).toBe(standard)
+    expect(current.selectionToolbar.noteSuggestion.providerId).toBe(standard)
+    expect(current.selectionToolbar.builtInActions.dictionary.providerId).toBe(standard)
+    await setLocalConfig(guestTranslators(current))
+    await syncDevice({ ...device, afterLogout: true })
+    expect((await getLocalConfig())?.pageTranslation.providerId).toBe(standard)
+    expect(writes).toBe(2)
+    current.pageTranslation.providerId = GOOGLE_TRANSLATE_PROVIDER_ID
+    await setLocalConfig(current)
+    await syncDevice(device)
+    await syncDevice(device)
+    expect((await getLocalConfig())?.pageTranslation.providerId).toBe(GOOGLE_TRANSLATE_PROVIDER_ID)
+    expect(writes).toBe(3)
   })
 
   it("retries a stale revision, avoids overwriting an offline edit and uploads only changes", async () => {

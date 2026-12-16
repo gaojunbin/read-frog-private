@@ -8,6 +8,7 @@ import readFrogLogo from "@/assets/icons/read-frog.png?url&no-inline"
 import { anchoredToastManager } from "@/components/ui/base-ui/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { useIsFullscreen } from "@/hooks/use-is-fullscreen"
 import { configAtom } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
@@ -52,7 +53,11 @@ function FailureMessage({ reason }: { reason: PdfReadFailure }) {
     <span>
       {i18n.t(FAILURE_MESSAGE_KEYS[reason])}{" "}
       <a
-        href={new URL(PDF_READER_PATH, env.WXT_WEBSITE_URL).href}
+        href={
+          PRIVATE_GATEWAY
+            ? browser.runtime.getURL("/options.html#/file-translation")
+            : new URL(PDF_READER_PATH, env.WXT_WEBSITE_URL).href
+        }
         target="_blank"
         rel="noopener noreferrer"
         className="text-primary underline underline-offset-2"

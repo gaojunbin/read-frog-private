@@ -17,6 +17,7 @@ import { posthog } from "posthog-js/dist/module.no-external"
 import { match } from "ts-pattern"
 import { storage } from "#imports"
 import { env } from "@/env"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import {
   ANALYTICS_FAILURE_REASONS,
   ANALYTICS_FEATURE,
@@ -747,6 +748,7 @@ export function createBackgroundAnalytics(
   let chatReviewSummaryCaptureQueue: Promise<void> = Promise.resolve()
 
   async function isAnalyticsEnabled(): Promise<boolean> {
+    if (PRIVATE_GATEWAY) return false
     const enabled = await runtime.getStorageItem(`local:${ANALYTICS_ENABLED_STORAGE_KEY}`)
     return typeof enabled === "boolean" ? enabled : runtime.defaultAnalyticsEnabled
   }

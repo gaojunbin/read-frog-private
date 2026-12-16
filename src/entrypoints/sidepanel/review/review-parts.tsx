@@ -5,8 +5,8 @@ import { IconCheck } from "@tabler/icons-react"
 import { useId, useState } from "react"
 import { ArrowUpRightIcon } from "@/components/icons/arrow-up-right-icon"
 import { buttonVariants } from "@/components/ui/base-ui/button"
-import { env } from "@/env"
 import { trackSidePanelEvent } from "@/utils/analytics"
+import { reviewUrl } from "@/utils/app-links"
 import { i18n } from "@/utils/i18n"
 import { cn } from "@/utils/styles/utils"
 import { getCumulativeScale } from "./review-stats"
@@ -63,12 +63,11 @@ export function StartReviewButton({
   className?: string
   children: ReactNode
 }) {
-  const url = new URL("/review", env.WXT_WEBSITE_URL)
-  url.searchParams.set("source", REVIEW_ENTRY_SOURCE[surface])
+  const url = reviewUrl(REVIEW_ENTRY_SOURCE[surface])
 
   return (
     <a
-      href={url.href}
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(buttonVariants({ variant, size }), className)}

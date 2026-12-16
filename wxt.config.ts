@@ -133,6 +133,14 @@ export default defineConfig({
   },
   hooks: {
     "build:manifestGenerated": (wxt, manifest) => {
+      if (wxt.config.browser === "safari" || process.env.WXT_PRIVATE_GATEWAY === "true") {
+        manifest.permissions = manifest.permissions?.filter(
+          (permission) => permission !== "cookies",
+        )
+        manifest.content_scripts = manifest.content_scripts?.filter(
+          (script) => !script.matches?.includes("https://reader.invalid/*"),
+        )
+      }
       if (wxt.config.browser !== "safari") return
       // WebKit can deadlock a service worker when IndexedDB serializes a CryptoKey.
       // A nonpersistent background page can store the same non-extractable key.

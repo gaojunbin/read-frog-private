@@ -6,6 +6,12 @@ import { decryptSnapshot, serialize } from "./documents"
 import { seal } from "./encryption"
 import { applySnapshot, normalize, readSnapshot } from "./local"
 import { mergeSnapshots } from "./merge"
+import {
+  portableConfig,
+  restoreAfterLogout,
+  selectGatewayModels,
+  withDeviceCredentials,
+} from "./providers"
 import { DOCUMENT_NAMES, GatewayError, RevisionChanged } from "./types"
 
 async function syncOnce(
@@ -26,19 +32,30 @@ async function syncOnce(
     revision: changes.revision,
     documents: { ...base.documents, ...changes.documents },
   }
-  const previous = await decryptSnapshot(key, base)
-  const remote =
-    changes.revision === base.revision ? previous : await decryptSnapshot(key, incoming)
-  const local = await readSnapshot()
+  const prior = await decryptSnapshot(key, base)
+  const received = changes.revision === base.revision ? prior : await decryptSnapshot(key, incoming)
+  const before = await readSnapshot()
+  const previous = { ...prior, config: portableConfig(prior.config) }
+  const remote = { ...received, config: portableConfig(received.config) }
+  const local = { ...before, config: portableConfig(before.config) }
+  if (device.afterLogout && base.revision) {
+    local.config = restoreAfterLogout(local.config, previous.config)
+  }
   const next = device.replacing
-    ? remote
+    ? { ...remote }
     : !changes.revision
       ? local
       : normalize(mergeSnapshots(previous, local, remote, !base.revision, prefer))
+  next.managed = received.managed || !!device.managed
+  if (device.managed) {
+    next.config = selectGatewayModels(next.config, !received.managed, !!device.advanced)
+  }
 
   const documents: Partial<Record<DocumentName, string>> = {}
   for (const name of DOCUMENT_NAMES) {
-    if (changes.revision && dequal(remote[name], next[name])) continue
+    // Rewrite legacy documents even when the only change is removal of credentials.
+    const migrated = name === "config" && next.managed !== received.managed
+    if (!migrated && changes.revision && dequal(received[name], next[name])) continue
     const document = await seal(key, accountId, name, changes.revision + 1, serialize(next, name))
     incoming.documents[name] = document
     documents[name] = document.payload
@@ -47,7 +64,8 @@ async function syncOnce(
     await upload(origin, token, changes.revision, documents)
     incoming.revision++
   }
-  await applySnapshot(device, local, next, incoming)
+  if (!device.replacing) next.config = withDeviceCredentials(next.config, before.config)
+  await applySnapshot(device, before, next, incoming)
 }
 
 export async function syncDevice(device: GatewayDevice, prefer?: "local" | "remote") {

@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/base-ui/ava
 import { DropdownMenuItem } from "@/components/ui/base-ui/dropdown-menu"
 import { anchoredToastManager, toastManager } from "@/components/ui/base-ui/toast"
 import { env } from "@/env"
+import { ACCOUNT_ROUTE, PRIVATE_GATEWAY } from "@/env/private"
 import { authClient } from "@/utils/auth/auth-client"
 import {
   hasAccountHostPermission,
@@ -15,7 +16,7 @@ import {
 } from "@/utils/auth/host-permission"
 import { i18n } from "@/utils/i18n"
 import { sendMessage } from "@/utils/message"
-import { openInNewTab } from "@/utils/navigation"
+import { openInNewTab, openOptionsPage } from "@/utils/navigation"
 import { orpc } from "@/utils/orpc/client"
 import { cn } from "@/utils/styles/utils"
 
@@ -90,11 +91,13 @@ function getUserInitials(name: string | null | undefined) {
 }
 
 export function openLogIn() {
-  void openInNewTab(`${env.WXT_WEBSITE_URL}/log-in`)
+  if (PRIVATE_GATEWAY) void openOptionsPage({ route: ACCOUNT_ROUTE })
+  else void openInNewTab(`${env.WXT_WEBSITE_URL}/log-in`)
 }
 
 export function openWebApp() {
-  void openInNewTab(`${env.WXT_WEBSITE_URL}/home`)
+  if (PRIVATE_GATEWAY) void openOptionsPage({ route: ACCOUNT_ROUTE })
+  else void openInNewTab(`${env.WXT_WEBSITE_URL}/home`)
 }
 
 export function useUserAccountMenu() {
@@ -113,6 +116,7 @@ export function useUserAccountMenu() {
   const hostPermission = useQuery({
     queryKey: HOST_PERMISSION_QUERY_KEY,
     queryFn: hasAccountHostPermission,
+    enabled: !PRIVATE_GATEWAY,
     staleTime: 30_000,
     meta: { suppressToast: true },
   })
@@ -145,7 +149,8 @@ export function useUserAccountMenu() {
   // "Guest" here is a withheld permission wearing a signed-out costume. Sending
   // the user to the login page would loop them straight back to this state, so
   // the press explains itself first and offers the grant instead.
-  const needsHostPermission = state === ACCOUNT_STATE.GUEST && hostPermission.data === false
+  const needsHostPermission =
+    !PRIVATE_GATEWAY && state === ACCOUNT_STATE.GUEST && hostPermission.data === false
 
   const logIn = () => {
     if (!needsHostPermission) {
@@ -274,7 +279,7 @@ export function WebAppMenuItem() {
   return (
     <DropdownMenuItem onClick={openWebApp} className="cursor-pointer transition-colors">
       <IconWorld aria-hidden />
-      {i18n.t("account.webApp")}
+      {i18n.t(PRIVATE_GATEWAY ? "options.preference.config.gateway.title" : "account.webApp")}
     </DropdownMenuItem>
   )
 }

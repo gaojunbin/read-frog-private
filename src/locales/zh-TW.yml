@@ -342,6 +342,17 @@ options:
     settings: 設定
     product: 產品
   fileTranslation:
+    reader:
+      description: "在本機擷取 PDF 和 EPUB 文字。按下翻譯後，所選頁面的文字會傳給網頁翻譯服務商。"
+      open: "開啟 PDF 或 EPUB"
+      previous: "上一頁"
+      next: "下一頁"
+      page: "翻譯本頁"
+      all: "翻譯全文"
+      stop: "停止"
+      failed: "讀取或翻譯失敗，請檢查檔案和翻譯服務後重試。"
+      empty: "本頁沒有文字，掃描檔需要先辨識文字。"
+      invalid: "無法開啟檔案，請選擇含有文字的 PDF 或 EPUB。"
     title: "檔案翻譯"
     pageDescription: "在陪讀蛙網站上翻譯和閱讀 PDF 與 EPUB 電子書。"
     settings: "設定"
@@ -370,6 +381,23 @@ options:
       title: "書裡的翻譯"
       description: "閱讀器裡的段落翻譯和選取文字翻譯，用的是和網頁相同的設定。"
   notebase:
+    private:
+      name: "筆記庫名稱"
+      create: "新增筆記庫"
+      front: "正面"
+      back: "背面"
+      add: "新增筆記"
+      edit: "編輯筆記"
+      deleteNote: "刪除這則筆記和對應的卡片？"
+      removeBook: "刪除筆記庫"
+      deleteBook: "刪除整個筆記庫及其中的筆記和複習紀錄？"
+      reveal: "顯示答案"
+      again: "重來"
+      hard: "困難"
+      good: "記得"
+      easy: "簡單"
+      caughtUp: "目前沒有到期的卡片。"
+      failed: "讀取或儲存失敗，請重新整理後再試。"
     title: "筆記庫"
     pageDescription: "閱讀時存下的生字和講解都在筆記庫裡。陪讀蛙會把它們做成卡片，按遺忘規律安排複習。"
     demoImageAlt: "陪讀蛙網站上的筆記庫，存著從文章裡儲存的生字，旁邊是其中一個詞的複習卡片"
@@ -751,8 +779,10 @@ options:
     config:
       title: 設定
       gateway:
-        title: "自架雲端同步"
-        description: "登入後，設定、API 金鑰、請求標頭、詞彙表、聊天記錄及最近 500 筆翻譯的原文和譯文會在本機加密後同步到你的閘道。登出後本機保留資料。"
+        title: "帳號與用量"
+        description: "登入後即可使用伺服器設定的 AI。設定、術語表、聊天和最近 500 筆雙語翻譯紀錄會自動加密同步。自填金鑰和標頭僅保留在本機。"
+        noModel: "伺服器尚未設定 AI 模型。"
+        noAccess: "目前帳號僅可同步資料，請聯絡管理員開通 AI。"
         address: "閘道位址"
         email: "電子郵件"
         password: "密碼（10 至 256 個字元）"
@@ -1304,7 +1334,7 @@ options:
           title: 筆記庫連線
           description: 將這個指令的結構化結果儲存到遠端筆記庫。
           loginRequiredTitle: 登入後才能設定筆記庫
-          loginRequiredDescription: 先到 readfrog.app 登入，再選擇筆記庫與編輯對應。
+          loginRequiredDescription: 請先登入，再選擇筆記庫與編輯對應。
           loginRequiredConnectedDescription: 這個連線來自下方帳號。如果登入原帳號，會恢復欄位對應；如果登入其他帳號，建立或連線筆記庫時會清除先前的欄位對應。
           loginAction: 前往登入
           connectedAccountLabel: 已連線帳號
@@ -1316,7 +1346,7 @@ options:
           clearConnectionAction: 清空連線
           refreshAction: 重新整理
           emptyTitle: 還沒有筆記庫
-          emptyDescription: 先到 readfrog.app 建立一個筆記庫，再回來對應欄位。
+          emptyDescription: 請先建立筆記庫，再回來對應欄位。
           openNotebaseAction: 開啟筆記庫
           accessDeniedTitle: 無法存取筆記庫
           accessDeniedDescription: 目前帳號沒有權限載入筆記庫資料。
@@ -2340,7 +2370,7 @@ action:
   saveToNotebaseSaving: 儲存中…
   saveToNotebaseSuccess: 已儲存到筆記庫
   saveToNotebaseFailed: 儲存到筆記庫失敗
-  saveToNotebaseLoginRequired: 請先到 readfrog.app 登入後再儲存到筆記庫
+  saveToNotebaseLoginRequired: 請先登入再儲存到筆記庫
   saveToNotebaseAccessDenied: 目前帳號無法存取所選筆記庫
   saveToNotebaseLimitExceeded: 需要升級後才能儲存更多筆記庫內容
   saveToNotebaseTableUnavailable: 所選筆記庫已無法使用
