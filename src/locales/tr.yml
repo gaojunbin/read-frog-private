@@ -2320,6 +2320,7 @@ speak:
   failedToGenerateSpeech: Konuşma oluşturulamadı
   failedToPlaySound: Ses çalınamadı
   playbackBlocked: Safari yalnızca sayfaya tıkladıktan hemen sonra ses çalar. Lütfen yeniden deneyin.
+  playbackStalled: Oynatma durdu. Ses çıkışınızı kontrol edip tekrar deneyin.
   useReadFrogVoice: Read Frog sesine geç
   readFrogVoiceDailyLimit: Read Frog sesi için bugünkü sınıra ulaştınız. Daha sonra yeniden deneyin veya Metinden Konuşmaya ayarlarından kapatın.
   readFrogVoiceUnavailable: Read Frog sesi şu anda kullanılamıyor. Yeniden deneyin veya Metinden Konuşmaya ayarlarından kapatın.

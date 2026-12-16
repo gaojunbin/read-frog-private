@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { PLAYBACK_BLOCKED_MESSAGE, WebAudioPlaybackController } from "../web-audio-controller"
+import {
+  PLAYBACK_BLOCKED_MESSAGE,
+  PLAYBACK_STALLED_MESSAGE,
+  WebAudioPlaybackController,
+} from "../web-audio-controller"
 
 class FakeSource {
   buffer: unknown = null
@@ -27,6 +31,10 @@ class FakeAudioContext {
   static instances: FakeAudioContext[] = []
 
   state: AudioContextState = "suspended"
+  currentTime = 0
+  close = vi.fn<() => Promise<void>>(async () => {
+    this.state = "closed"
+  })
   destination = { kind: "destination" }
   sources: FakeSource[] = []
   decodes: PendingDecode[] = []
@@ -116,6 +124,7 @@ describe("web audio playback controller", () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -343,5 +352,75 @@ describe("web audio playback controller", () => {
     expect(context.createBufferSource).not.toHaveBeenCalled()
     await settle()
     expect(context.state).toBe("suspended")
+  })
+
+  it("releases a stalled output and plays the next click on a fresh context", async () => {
+    vi.useFakeTimers()
+    userActivation.isActive = true
+    const controller = new WebAudioPlaybackController()
+    const first = controller.play(request("a"))
+    const context = onlyContext()
+    context.grant()
+    context.decodes[0]!.resolve({ duration: 60 })
+    await vi.advanceTimersByTimeAsync(0)
+    const source = context.sources[0]!
+    const lateEnd = source.onended
+    expect(source.start).toHaveBeenCalledOnce()
+    const failed = first.catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(6_000)
+    expect(context.close).toHaveBeenCalledOnce()
+    expect(source.disconnect).toHaveBeenCalledOnce()
+    expect(source.onended).toBeNull()
+    expect(await failed).toEqual(new Error(PLAYBACK_STALLED_MESSAGE))
+
+    const retry = controller.play(request("a"))
+    const second = FakeAudioContext.instances[1]!
+    second.grant()
+    second.decodes[0]!.resolve({ duration: 60 })
+    await vi.advanceTimersByTimeAsync(0)
+    lateEnd?.()
+    for (let seconds = 5; seconds < 60; seconds += 5) {
+      second.currentTime = seconds
+      await vi.advanceTimersByTimeAsync(5_000)
+    }
+    second.sources[0]!.onended?.()
+    await expect(retry).resolves.toEqual({ ok: true })
+    expect(second.close).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("recovers when the click never unlocks audio and ignores a late resume", async () => {
+    vi.useFakeTimers()
+    userActivation.isActive = true
+    const controller = new WebAudioPlaybackController()
+    const playback = controller.play(request("a"))
+    const context = onlyContext()
+    context.decodes[0]!.resolve({ duration: 1 })
+    const failed = playback.catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(16_000)
+    expect(context.close).toHaveBeenCalledOnce()
+    expect(await failed).toEqual(new Error(PLAYBACK_STALLED_MESSAGE))
+    context.grant()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(context.createBufferSource).not.toHaveBeenCalled()
+    controller.prepare()
+    expect(FakeAudioContext.instances[1]!.resume).toHaveBeenCalledOnce()
+  })
+
+  it("settles if the audio clock passes the chunk but Safari drops the end event", async () => {
+    vi.useFakeTimers()
+    userActivation.isActive = true
+    const controller = new WebAudioPlaybackController()
+    const playback = controller.play(request("a"))
+    const context = onlyContext()
+    context.grant()
+    context.decodes[0]!.resolve({ duration: 2 })
+    await vi.advanceTimersByTimeAsync(0)
+    context.currentTime = 10
+    const failed = playback.catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(context.close).toHaveBeenCalledOnce()
+    expect(await failed).toEqual(new Error(PLAYBACK_STALLED_MESSAGE))
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

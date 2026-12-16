@@ -2320,6 +2320,7 @@ speak:
   failedToGenerateSpeech: 音声生成に失敗しました
   failedToPlaySound: 音声を再生できませんでした
   playbackBlocked: Safari では、ページをクリックした直後しか音声を再生できません。もう一度お試しください。
+  playbackStalled: 再生が停止しました。音声の出力先を確認して、もう一度お試しください。
   useReadFrogVoice: Read Frog の音声に切り替える
   readFrogVoiceDailyLimit: Read Frog の音声は本日の上限に達しました。しばらくしてからもう一度試すか、「テキスト読み上げ」の設定でオフにしてください。
   readFrogVoiceUnavailable: Read Frog の音声は現在利用できません。もう一度試すか、「テキスト読み上げ」の設定でオフにしてください。

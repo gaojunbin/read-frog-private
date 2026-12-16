@@ -2330,6 +2330,7 @@ speak:
   failedToGenerateSpeech: 语音生成失败
   failedToPlaySound: 无法播放声音
   playbackBlocked: Safari 只在点击页面后的片刻内允许播放声音，请再试一次。
+  playbackStalled: 播放中断，请检查设备的声音输出后重试。
   useReadFrogVoice: 改用 Read Frog 语音
   readFrogVoiceDailyLimit: Read Frog 语音今天的朗读次数已用完。请稍后再试，或在「文本转语音」设置里关闭它。
   readFrogVoiceUnavailable: Read Frog 语音暂时不可用。请重试，或在「文本转语音」设置里关闭它。

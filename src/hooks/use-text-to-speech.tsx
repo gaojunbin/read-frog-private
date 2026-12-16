@@ -31,6 +31,7 @@ import { splitTextByUtf8Bytes } from "@/utils/server/edge-tts/chunk"
 import { playDeviceSpeech, stopDeviceSpeech } from "@/utils/tts-playback/device-speech"
 import {
   PLAYBACK_BLOCKED_MESSAGE,
+  PLAYBACK_STALLED_MESSAGE,
   WebAudioPlaybackController,
 } from "@/utils/tts-playback/web-audio-controller"
 
@@ -186,12 +187,18 @@ function getTTSFriendlyErrorDescription(error: Error): string | undefined {
     return i18n.t("speak.playbackBlocked")
   }
 
+  if (error.message.includes(PLAYBACK_STALLED_MESSAGE)) {
+    return i18n.t("speak.playbackStalled")
+  }
+
   return error.message || undefined
 }
 
 function getTTSErrorTitle(error: Error): string {
-  // The speech was generated; Safari would not play it.
-  if (error.message.includes(PLAYBACK_BLOCKED_MESSAGE)) {
+  if (
+    error.message.includes(PLAYBACK_BLOCKED_MESSAGE) ||
+    error.message.includes(PLAYBACK_STALLED_MESSAGE)
+  ) {
     return i18n.t("speak.failedToPlaySound")
   }
 

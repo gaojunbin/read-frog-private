@@ -2320,6 +2320,7 @@ speak:
   failedToGenerateSpeech: 음성 생성 실패
   failedToPlaySound: 소리를 재생하지 못했습니다
   playbackBlocked: Safari는 페이지를 클릭한 직후에만 소리를 재생할 수 있습니다. 다시 시도하세요.
+  playbackStalled: 재생이 멈췄습니다. 오디오 출력을 확인한 후 다시 시도하세요.
   useReadFrogVoice: Read Frog 음성으로 전환
   readFrogVoiceDailyLimit: "오늘 Read Frog 음성 사용 한도에 도달했습니다. 나중에 다시 시도하거나 '텍스트 음성 변환' 설정에서 끄세요."
   readFrogVoiceUnavailable: "지금은 Read Frog 음성을 사용할 수 없습니다. 다시 시도하거나 '텍스트 음성 변환' 설정에서 끄세요."

@@ -2320,6 +2320,7 @@ speak:
   failedToGenerateSpeech: Không thể tạo giọng nói
   failedToPlaySound: Không thể phát âm thanh
   playbackBlocked: Safari chỉ phát âm thanh ngay sau khi bạn nhấp vào trang. Vui lòng thử lại.
+  playbackStalled: Quá trình phát đã dừng. Hãy kiểm tra đầu ra âm thanh và thử lại.
   useReadFrogVoice: Chuyển sang giọng Read Frog
   readFrogVoiceDailyLimit: Bạn đã dùng hết lượt giọng Read Frog hôm nay. Hãy thử lại sau hoặc tắt nó trong cài đặt Chuyển văn bản thành giọng nói.
   readFrogVoiceUnavailable: Giọng Read Frog hiện không khả dụng. Hãy thử lại hoặc tắt nó trong cài đặt Chuyển văn bản thành giọng nói.

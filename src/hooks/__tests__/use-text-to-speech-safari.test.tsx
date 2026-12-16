@@ -39,6 +39,10 @@ class FakeAudioContext {
   static instance: FakeAudioContext | undefined
 
   state: AudioContextState = "suspended"
+  currentTime = 0
+  close = vi.fn<() => Promise<void>>(async () => {
+    this.state = "closed"
+  })
   destination = {}
   sources: FakeSource[] = []
   private started = false
@@ -124,6 +128,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -206,6 +211,35 @@ describe("useTextToSpeech in Safari", () => {
       expect.objectContaining({ text: "Hello" }),
     )
     expect(playbackMessages()).toEqual([])
+  })
+
+  it("lets a reader retry stalled playback without synthesizing the same sample twice", async () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useTextToSpeech(), { wrapper })
+    userActivation.isActive = true
+    await act(async () => {
+      const first = result.current.play("Hello", ttsConfig).catch((error: unknown) => error)
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(await first).toBeInstanceOf(Error)
+    })
+    expect(result.current.isPlaying).toBe(false)
+    expect(result.current.isFetching).toBe(false)
+    expect(toastAddMock).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: "speak.failedToPlaySound",
+        description: "speak.playbackStalled",
+      }),
+    )
+    await act(async () => {
+      const retry = result.current.play("Hello", ttsConfig)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(sources()[0]!.start).toHaveBeenCalledOnce()
+      sources()[0]!.onended?.()
+      await retry
+    })
+    expect(sendMessageMock).toHaveBeenCalledOnce()
+    expect(result.current.isPlaying).toBe(false)
+    expect(result.current.isFetching).toBe(false)
   })
 
   it("plays every chunk of a long text after one click, and stopping between chunks ends it", async () => {

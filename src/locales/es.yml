@@ -2325,6 +2325,7 @@ speak:
   failedToGenerateSpeech: No se pudo generar voz
   failedToPlaySound: No se pudo reproducir el sonido
   playbackBlocked: Safari solo reproduce sonido justo después de hacer clic en la página. Inténtalo de nuevo.
+  playbackStalled: La reproducción se ha detenido. Comprueba la salida de audio e inténtalo de nuevo.
   useReadFrogVoice: Usar la voz de Read Frog
   readFrogVoiceDailyLimit: Has alcanzado el límite de hoy de la voz de Read Frog. Inténtalo más tarde o desactívala en los ajustes de Texto a voz.
   readFrogVoiceUnavailable: La voz de Read Frog no está disponible ahora. Inténtalo de nuevo o desactívala en los ajustes de Texto a voz.

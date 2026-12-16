@@ -2467,6 +2467,7 @@ speak:
   failedToGenerateSpeech: Failed to generate speech
   failedToPlaySound: Couldn't play the sound
   playbackBlocked: Safari plays sound only right after a click on the page. Please try again.
+  playbackStalled: Playback stalled. Check your audio output and try again.
   useReadFrogVoice: Use Read Frog voice
   readFrogVoiceDailyLimit: "You've reached today's limit for the Read Frog voice. Try again later, or turn it off in the Text to Speech settings."
   readFrogVoiceUnavailable: The Read Frog voice is unavailable right now. Try again, or turn it off in the Text to Speech settings.
