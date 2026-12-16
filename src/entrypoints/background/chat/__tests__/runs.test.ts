@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   handleChatPort,
   isChatRunning,
+  runChatOperation,
   setChatBackgroundReady,
   startChatRunInBackground,
   stopChatRun,
+  withChatPausedForAccountChange,
 } from "../runs"
 
 const mocks = vi.hoisted(() => ({
@@ -210,6 +212,62 @@ describe("a Chat turn's port", () => {
     const panel = connect()
     panel.send({ type: "reconnect", chatId: nextChatId() })
     expect(panel.received).toEqual([{ type: "idle" }])
+  })
+
+  it("ends active turns before changing accounts and forgets replays and old ports", async () => {
+    const oldPanel = connect()
+    const ended = nextChatId()
+    const finished = controlledTurn()
+    oldPanel.send(submit(ended))
+    await settle()
+    finished.push(text("Private reply"))
+    finished.end()
+    await settle()
+
+    const active = nextChatId()
+    const streaming = controlledTurn()
+    oldPanel.send(submit(active))
+    await settle()
+    const during = connect()
+    await withChatPausedForAccountChange(async () => {
+      expect(streaming.signal.aborted).toBe(true)
+      expect(oldPanel.received.at(-1)).toEqual({ type: "end" })
+      during.send(submit(nextChatId()))
+    })
+    oldPanel.send(submit(active))
+    const nextPanel = connect()
+    nextPanel.send({ type: "reconnect", chatId: ended })
+    nextPanel.send({ type: "reconnect", chatId: active })
+    await settle()
+    expect(mocks.startChatTurn).toHaveBeenCalledTimes(2)
+    expect(nextPanel.received).toEqual([{ type: "idle" }, { type: "idle" }])
+  })
+
+  it("drains an interrupted conversation save and rejects new writes during a switch", async () => {
+    const save = Promise.withResolvers<void>()
+    const pending = runChatOperation(() => save.promise)
+    const replace = vi.fn<() => Promise<void>>(async () => {})
+    const switchAccount = withChatPausedForAccountChange(replace)
+    await settle()
+    expect(replace).not.toHaveBeenCalled()
+    await expect(runChatOperation(async () => {})).rejects.toThrow("Account is changing")
+    save.resolve()
+    await Promise.all([pending, switchAccount])
+    expect(replace).toHaveBeenCalledOnce()
+  })
+
+  it("allows new turns when switching accounts failed", async () => {
+    await expect(
+      withChatPausedForAccountChange(async () => {
+        throw new Error("offline")
+      }),
+    ).rejects.toThrow("offline")
+    const turn = controlledTurn()
+    connect().send(submit(nextChatId()))
+    await settle()
+    expect(mocks.startChatTurn).toHaveBeenCalledOnce()
+    turn.end()
+    await settle()
   })
 
   it("stops a turn only when asked to", async () => {

@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { Provider as JotaiProvider } from "jotai"
 import { useHydrateAtoms } from "jotai/utils"
 import * as React from "react"
+import { AccountBoundary } from "@/components/providers/account-boundary"
 import { ThemeProvider } from "@/components/providers/theme-provider"
 import { RecoveryBoundary } from "@/components/recovery/recovery-boundary"
 import { AnchoredToastProvider, ToastProvider } from "@/components/ui/base-ui/toast"
@@ -92,7 +93,9 @@ async function initApp() {
                   <ToastProvider>
                     <AnchoredToastProvider>
                       <RecoveryBoundary>
-                        <App />
+                        <AccountBoundary>
+                          <App />
+                        </AccountBoundary>
                       </RecoveryBoundary>
                     </AnchoredToastProvider>
                   </ToastProvider>

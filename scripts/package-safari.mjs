@@ -34,6 +34,7 @@ for (const file of readdirSync(extension, { recursive: true })) {
   const body = readFileSync(path.join(extension, file), "utf8")
   if (
     upstreamLinks.test(body) ||
+    /(?:transport|gateway|reader)\.invalid\b/i.test(body) ||
     /tally\.so\/r\/|chatgpt\.com\/plugins\/plugin_asdk_app_/i.test(body)
   ) {
     throw new Error(`Unexpected upstream address in ${String(file)}`)

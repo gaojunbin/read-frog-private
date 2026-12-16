@@ -1,5 +1,11 @@
 import type { Snapshot } from "./documents"
-import type { GatewayBase, GatewayDevice, GatewayStatus, TranslationResult } from "./types"
+import type {
+  GatewayBase,
+  GatewayDevice,
+  GatewayStatus,
+  GatewaySyncKey,
+  TranslationResult,
+} from "./types"
 import { dequal } from "dequal"
 import { addBackup } from "@/utils/backup/storage"
 import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
@@ -113,10 +119,11 @@ export async function applySnapshot(
   before: Snapshot,
   after: Snapshot,
   base: GatewayBase,
+  replacementKey?: GatewaySyncKey,
 ) {
   const configChanged = !dequal(before.config, after.config)
   const historyChanged = !dequal(before.history, after.history)
-  const chatChanged = !dequal(before.chat, after.chat)
+  const chatChanged = device.replacing || !dequal(before.chat, after.chat)
   const glossaryChanged = !dequal(before.glossary, after.glossary)
   if (configChanged) {
     if (!device.syncedAt) await addBackup(before.config, EXTENSION_VERSION)
@@ -124,7 +131,15 @@ export async function applySnapshot(
     await setLocalConfig(after.config, { ownWrite: true })
   }
 
-  await db.transaction("rw", [...dataTables(), db.gatewayBase, db.gatewayDevice], async () => {
+  const synced = {
+    ...device,
+    syncedAt: Date.now(),
+    issue: undefined,
+    replacing: false,
+    afterLogout: false,
+  }
+  const tables = [...dataTables(), db.gatewayBase, db.gatewayDevice]
+  await db.transaction("rw", replacementKey ? [...tables, db.gatewaySyncKey] : tables, async () => {
     if (historyChanged || chatChanged || glossaryChanged) {
       const current = normalize({ config: before.config, ...(await readData()) })
       if (
@@ -142,8 +157,9 @@ export async function applySnapshot(
     if (chatChanged) {
       await db.chatConversation.clear()
       await db.chatConversation.bulkPut(after.chat.conversations)
-      // Images being attached have no conversation yet. Only delete synced images.
-      await db.chatImage.bulkDelete(before.chat.images.map((row) => row.id))
+      // Draft images belong to the outgoing account as well.
+      if (device.replacing) await db.chatImage.clear()
+      else await db.chatImage.bulkDelete(before.chat.images.map((row) => row.id))
       await db.chatImage.bulkPut(
         after.chat.images.map((row) => ({ ...row, data: base64ToBytes(row.data) })),
       )
@@ -155,13 +171,9 @@ export async function applySnapshot(
       await db.glossaryTerm.bulkPut(after.glossary.terms.map(toStoredTerm))
     }
     await db.gatewayBase.put(base)
-    await db.gatewayDevice.put({
-      ...device,
-      syncedAt: Date.now(),
-      issue: undefined,
-      replacing: false,
-      afterLogout: false,
-    })
+    if (replacementKey) await db.gatewaySyncKey.put(replacementKey)
+    await db.gatewayDevice.put(synced)
   })
   if (glossaryChanged) await bumpGlossaryRevision()
+  return synced
 }

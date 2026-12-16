@@ -7,10 +7,15 @@ import {
 import { Dexie } from "dexie"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fakeBrowser } from "wxt/testing/fake-browser"
+import { storage } from "#imports"
+import { forgetWindowConversations, sidePanelChatKey } from "@/utils/chat/current-conversation"
 import {
+  countWaitingConversations,
   createConversationRecord,
   deleteConversation,
+  listConversations,
   onConversationChange,
+  readConversation,
   writeConversation,
 } from "@/utils/chat/store"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
@@ -22,7 +27,15 @@ import { deriveKey, seal, unseal } from "../encryption"
 import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
 import { guestTranslators } from "../providers"
-import { syncDevice } from "../sync"
+import { replaceAccount, syncDevice } from "../sync"
+
+const gateway = vi.hoisted(() => ({ enabled: false }))
+vi.mock("@/env/private", async (original) => ({
+  ...(await original<typeof import("@/env/private")>()),
+  get PRIVATE_GATEWAY() {
+    return gateway.enabled
+  },
+}))
 
 // Dexie captures its IndexedDB dependencies when the module first loads.
 await vi.hoisted(async () => {
@@ -174,6 +187,7 @@ describe("device sync", () => {
   })
 
   afterEach(async () => {
+    gateway.enabled = false
     vi.unstubAllGlobals()
     await db.delete()
   })
@@ -393,6 +407,62 @@ describe("device sync", () => {
     expect(cloud.documents.config).toEqual(first)
     expect(cloud.documents.history?.revision).toBe(2)
     expect(await db.translationHistory.count()).toBe(1)
+  })
+
+  it("keeps signed-out chats for recovery while hiding them from a guest", async () => {
+    gateway.enabled = true
+    const chat = createConversationRecord("mine")
+    chat.messages = [
+      { id: "reply", role: "assistant", metadata: { turn: { status: "waiting" } }, parts: [] },
+    ]
+    await writeConversation(chat)
+    await storage.setItem(sidePanelChatKey(1), chat.id)
+    await storage.setItem(sidePanelChatKey(2), chat.id)
+    await storage.setItem("session:other", 123)
+    await db.gatewayDevice.put({ ...device, session: undefined, signedOutChatIds: [chat.id] })
+    await forgetWindowConversations()
+    expect(await storage.getItem(sidePanelChatKey(1))).toBeNull()
+    expect(await storage.getItem(sidePanelChatKey(2))).toBeNull()
+    expect(await storage.getItem("session:other")).toBe(123)
+    expect(await readConversation(chat.id)).toBeUndefined()
+    expect(await listConversations()).toEqual([])
+    expect(await countWaitingConversations()).toBe(0)
+    await expect(writeConversation(chat)).rejects.toThrow("signed out")
+    await deleteConversation(chat.id)
+    await writeConversation({ ...chat, id: "guest" })
+    expect(await listConversations()).toMatchObject([{ id: "guest" }])
+    await db.gatewayDevice.put(device)
+    expect(await readConversation(chat.id)).toMatchObject(chat)
+    expect(await countWaitingConversations()).toBe(2)
+  })
+
+  it("publishes the new account only after its download succeeds, including draft cleanup", async () => {
+    await recordTranslation({ kind: "page", source: "private", translation: "隐私", target: "zh" })
+    await db.chatImage.put({
+      id: "draft",
+      conversationId: "draft",
+      createdAt: 1,
+      mediaType: "image/png",
+      data: new Uint8Array([1]),
+    })
+    const previous = { ...device, session: undefined }
+    await db.gatewayDevice.put(previous)
+    await db.gatewaySyncKey.clear()
+    const next = { ...device, replacing: true, accountId: crypto.randomUUID() }
+    const replacementKey = await deriveKey(crypto.randomUUID(), next.accountId)
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"))
+    await expect(replaceAccount(next, replacementKey)).rejects.toThrow("offline")
+    expect(await db.gatewayDevice.get("device")).toEqual(previous)
+    expect(await db.gatewaySyncKey.count()).toBe(0)
+    expect(await db.translationHistory.count()).toBe(1)
+    expect(await db.chatImage.count()).toBe(1)
+    const connected = await replaceAccount(next, replacementKey)
+    expect(connected.replacing).toBe(false)
+    expect(await db.gatewayDevice.get("device")).toEqual(connected)
+    expect((await db.gatewaySyncKey.get("sync"))?.accountId).toBe(next.accountId)
+    expect(await db.translationHistory.count()).toBe(0)
+    expect(await db.chatImage.count()).toBe(0)
+    expect(writes).toBe(0)
   })
 
   it("does not transfer the previous user's data when switching accounts", async () => {

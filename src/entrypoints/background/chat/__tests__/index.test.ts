@@ -16,11 +16,9 @@ vi.mock("@/utils/chat/store", () => ({
   listConversations: vi.fn<() => Promise<unknown[]>>(),
   deleteConversation: vi.fn<() => Promise<void>>(),
 }))
-vi.mock("../runs", () => ({
-  handleChatPort: vi.fn<() => void>(),
+vi.mock("../runs", async (original) => ({
+  ...(await original<typeof import("../runs")>()),
   isChatRunning: mocks.isChatRunning,
-  setChatBackgroundReady: vi.fn<() => void>(),
-  stopChatRun: vi.fn<() => Promise<void>>(),
 }))
 vi.mock("../turn", () => ({ readSettledConversation: mocks.readSettledConversation }))
 

@@ -7,6 +7,7 @@ import type {
 import { AUTH_BASE_PATH } from "@read-frog/definitions"
 import { getHostedAiModelsFromStatus } from "@read-frog/providers"
 import { browser, storage } from "#imports"
+import { forgetWindowConversations } from "@/utils/chat/current-conversation"
 import { onConversationChange } from "@/utils/chat/store"
 import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
@@ -16,13 +17,14 @@ import { authenticate, gatewayOrigin, revoke } from "@/utils/gateway/client"
 import { deriveKey } from "@/utils/gateway/encryption"
 import { readGatewayStatus, recordTranslation } from "@/utils/gateway/local"
 import { guestTranslators } from "@/utils/gateway/providers"
-import { syncDevice } from "@/utils/gateway/sync"
+import { replaceAccount, syncDevice } from "@/utils/gateway/sync"
 import { gatewayFetch, privateRoute } from "@/utils/gateway/transport"
 import { GatewayError } from "@/utils/gateway/types"
 import { storeHostedAiModels } from "@/utils/hosted-ai/models"
 import { onMessage, sendMessage } from "@/utils/message"
 import { backgroundOrpcClient } from "@/utils/orpc/background-client"
 import { refreshChatBadge } from "./chat/badge"
+import { withChatPausedForAccountChange } from "./chat/runs"
 import { clearDifficultWordsAccessCache, noteDifficultWordsAccount } from "./difficult-words"
 import { clearHostedAiStatusCache } from "./hosted-ai-status"
 import { clearTTSPlanCache } from "./tts-synthesize"
@@ -31,8 +33,13 @@ const ALARM = "read-frog-account"
 
 async function accountChanged() {
   clearTTSPlanCache()
-  await Promise.all([clearHostedAiStatusCache(), clearDifficultWordsAccessCache()])
+  await Promise.allSettled([
+    clearHostedAiStatusCache(),
+    clearDifficultWordsAccessCache(),
+    forgetWindowConversations(),
+  ])
   await storage.setItem("local:accountChange", Date.now())
+  void refreshChatBadge().catch(() => {})
   void noteDifficultWordsAccount().catch(() => {})
 }
 
@@ -57,20 +64,33 @@ async function loadModels(device: GatewayDevice) {
 }
 
 async function disconnect(device: GatewayDevice, expired: boolean) {
-  await db.transaction("rw", db.gatewayDevice, db.gatewaySyncKey, async () => {
-    await db.gatewaySyncKey.clear()
-    await db.gatewayDevice.put({
-      ...device,
-      session: undefined,
-      afterLogout: true,
-      issue: expired ? "expired" : undefined,
-    })
+  await withChatPausedForAccountChange(async () => {
+    await db.transaction(
+      "rw",
+      db.gatewayDevice,
+      db.gatewaySyncKey,
+      db.chatConversation,
+      async () => {
+        const signedOutChatIds = await db.chatConversation.toCollection().primaryKeys()
+        await db.gatewaySyncKey.clear()
+        await db.gatewayDevice.put({
+          ...device,
+          session: undefined,
+          signedOutChatIds,
+          afterLogout: true,
+          issue: expired ? "expired" : undefined,
+        })
+      },
+    )
   })
-  await browser.alarms.clear(ALARM)
-  await storeHostedAiModels([])
-  const config = await getLocalConfig()
-  if (config) await setLocalConfig(guestTranslators(config), { ownWrite: true })
-  await accountChanged()
+  try {
+    await browser.alarms.clear(ALARM)
+    await storeHostedAiModels([])
+    const config = await getLocalConfig()
+    if (config) await setLocalConfig(guestTranslators(config), { ownWrite: true })
+  } finally {
+    await accountChanged()
+  }
 }
 
 function isOptionsPage(sender: { url?: string; tab?: { url?: string } }) {
@@ -102,12 +122,14 @@ async function connect(
       syncedAt: replacing ? undefined : previous?.syncedAt,
       session: { token, expiresAt },
     }
-    await db.transaction("rw", db.gatewayBase, db.gatewayDevice, db.gatewaySyncKey, async () => {
-      if (replacing) await db.gatewayBase.clear()
-      await db.gatewaySyncKey.put({ id: "sync", accountId: id, origin, key })
-      await db.gatewayDevice.put(device)
+    return await withChatPausedForAccountChange(async () => {
+      if (replacing) return replaceAccount(device, key)
+      await db.transaction("rw", db.gatewayDevice, db.gatewaySyncKey, async () => {
+        await db.gatewaySyncKey.put({ id: "sync", accountId: id, origin, key })
+        await db.gatewayDevice.put(device)
+      })
+      return device
     })
-    return device
   } catch (error) {
     await revoke(origin, token).catch(() => {})
     throw error

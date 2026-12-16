@@ -45,6 +45,9 @@ interface ChatRun {
 
 /** The turn that is running, or just ended, for each conversation. */
 const runs = new Map<string, ChatRun>()
+const pendingOperations = new Set<Promise<unknown>>()
+let accountGeneration = 0
+let changingAccount = false
 
 let backgroundReady: () => Promise<unknown> = async () => {}
 
@@ -153,7 +156,7 @@ function startRun(request: ChatSendRequest): ChatRun {
   }
   runs.set(request.chatId, current)
   current.done = (async () => {
-    if (previous) {
+    if (previous && !previous.ended) {
       previous.abort.abort()
       await previous.done
     }
@@ -171,15 +174,44 @@ function startRun(request: ChatSendRequest): ChatRun {
  * a panel that loads it from then on finds the question there.
  */
 export async function startChatRunInBackground(request: ChatSendRequest): Promise<void> {
+  if (changingAccount) throw new Error("Account is changing")
   await startRun(request).opened
 }
 
 /** Stops the conversation's turn, and resolves once it has saved what it had. */
 export async function stopChatRun(chatId: string): Promise<void> {
   const current = runs.get(chatId)
-  if (!current) return
+  if (!current || current.ended) return
   current.abort.abort()
   await current.done
+}
+
+// Loading a chat may also save an interrupted turn. Selection follow-ups
+// write their opening messages before starting a stream.
+export async function runChatOperation<T>(operation: () => Promise<T>): Promise<T> {
+  if (changingAccount) throw new Error("Account is changing")
+  const task = operation()
+  pendingOperations.add(task)
+  try {
+    return await task
+  } finally {
+    pendingOperations.delete(task)
+  }
+}
+
+// The gateway serializes these transitions. Each aborted turn must finish its
+// last database write before the next account's snapshot replaces the old one.
+export async function withChatPausedForAccountChange<T>(change: () => Promise<T>): Promise<T> {
+  changingAccount = true
+  try {
+    await Promise.all([...runs.keys()].map(stopChatRun))
+    await Promise.allSettled(pendingOperations)
+    runs.clear()
+    return await change()
+  } finally {
+    accountGeneration++
+    changingAccount = false
+  }
 }
 
 /**
@@ -190,6 +222,7 @@ export async function stopChatRun(chatId: string): Promise<void> {
  * conversation (`startRun`).
  */
 export function handleChatPort(port: Browser.runtime.Port): void {
+  const generation = accountGeneration
   let attached: ChatRun | undefined
   let connected = true
 
@@ -213,22 +246,17 @@ export function handleChatPort(port: Browser.runtime.Port): void {
 
   port.onMessage.addListener((message: unknown) => {
     const request = message as ChatPortRequest
-    switch (request.type) {
-      case "send":
-        attach(startRun(request))
-        break
-      case "reconnect": {
-        const current = runs.get(request.chatId)
-        if (!current) {
-          post({ type: "idle" })
-          break
-        }
-        attach(current)
-        break
-      }
-      default:
-        // A ping: only there to keep the port, and with it this worker, awake.
-        break
+    if (request.type === "ping") return
+    if (changingAccount || generation !== accountGeneration) {
+      post({ type: request.type === "reconnect" ? "idle" : "end" })
+      return
+    }
+    if (request.type === "send") {
+      attach(startRun(request))
+    } else if (request.type === "reconnect") {
+      const current = runs.get(request.chatId)
+      if (current) attach(current)
+      else post({ type: "idle" })
     }
   })
 

@@ -1,4 +1,4 @@
-import type { GatewayBase, GatewayDevice, DocumentName } from "./types"
+import type { GatewayBase, GatewayDevice, GatewaySyncKey, DocumentName } from "./types"
 import { dequal } from "dequal"
 import { db } from "@/utils/db/dexie/db"
 import { download, upload } from "./client"
@@ -13,6 +13,28 @@ import {
   withDeviceCredentials,
 } from "./providers"
 import { DOCUMENT_NAMES, GatewayError, RevisionChanged } from "./types"
+
+// A failed download must leave the old, signed-out device intact. The new
+// session and key become available together with the new account's data.
+export async function replaceAccount(device: GatewayDevice, key: CryptoKey) {
+  if (!device.session || !device.replacing) throw new GatewayError("failed")
+  const { origin, accountId, session } = device
+  const incoming: GatewayBase = {
+    id: "base",
+    accountId,
+    ...(await download(origin, session.token, 0)),
+  }
+  const remote = await decryptSnapshot(key, incoming)
+  const saved: GatewaySyncKey = { id: "sync", accountId, origin, key }
+  const before = await readSnapshot()
+  return applySnapshot(
+    device,
+    before,
+    { ...remote, config: portableConfig(remote.config) },
+    incoming,
+    saved,
+  )
+}
 
 async function syncOnce(
   device: GatewayDevice,

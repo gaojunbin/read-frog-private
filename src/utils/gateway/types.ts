@@ -64,6 +64,7 @@ export interface GatewayDevice {
   managed?: boolean
   advanced?: boolean
   afterLogout?: boolean
+  signedOutChatIds?: string[]
 }
 
 export interface TranslationEntry {

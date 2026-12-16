@@ -23,6 +23,7 @@ import { claimBuiltInAiAutoPrompt } from "./built-in-ai-auto-prompt"
 import { dispatchChatPort, setupChatMessageHandlers } from "./chat"
 import { refreshChatBadge } from "./chat/badge"
 import { startChatFollowUp } from "./chat/follow-up"
+import { runChatOperation } from "./chat/runs"
 import { ensureInitializedConfig, isFreshInstalledConfig } from "./config"
 import { setUpConfigBackup } from "./config-backup"
 import { setupConfigSync, syncConfigAfterUpdate } from "./config-sync"
@@ -125,7 +126,7 @@ export default defineBackground({
       notifyToolRequested: () => {
         void sendMessage("sidePanelToolRequested", undefined).catch(() => {})
       },
-      startFollowUp: startChatFollowUp,
+      startFollowUp: (request, tab) => runChatOperation(() => startChatFollowUp(request, tab)),
       onFollowUpSent: ({ card }, shown) => {
         void captureSidePanelEventInBackground({
           event: "chat_follow_up_sent",

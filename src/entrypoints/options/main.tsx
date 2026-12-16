@@ -7,6 +7,7 @@ import { useHydrateAtoms } from "jotai/utils"
 import * as React from "react"
 import { createHashRouter, RouterProvider } from "react-router"
 import { AutosaveNavigation } from "@/components/form/autosave-navigation"
+import { AccountBoundary } from "@/components/providers/account-boundary"
 import { ThemeProvider } from "@/components/providers/theme-provider"
 import { RecoveryBoundary } from "@/components/recovery/recovery-boundary"
 import { SidebarProvider } from "@/components/ui/base-ui/sidebar"
@@ -93,7 +94,9 @@ async function initApp() {
           ]}
         >
           <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
+            <AccountBoundary>
+              <RouterProvider router={router} />
+            </AccountBoundary>
           </QueryClientProvider>
         </HydrateAtoms>
       </JotaiProvider>
