@@ -134,6 +134,15 @@ export default defineConfig({
   hooks: {
     "build:manifestGenerated": (wxt, manifest) => {
       if (wxt.config.browser !== "safari") return
+      // WebKit can deadlock a service worker when IndexedDB serializes a CryptoKey.
+      // A nonpersistent background page can store the same non-extractable key.
+      if (manifest.background && "service_worker" in manifest.background) {
+        manifest.background = {
+          scripts: [manifest.background.service_worker],
+          type: "module",
+          persistent: false,
+        }
+      }
       // WXT adds these automatically whenever it builds sidepanel.html.
       delete manifest.side_panel
       manifest.permissions = manifest.permissions?.filter(
