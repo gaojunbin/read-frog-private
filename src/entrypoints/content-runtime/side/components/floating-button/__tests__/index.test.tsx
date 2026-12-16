@@ -468,7 +468,7 @@ describe("floatingButton controls", () => {
   })
 
   // A config brought over from another browser can say "panel".
-  it("translates on a panel click in Safari, which has no side panel", () => {
+  it("opens the tools tab on a panel click in Safari", () => {
     vi.stubEnv("BROWSER", "safari")
     onTestFinished(() => {
       vi.stubEnv("BROWSER", "chrome")
@@ -494,11 +494,7 @@ describe("floatingButton controls", () => {
       clientY: 500,
     })
 
-    expect(sendMessage).toHaveBeenCalledWith(
-      "tryToSetEnablePageTranslationOnContentScript",
-      expect.objectContaining({ enabled: true }),
-    )
-    expect(sendMessage).not.toHaveBeenCalledWith("toggleSidePanel", undefined)
+    expect(sendMessage).toHaveBeenCalledWith("toggleSidePanel", undefined)
   })
 
   it("translates on a panel click while the side panel beta feature is off", () => {

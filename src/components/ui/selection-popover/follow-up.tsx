@@ -34,8 +34,7 @@ export interface SelectionFollowUp {
 
 /**
  * Whether a selection card offers Ask follow-up, in place of its provider
- * picker: only with a side panel to answer it in, so not in Safari, nor with
- * the side panel Beta off.
+ * picker, when the side panel beta is enabled.
  */
 export function useSelectionFollowUpOn(): boolean {
   const betaExperience = useAtomValue(configFieldsAtomMap.betaExperience)

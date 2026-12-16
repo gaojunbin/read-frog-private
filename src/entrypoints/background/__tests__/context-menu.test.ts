@@ -103,6 +103,18 @@ describe("background context menu", () => {
     vi.unstubAllEnvs()
   })
 
+  it("keeps starting the background on iOS without a context menu API", async () => {
+    const menus = browser.contextMenus
+    try {
+      Object.assign(browser, { contextMenus: undefined })
+      registerContextMenuListeners(() => Promise.resolve())
+      await initializeContextMenu()
+      expect(ensureInitializedConfigMock).not.toHaveBeenCalled()
+    } finally {
+      Object.assign(browser, { contextMenus: menus })
+    }
+  })
+
   it("creates page and selection menu items when the context menu is enabled", async () => {
     ensureInitializedConfigMock.mockResolvedValue(createConfig(true))
 

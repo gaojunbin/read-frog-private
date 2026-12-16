@@ -30,6 +30,31 @@ export function useActivePage(windowId: number | null): ActivePage | null {
     if (windowId === null) return undefined
     let cancelled = false
 
+    // In Safari the active tab is the tool itself. Follow the source tab
+    // passed by the background, including when this tools tab is reused.
+    if (import.meta.env.BROWSER === "safari") {
+      const readSource = async () => {
+        const hash = location.hash
+        const tabs = await browser.tabs.query({ windowId, url: "*://*/*" }).catch(() => [])
+        if (!cancelled && hash === location.hash) {
+          setPage(toActivePage(tabs.find((tab) => `#${tab.id}` === hash)))
+        }
+      }
+      const refresh = (id: number) => {
+        if (location.hash === `#${id}`) void readSource()
+      }
+      void readSource()
+      window.addEventListener("hashchange", readSource)
+      browser.tabs.onUpdated.addListener(refresh)
+      browser.tabs.onRemoved.addListener(refresh)
+      return () => {
+        cancelled = true
+        window.removeEventListener("hashchange", readSource)
+        browser.tabs.onUpdated.removeListener(refresh)
+        browser.tabs.onRemoved.removeListener(refresh)
+      }
+    }
+
     const read = () => {
       browser.tabs.query({ active: true, windowId }).then(
         ([tab]) => {

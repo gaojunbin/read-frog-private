@@ -36,6 +36,7 @@ interface FirefoxSidebarActionApi {
 
 type BrowserSidePanelApi =
   | { kind: "chromium-side-panel"; api: ChromiumSidePanelApi }
+  | { kind: "safari-tab"; api: Pick<ChromiumSidePanelApi, "open"> }
   | { kind: "firefox-sidebar-action"; api: FirefoxSidebarActionApi }
 
 interface SidePanelEvent<TInfo> {
@@ -152,7 +153,31 @@ function toFirefoxSidebarActionApi(
   }
 }
 
+async function openSafariTools(extensionBrowser: typeof browser, windowId: number) {
+  const base = extensionBrowser.runtime.getURL("/sidepanel.html")
+  // Only ask about the extension's own tab and the page where the user clicked.
+  // Querying every tab in Safari can trigger unrelated website access prompts.
+  const [[source], panels] = await Promise.all([
+    extensionBrowser.tabs.query({ windowId, active: true, url: "*://*/*" }),
+    extensionBrowser.tabs.query({ windowId, url: `${base}*` }).catch(() => []),
+  ])
+  const url = typeof source?.id === "number" ? `${base}#${source.id}` : base
+  const panel = panels.find((tab) => tab.url?.split("#")[0] === base)
+  if (typeof panel?.id === "number") {
+    await extensionBrowser.tabs.update(panel.id, { active: true, url })
+  } else {
+    await extensionBrowser.tabs.create({ windowId, active: true, url })
+  }
+}
+
 export function getSidePanelApi(extensionBrowser: typeof browser): BrowserSidePanelApi | null {
+  if (import.meta.env.BROWSER === "safari") {
+    return {
+      kind: "safari-tab",
+      api: { open: ({ windowId }) => openSafariTools(extensionBrowser, windowId) },
+    }
+  }
+
   const browserWithSidePanel = extensionBrowser
   if (typeof browserWithSidePanel.sidePanel?.open === "function") {
     return toChromiumSidePanelApi(browserWithSidePanel.sidePanel)
@@ -246,6 +271,13 @@ export function createToggleSidePanelHandler({
     if (typeof windowId !== "number") {
       log.warn("Cannot toggle side panel without a sender window", { sender: message.sender })
       return Promise.resolve({ ok: false, reason: "missing-window" } as const)
+    }
+
+    if (browserSidePanel.kind === "safari-tab") {
+      return Promise.resolve(browserSidePanel.api.open({ windowId })).then(
+        () => ({ ok: true, action: "opened" }) as const,
+        () => ({ ok: false, reason: "toggle-failed" }) as const,
+      )
     }
 
     const sidePanel = browserSidePanel.api
@@ -444,8 +476,8 @@ interface ChatHighlightsMessage {
   sender?: { tab?: { windowId?: number } }
 }
 
-/** Opens Chrome's or Edge's panel for Chat, and says whether it is open. */
-function openChromiumPanel(
+/** Opens the panel or Safari tools tab for Chat. */
+function openChatPanel(
   api: ChromiumSidePanelApi,
   windowId: number,
   windowState: ReturnType<typeof createSidePanelWindowState>,
@@ -492,9 +524,9 @@ function showPanelForChat(
   windowId: number,
   windowState: ReturnType<typeof createSidePanelWindowState>,
 ): Promise<boolean> {
-  return browserSidePanel.kind === "chromium-side-panel"
-    ? openChromiumPanel(browserSidePanel.api, windowId, windowState)
-    : isFirefoxSidebarOpen(browserSidePanel.api, windowId)
+  return browserSidePanel.kind === "firefox-sidebar-action"
+    ? isFirefoxSidebarOpen(browserSidePanel.api, windowId)
+    : openChatPanel(browserSidePanel.api, windowId, windowState)
 }
 
 /**

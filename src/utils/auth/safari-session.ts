@@ -445,8 +445,8 @@ export function onSessionCookiesChange(listener: () => void): void {
   sessionChangeListeners.push(listener)
   if (sessionChangeListeners.length > 1) return
 
-  browser.cookies.onChanged.addListener(checkSessionCookies)
-  browser.permissions.onAdded.addListener(checkSessionCookies)
-  browser.permissions.onRemoved.addListener(checkSessionCookies)
+  browser.cookies?.onChanged?.addListener(checkSessionCookies)
+  browser.permissions?.onAdded?.addListener(checkSessionCookies)
+  browser.permissions?.onRemoved?.addListener(checkSessionCookies)
   checkSessionCookies()
 }

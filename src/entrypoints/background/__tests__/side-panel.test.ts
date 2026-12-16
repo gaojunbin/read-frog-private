@@ -43,6 +43,29 @@ function firefoxSidebarAction<TApi>(api: TApi) {
 describe("background side panel", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it("opens the Safari tools tab against the original page, reusing it for the next page", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    const base = "safari-web-extension://readfrog/sidepanel.html"
+    const tabs = {
+      query: vi
+        .fn<() => Promise<{ id: number; url?: string }[]>>()
+        .mockResolvedValueOnce([{ id: 123 }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 124 }])
+        .mockResolvedValueOnce([{ id: 30, url: `${base}#123` }]),
+      create: vi.fn<() => Promise<void>>(),
+      update: vi.fn<() => Promise<void>>(),
+    }
+    const api = getSidePanelApi({ runtime: { getURL: () => base }, tabs } as any)
+    const toggle = createToggleSidePanelHandler({ getApi: () => api })
+    expect(await toggle(senderWindowMessage)).toEqual({ ok: true, action: "opened" })
+    expect(tabs.create).toHaveBeenCalledWith({ windowId: 456, active: true, url: `${base}#123` })
+    await toggle(senderWindowMessage)
+    expect(tabs.update).toHaveBeenCalledWith(30, { active: true, url: `${base}#124` })
+    expect(tabs.create).toHaveBeenCalledOnce()
   })
 
   it("opens the global side panel synchronously so Chrome keeps the user gesture", async () => {

@@ -1,6 +1,5 @@
 import type { BetaExperienceConfig, BetaFeatureId } from "@/types/config/beta-experience"
 import type { Config } from "@/types/config/config"
-import { hasSidePanel } from "./side-panel"
 
 export type BetaFeatureTitleKey =
   `options.preference.betaExperience.features.${BetaFeatureId}.title`
@@ -28,7 +27,6 @@ export const BETA_FEATURES: readonly BetaFeatureDefinition[] = [
     sectionId: "beta-feature-sidePanel",
     titleKey: "options.preference.betaExperience.features.sidePanel.title",
     descriptionKey: "options.preference.betaExperience.features.sidePanel.description",
-    isAvailable: hasSidePanel,
   },
   {
     id: "cloudSync",

@@ -84,15 +84,15 @@ describe("BetaExperienceSection", () => {
     expect(toggle).toHaveAttribute("aria-checked", "true")
   })
 
-  it("leaves the side panel out in Safari, which has cloud sync all the same", () => {
+  it("offers the panel tools and cloud sync in Safari", () => {
     vi.stubEnv("BROWSER", "safari")
     renderBetaExperienceSection(false)
 
     expect(
-      screen.queryByRole("switch", {
+      screen.getByRole("switch", {
         name: "options.preference.betaExperience.features.sidePanel.title",
       }),
-    ).not.toBeInTheDocument()
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("switch", {
         name: "options.preference.betaExperience.features.cloudSync.title",

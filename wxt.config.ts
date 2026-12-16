@@ -65,8 +65,7 @@ export default defineConfig({
       "alarms",
       "cookies",
       "contextMenus",
-      // Safari has none of identity, offscreen or sidePanel, and its build has no
-      // offscreen or side panel page, so its manifest doesn't ask for them.
+      // Safari opens the panel tools in a regular extension tab.
       ...(browser !== "safari" ? ["identity"] : []),
       "scripting",
       "webNavigation",
@@ -129,6 +128,14 @@ export default defineConfig({
     excludeSources: ["docs/**/*", "assets/**/*", "repos/**/*", "readmes/**/*"],
   },
   hooks: {
+    "build:manifestGenerated": (wxt, manifest) => {
+      if (wxt.config.browser !== "safari") return
+      // WXT adds these automatically whenever it builds sidepanel.html.
+      delete manifest.side_panel
+      manifest.permissions = manifest.permissions?.filter(
+        (permission) => permission !== "sidePanel",
+      )
+    },
     // With local packages the bundle holds @read-frog/layout-engine's readable
     // source, which must never leave this machine.
     "zip:start": () => {

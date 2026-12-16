@@ -67,14 +67,11 @@ describe("floating button page", () => {
     },
   )
 
-  it("has no click action to set in Safari, even when the side panel beta flag is on", () => {
+  it("offers the tools tab action in Safari with the side panel beta enabled", () => {
     vi.stubEnv("BROWSER", "safari")
     renderFloatingButtonPage(true)
 
-    expect(screen.queryByText("click action")).toBeNull()
-    expect(screen.getByText("display")).toBeInTheDocument()
-    expect(
-      screen.getByText("options.floatingButton.pageDescriptionWithoutClickAction"),
-    ).toBeInTheDocument()
+    expect(screen.getByText("click action")).toBeInTheDocument()
+    expect(screen.getByText("options.floatingButton.pageDescription")).toBeInTheDocument()
   })
 })

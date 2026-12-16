@@ -190,14 +190,13 @@ describe("settings search navigation", () => {
     },
   )
 
-  it("leaves side panel click action and unavailable beta features out in Safari", () => {
+  it("includes the tools tab click action and beta features in Safari", () => {
     vi.stubEnv("BROWSER", "safari")
     renderSettingsSearch(true)
 
-    expect(screen.queryByRole("button", { name: "click-action-title" })).toBeNull()
-    // Safari has cloud sync, a beta feature too: the section stays.
+    expect(screen.getByRole("button", { name: "click-action-title" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "beta-experience-title" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "beta-side-panel-title" })).toBeNull()
+    expect(screen.getByRole("button", { name: "beta-side-panel-title" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "translation-mode-title" })).toBeInTheDocument()
   })
 

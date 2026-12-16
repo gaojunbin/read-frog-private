@@ -37,6 +37,10 @@ const log = createLogger("background/context-menu")
  * before Chrome completes initialization
  */
 export function registerContextMenuListeners(waitUntilReady: () => Promise<void>) {
+  // iOS and iPadOS have no extension context menus. Keep registering the
+  // translation listeners in the same background startup turn.
+  if (!browser.contextMenus?.onClicked) return
+
   // Listen for config changes to update context menu
   storage.watch<Config>(`local:${CONFIG_STORAGE_KEY}`, async (newConfig) => {
     if (newConfig) {
@@ -93,6 +97,8 @@ export function registerContextMenuListeners(waitUntilReady: () => Promise<void>
  * This can be called asynchronously after listeners are registered
  */
 export async function initializeContextMenu() {
+  if (!browser.contextMenus?.onClicked) return
+
   // Ensure config is initialized before setting up context menu
   const config = await ensureInitializedConfig()
   if (!config) {
