@@ -44,6 +44,7 @@ import { getTranslationDiagnostics } from "@/utils/hosted-ai/diagnostics"
 import { getBuiltInAiRefusalKind } from "@/utils/hosted-ai/refusal"
 import { getBuiltInAiRequestId } from "@/utils/hosted-ai/request-id"
 import { i18n } from "@/utils/i18n"
+import { sendMessage } from "@/utils/message"
 import { getTranslatePromptFromConfig } from "@/utils/prompts/translate"
 import { resolveProviderRefForCapability } from "@/utils/providers/provider-registry"
 import { cn } from "@/utils/styles/utils"
@@ -193,6 +194,14 @@ export function TranslationCard({
             return undefined
           }
 
+          void Promise.resolve(
+            sendMessage("recordTranslation", {
+              kind: "hub",
+              source: req.inputText,
+              translation: result,
+              target: req.targetLanguage,
+            }),
+          ).catch(() => {})
           return result
         },
       )

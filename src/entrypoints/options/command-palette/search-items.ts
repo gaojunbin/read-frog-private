@@ -133,6 +133,13 @@ export const SEARCH_ITEMS: SearchItem[] = [
     pageKey: "options.preference.title",
   },
   {
+    sectionId: "self-hosted-sync",
+    route: "/preference",
+    titleKey: "options.preference.config.gateway.title",
+    descriptionKey: "options.preference.config.gateway.description",
+    pageKey: "options.preference.title",
+  },
+  {
     sectionId: "google-drive-sync",
     route: "/preference",
     titleKey: "options.preference.config.googleDrive.title",

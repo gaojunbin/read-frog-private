@@ -1,5 +1,6 @@
 import type { WebPagePromptContext } from "@/types/content"
 import type TranslationCache from "@/utils/db/dexie/tables/translation-cache"
+import type { TranslationResult } from "@/utils/gateway/types"
 import type { SerializableProviderRef } from "@/utils/providers/provider-ref"
 import { isLLMProviderConfig } from "@read-frog/providers"
 import { browser } from "#imports"
@@ -73,7 +74,9 @@ function describeProvider(providerRef: SerializableProviderRef): Record<string, 
 }
 
 /** Register handlers synchronously while queue initialization runs in the background. */
-export function setupPageTranslationHandlers(): void {
+export function setupPageTranslationHandlers(
+  rememberTranslation?: (result: TranslationResult, incognito?: boolean) => void,
+): void {
   const { queuesPromise, cancelledScopes } = createWebPageTranslationQueues()
 
   onMessage("enqueueTranslateRequest", async (message) => {
@@ -99,6 +102,13 @@ export function setupPageTranslationHandlers(): void {
       },
     } = message
     const scope = buildTranslationScopeKey(message.sender, sessionId)
+    function remember(translation: string) {
+      if (!translation || isNoTranslationSentinel(translation)) return
+      rememberTranslation?.(
+        { kind: "page", source: text, translation, target: langConfig.targetCode },
+        message.sender?.tab?.incognito,
+      )
+    }
 
     const validateHtmlAttributeMarkers =
       textFormat === "html" && hasHtmlAttributeMarkerProtocol(text)
@@ -118,6 +128,7 @@ export function setupPageTranslationHandlers(): void {
         if (isNoTranslationSentinel(cached.translation)) {
           log.debug("Served a cached no-translation verdict", { text, cachedAt: cached.createdAt })
         }
+        remember(cached.translation)
         return cached.translation
       }
     }
@@ -201,6 +212,7 @@ export function setupPageTranslationHandlers(): void {
       })
     }
 
+    remember(result)
     return result
   })
 

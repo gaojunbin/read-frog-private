@@ -749,6 +749,33 @@ options:
       manage: "Quản lý phím tắt"
     config:
       title: Cấu hình
+      gateway:
+        title: "Máy chủ riêng"
+        description: "Đăng nhập để đồng bộ cài đặt, khóa API, tiêu đề yêu cầu, bảng thuật ngữ, trò chuyện và 500 bản dịch gần nhất kèm văn bản gốc. Dữ liệu được mã hóa trước khi tải lên. Đăng xuất vẫn giữ bản sao trên thiết bị."
+        address: "Địa chỉ máy chủ"
+        email: "Email"
+        password: "Mật khẩu (10–256 ký tự)"
+        register: "Đăng ký"
+        logout: "Đăng xuất"
+        history: "Lịch sử dịch ($1)"
+        clear: "Xóa lịch sử"
+        clearConfirm: "Xóa lịch sử dịch trên tất cả thiết bị đã đồng bộ?"
+        local: "Giữ thay đổi trên thiết bị"
+        remote: "Giữ thay đổi trên đám mây"
+        errors:
+          address: "Nhập tên miền HTTPS hoặc địa chỉ thử nghiệm cục bộ."
+          credentials: "Kiểm tra email và mật khẩu."
+          registered: "Email đã đăng ký. Hãy đăng nhập."
+          closed: "Máy chủ đã đóng đăng ký."
+          limited: "Quá nhiều lần thử. Hãy thử lại sau một phút."
+          offline: "Không thể kết nối. Kiểm tra địa chỉ, mạng và quyền truy cập trang."
+          expired: "Phiên đã hết hạn. Hãy đăng nhập lại."
+          large: "Dữ liệu vượt giới hạn máy chủ."
+          unreadable: "Không thể đọc dữ liệu mã hóa. Kiểm tra tài khoản và phiên bản tiện ích."
+          conflict: "Hai thiết bị đã thay đổi cùng một cài đặt. Chọn thay đổi cần giữ."
+          switch: "Đổi tài khoản sẽ thay thế cài đặt và lịch sử trên thiết bị. Các thay đổi chưa đồng bộ sẽ mất. Tiếp tục?"
+          busy: "Đang có thay đổi. Vui lòng thử lại sau."
+          failed: "Đồng bộ thất bại. Hãy kiểm tra máy chủ."
       cloudSync:
         title: "Tự động đồng bộ đám mây"
         description: "Đồng bộ cài đặt, các tác vụ AI và nhà cung cấp API giữa các trình duyệt bạn đã đăng nhập. Khóa API chỉ ở lại thiết bị này và không bao giờ được tải lên."

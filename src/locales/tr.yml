@@ -749,6 +749,33 @@ options:
       manage: "Kısayolları yönet"
     config:
       title: Yapılandırma
+      gateway:
+        title: "Kendi sunucum"
+        description: "Ayarlar, API anahtarları, üst bilgiler, sözlükler, sohbetler ve son 500 çeviriyi kaynak metinleriyle eşitlemek için oturum açın. Veriler sunucuya yüklenmeden önce şifrelenir. Çıkışta yerel kopya korunur."
+        address: "Sunucu adresi"
+        email: "E-posta"
+        password: "Parola (10–256 karakter)"
+        register: "Kaydol"
+        logout: "Çıkış yap"
+        history: "Çeviri geçmişi ($1)"
+        clear: "Geçmişi temizle"
+        clearConfirm: "Eşitlenen tüm cihazlardaki çeviri geçmişi temizlensin mi?"
+        local: "Yerel değişiklikleri kullan"
+        remote: "Buluttaki değişiklikleri kullan"
+        errors:
+          address: "HTTPS alan adı veya yerel test adresi girin."
+          credentials: "E-posta adresinizi ve parolanızı kontrol edin."
+          registered: "Bu adres zaten kayıtlı. Oturum açın."
+          closed: "Sunucuda kayıt kapalı."
+          limited: "Çok fazla deneme. Bir dakika sonra tekrar deneyin."
+          offline: "Sunucuya ulaşılamadı. Adresi, ağı ve site izinlerini kontrol edin."
+          expired: "Oturum süresi doldu. Yeniden oturum açın."
+          large: "Veriler sunucu sınırını aşıyor."
+          unreadable: "Şifreli veriler okunamadı. Hesabı ve uzantı sürümünü kontrol edin."
+          conflict: "İki cihazda aynı ayar değiştirildi. Hangisi korunsun?"
+          switch: "Hesap değişince yerel ayarlar ve geçmiş değiştirilir. Eşitlenmemiş değişiklikler kaybolur. Devam edilsin mi?"
+          busy: "Değişiklikler sürüyor. Biraz sonra tekrar deneyin."
+          failed: "Eşitleme başarısız. Sunucuyu kontrol edin."
       cloudSync:
         title: "Otomatik bulut eşitleme"
         description: "Ayarlarınızı, yapay zekâ eylemlerinizi ve API sağlayıcılarınızı oturum açtığınız tarayıcılar arasında eşitler. API anahtarları bu cihazda kalır ve asla yüklenmez."

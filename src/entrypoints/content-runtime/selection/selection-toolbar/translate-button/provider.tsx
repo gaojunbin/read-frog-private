@@ -51,7 +51,7 @@ import { buildFeatureProviderPatch } from "@/utils/constants/feature-providers"
 import { getSourceDocumentTitle } from "@/utils/content/document-title"
 import { prepareTranslationText } from "@/utils/host/translate/text-preparation"
 import { i18n } from "@/utils/i18n"
-import { onMessage } from "@/utils/message"
+import { onMessage, sendMessage } from "@/utils/message"
 import { toSelectionPromptContext } from "@/utils/prompts/selection-context"
 import { getSelectableProvidersForCapability } from "@/utils/providers/provider-registry"
 import { shadowWrapper } from "../../main"
@@ -358,6 +358,14 @@ export function SelectionTranslationProvider({ children }: { children: ReactNode
         if (runIdRef.current === runId) {
           setThinking(result.thinking)
           setTranslatedText(result.output)
+          void Promise.resolve(
+            sendMessage("recordTranslation", {
+              kind: "selection",
+              source: preparedText,
+              translation: result.output,
+              target: target_language,
+            }),
+          ).catch(() => {})
         }
 
         void trackFeatureUsed({

@@ -1,0 +1,77 @@
+export const DOCUMENT_NAMES = ["config", "history", "chat", "glossary"] as const
+export type DocumentName = (typeof DOCUMENT_NAMES)[number]
+
+export interface EncryptedDocument {
+  revision: number
+  payload: string
+}
+
+export interface GatewayBase {
+  id: "base"
+  accountId: string
+  revision: number
+  documents: Partial<Record<DocumentName, EncryptedDocument>>
+}
+
+export type GatewayIssue =
+  | "address"
+  | "credentials"
+  | "registered"
+  | "closed"
+  | "limited"
+  | "offline"
+  | "expired"
+  | "large"
+  | "unreadable"
+  | "conflict"
+  | "switch"
+  | "busy"
+  | "failed"
+
+export type GatewayAction =
+  | {
+      type: "login" | "register"
+      origin: string
+      email: string
+      password: string
+      replace?: boolean
+    }
+  | { type: "sync"; prefer?: "local" | "remote" }
+  | { type: "logout" }
+  | { type: "clearHistory" }
+
+export interface GatewaySession {
+  token: string
+  key: CryptoKey
+  expiresAt: number
+}
+
+export interface GatewayDevice {
+  id: "device"
+  origin: string
+  email: string
+  accountId: string
+  session?: GatewaySession
+  syncedAt?: number
+  issue?: GatewayIssue
+  replacing?: boolean
+}
+
+export interface TranslationEntry {
+  id: string
+  createdAt: number
+  source: string
+  translation: string
+  target: string
+  kind: "page" | "selection" | "hub"
+}
+
+export type TranslationResult = Omit<TranslationEntry, "id" | "createdAt">
+
+export class GatewayError extends Error {
+  constructor(readonly issue: GatewayIssue) {
+    super(issue)
+  }
+}
+
+export class RevisionChanged extends Error {}

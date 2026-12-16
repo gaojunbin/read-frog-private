@@ -5,7 +5,7 @@ import { deleteChatImages } from "./image-store"
 import { lastTurnOf } from "./types"
 
 /** The most conversations kept; the oldest go when a new one is saved past it. */
-const KEPT_CONVERSATIONS = 100
+export const KEPT_CONVERSATIONS = 100
 
 export type ChatConversationRecord = Pick<
   ChatConversation,

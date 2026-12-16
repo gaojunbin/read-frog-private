@@ -750,6 +750,33 @@ options:
       manage: "Gestionar atajos"
     config:
       title: Configuración
+      gateway:
+        title: "Servidor propio"
+        description: "Inicia sesión para sincronizar ajustes, claves de API, cabeceras, glosarios, chats y las últimas 500 traducciones con su texto original. Los datos se cifran antes de subirlos a tu servidor. Se conserva una copia local al cerrar sesión."
+        address: "Dirección del servidor"
+        email: "Correo electrónico"
+        password: "Contraseña (10–256 caracteres)"
+        register: "Registrarse"
+        logout: "Cerrar sesión"
+        history: "Historial de traducción ($1)"
+        clear: "Borrar historial"
+        clearConfirm: "¿Borrar el historial de traducción de todos los dispositivos sincronizados?"
+        local: "Usar cambios locales"
+        remote: "Usar cambios de la nube"
+        errors:
+          address: "Introduce un dominio HTTPS o una dirección de prueba local."
+          credentials: "Comprueba tu correo y contraseña."
+          registered: "El correo ya está registrado. Inicia sesión."
+          closed: "El servidor ha cerrado el registro."
+          limited: "Demasiados intentos. Vuelve a intentarlo en un minuto."
+          offline: "No se pudo conectar al servidor. Comprueba la dirección, la red y los permisos del sitio."
+          expired: "La sesión ha caducado. Inicia sesión otra vez."
+          large: "Los datos superan el límite del servidor."
+          unreadable: "No se pueden leer los datos cifrados. Comprueba la cuenta y la versión de la extensión."
+          conflict: "Se cambió el mismo ajuste en dos dispositivos. Elige qué cambio conservar."
+          switch: "Al cambiar de cuenta se reemplazarán los ajustes y el historial locales. Se perderán los cambios sin sincronizar. ¿Continuar?"
+          busy: "Hay cambios en curso. Inténtalo de nuevo en breve."
+          failed: "Error de sincronización. Comprueba el servidor."
       cloudSync:
         title: "Sincronización automática en la nube"
         description: "Mantiene iguales tu configuración, tus acciones de IA y tus proveedores de API en los navegadores donde iniciaste sesión. Las claves de API se quedan en este dispositivo y nunca se suben."

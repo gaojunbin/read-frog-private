@@ -36,6 +36,7 @@ import { setupDiagnosticsHandlers } from "./diagnostics"
 import { setupDifficultWordsHandlers } from "./difficult-words"
 import { setupEdgeTTSMessageHandlers } from "./edge-tts"
 import { setupFeatureUsedEventHandlers } from "./feature-used-event"
+import { setupGateway } from "./gateway"
 import { setupGlossaryMessageHandlers } from "./glossary"
 import { setupHostedAiStatusHandler } from "./hosted-ai-status"
 import { setupIframeInjection } from "./iframe-injection"
@@ -175,7 +176,6 @@ export default defineBackground({
 
     // Synchronous: all translation and summary handlers register in the first turn of
     // the SW so wake-triggering messages are never dropped during init.
-    setupPageTranslationHandlers()
     setupSubtitlesTranslationHandlers()
     setupVideoSummaryHandlers()
     void setUpDatabaseCleanup()
@@ -205,6 +205,8 @@ export default defineBackground({
     registerContextMenuListeners(() => backgroundReady)
     // Synchronously too; it syncs nothing before the config is initialized.
     setupConfigSync(() => backgroundReady)
+    const rememberTranslation = setupGateway(backgroundReady)
+    setupPageTranslationHandlers(rememberTranslation)
 
     proxyFetch()
     setupHostedAiStatusHandler()

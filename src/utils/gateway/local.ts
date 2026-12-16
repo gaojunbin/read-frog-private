@@ -1,0 +1,144 @@
+import type { Snapshot } from "./documents"
+import type { GatewayBase, GatewayDevice, TranslationResult } from "./types"
+import { dequal } from "dequal"
+import { addBackup } from "@/utils/backup/storage"
+import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
+import { imageIdsOf } from "@/utils/chat/image-store"
+import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
+import { EXTENSION_VERSION } from "@/utils/constants/app"
+import { getRandomUUID } from "@/utils/crypto-polyfill"
+import { db } from "@/utils/db/dexie/db"
+import { bumpGlossaryRevision } from "@/utils/glossary/repository"
+import { readLocalGlossary, toStoredTerm } from "@/utils/glossary/sync/local-store"
+import { HISTORY_LIMIT } from "./documents"
+import { GatewayError, RevisionChanged } from "./types"
+
+export async function recordTranslation(result: TranslationResult) {
+  if (!result.source || !result.translation) return false
+  return db.transaction("rw", db.gatewayDevice, db.translationHistory, async () => {
+    const device = await db.gatewayDevice.get("device")
+    if (!device?.session || device.replacing || device.session.expiresAt <= Date.now()) return false
+    await db.translationHistory.add({
+      id: getRandomUUID(),
+      createdAt: Date.now(),
+      kind: result.kind,
+      target: result.target,
+      source: result.source.slice(0, 2048),
+      translation: result.translation.slice(0, 2048),
+    })
+    await db.translationHistory.orderBy("createdAt").reverse().offset(HISTORY_LIMIT).delete()
+    return true
+  })
+}
+
+function compareId(a: { id: string }, b: { id: string }) {
+  return a.id.localeCompare(b.id, "en")
+}
+
+// IndexedDB returns primary-key order, while the merge orders by recency.
+export function normalize(snapshot: Snapshot): Snapshot {
+  const { history, chat, glossary } = snapshot
+  return {
+    config: snapshot.config,
+    history: history.toSorted(compareId),
+    chat: {
+      conversations: chat.conversations.toSorted(compareId),
+      images: chat.images.toSorted(compareId),
+    },
+    glossary: {
+      glossaries: glossary.glossaries.map((row) => ({ ...row })).sort(compareId),
+      terms: glossary.terms.map((row) => ({ ...row })).sort(compareId),
+    },
+  }
+}
+
+async function readChat(): Promise<Snapshot["chat"]> {
+  const conversations = await db.chatConversation.toArray()
+  const ids = conversations.flatMap((row) => imageIdsOf(row.messages))
+  const images = await db.chatImage.bulkGet([...new Set(ids)])
+  return {
+    conversations: JSON.parse(JSON.stringify(conversations)),
+    images: images.flatMap((row) => {
+      if (!row) return []
+      const { id, conversationId, createdAt, mediaType, data } = row
+      return [{ id, conversationId, createdAt, mediaType, data: bytesToBase64(data) }]
+    }),
+  }
+}
+
+async function readData() {
+  const [history, chat, glossary] = await Promise.all([
+    db.translationHistory.toArray(),
+    readChat(),
+    readLocalGlossary(),
+  ])
+  return { history, chat, glossary }
+}
+
+function dataTables() {
+  return [db.translationHistory, db.chatImage, db.chatConversation, db.glossary, db.glossaryTerm]
+}
+
+export async function readSnapshot(): Promise<Snapshot> {
+  const config = await getLocalConfig()
+  if (!config) throw new GatewayError("failed")
+  const data = await db.transaction("r", dataTables(), readData)
+  return normalize({ config, ...data })
+}
+
+export async function applySnapshot(
+  device: GatewayDevice,
+  before: Snapshot,
+  after: Snapshot,
+  base: GatewayBase,
+) {
+  const configChanged = !dequal(before.config, after.config)
+  const historyChanged = !dequal(before.history, after.history)
+  const chatChanged = !dequal(before.chat, after.chat)
+  const glossaryChanged = !dequal(before.glossary, after.glossary)
+  if (configChanged) {
+    if (!device.syncedAt) await addBackup(before.config, EXTENSION_VERSION)
+    if (!dequal(before.config, await getLocalConfig())) throw new RevisionChanged()
+    await setLocalConfig(after.config, { ownWrite: true })
+  }
+
+  await db.transaction("rw", [...dataTables(), db.gatewayBase, db.gatewayDevice], async () => {
+    if (historyChanged || chatChanged || glossaryChanged) {
+      const current = normalize({ config: before.config, ...(await readData()) })
+      if (
+        (historyChanged && !dequal(current.history, before.history)) ||
+        (chatChanged && !dequal(current.chat, before.chat)) ||
+        (glossaryChanged && !dequal(current.glossary, before.glossary))
+      ) {
+        throw new RevisionChanged()
+      }
+    }
+    if (historyChanged) {
+      await db.translationHistory.clear()
+      await db.translationHistory.bulkPut(after.history)
+    }
+    if (chatChanged) {
+      await db.chatConversation.clear()
+      await db.chatConversation.bulkPut(after.chat.conversations)
+      // Images being attached have no conversation yet. Only delete synced images.
+      await db.chatImage.bulkDelete(before.chat.images.map((row) => row.id))
+      await db.chatImage.bulkPut(
+        after.chat.images.map((row) => ({ ...row, data: base64ToBytes(row.data) })),
+      )
+    }
+    if (glossaryChanged) {
+      await db.glossary.clear()
+      await db.glossaryTerm.clear()
+      await db.glossary.bulkPut([...after.glossary.glossaries])
+      await db.glossaryTerm.bulkPut(after.glossary.terms.map(toStoredTerm))
+    }
+    await db.gatewayBase.put(base)
+    await db.gatewayDevice.put({
+      ...device,
+      syncedAt: Date.now(),
+      issue: undefined,
+      replacing: false,
+    })
+  })
+  if (glossaryChanged) await bumpGlossaryRevision()
+}

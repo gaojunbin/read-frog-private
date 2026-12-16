@@ -1,4 +1,4 @@
-import { IconSettings } from "@tabler/icons-react"
+import { IconCloud, IconSettings } from "@tabler/icons-react"
 import { useState } from "react"
 import { ConfigSyncNotices, ConfigSyncOnOpen } from "@/components/config-sync/config-sync-notices"
 import { UserAccountMenuPopup } from "@/components/user-account-menu"
@@ -95,6 +95,16 @@ function App() {
         >
           <IconSettings className="size-4" />
           <span className="text-[13px] font-medium">{i18n.t("popup.options")}</span>
+        </button>
+        <button
+          type="button"
+          className="flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 hover:bg-neutral-300 dark:hover:bg-neutral-700"
+          onClick={() => void openOptionsPage({ route: "/preference?section=self-hosted-sync" })}
+        >
+          <IconCloud className="size-4 shrink-0" />
+          <span className="truncate text-[13px] font-medium">
+            {i18n.t("options.preference.config.gateway.title")}
+          </span>
         </button>
         <span className="text-sm text-neutral-500 dark:text-neutral-400">{version}</span>
         <MoreMenu />

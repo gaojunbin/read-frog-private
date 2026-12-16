@@ -1,0 +1,255 @@
+import type { GatewayBase, GatewayDevice } from "../types"
+import { DEFAULT_PROVIDER_CONFIG } from "@read-frog/providers"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fakeBrowser } from "wxt/testing/fake-browser"
+import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
+import { DEFAULT_CONFIG } from "@/utils/constants/config"
+import { db } from "@/utils/db/dexie/db"
+import { download, gatewayOrigin } from "../client"
+import { emptySnapshot } from "../documents"
+import { deriveKey, seal, unseal } from "../encryption"
+import { recordTranslation } from "../local"
+import { mergeSnapshots } from "../merge"
+import { syncDevice } from "../sync"
+
+// Dexie captures its IndexedDB dependencies when the module first loads.
+await vi.hoisted(async () => {
+  const { indexedDB, IDBKeyRange } = await import("fake-indexeddb")
+  Object.assign(globalThis, { indexedDB, IDBKeyRange })
+})
+
+describe("gateway addresses", () => {
+  it("defaults to HTTPS and permits loopback for local deployments", () => {
+    expect(gatewayOrigin(" sync.example.org/ ")).toBe("https://sync.example.org")
+    expect(gatewayOrigin("http://127.0.0.1:8787/")).toBe("http://127.0.0.1:8787")
+    expect(gatewayOrigin("http://[::1]:8787")).toBe("http://[::1]:8787")
+  })
+
+  it.each([
+    "http://example.org",
+    "https://user@example.org",
+    "https://example.org/v1",
+    "file:///etc",
+    "",
+    "https://example.org/?id=x",
+  ])("rejects %s", (address) => {
+    expect(() => gatewayOrigin(address)).toThrow("address")
+  })
+})
+
+it("binds each ciphertext to one account, collection and revision", async () => {
+  const key = await deriveKey(crypto.randomUUID(), "alice")
+  expect(key.extractable).toBe(false)
+  const data = { title: "中文", text: "chapter".repeat(100000) }
+  const first = await seal(key, "alice", "chat", 1, data)
+  const second = await seal(key, "alice", "chat", 1, data)
+  expect(first.payload).not.toBe(second.payload)
+  expect(await unseal(key, "alice", "chat", first)).toEqual(data)
+  await expect(unseal(key, "bob", "chat", first)).rejects.toThrow("unreadable")
+  await expect(unseal(key, "alice", "config", first)).rejects.toThrow("unreadable")
+  await expect(unseal(key, "alice", "chat", { ...first, revision: 2 })).rejects.toThrow(
+    "unreadable",
+  )
+})
+
+it("keeps independent changes, asks on genuine conflicts and propagates history deletions", () => {
+  const base = structuredClone(emptySnapshot())
+  base.history = [
+    {
+      id: "deleted",
+      createdAt: 1,
+      source: "hello",
+      translation: "你好",
+      kind: "page",
+      target: "zh",
+    },
+  ]
+  const local = structuredClone(base)
+  const remote = structuredClone(base)
+  local.config.uiLanguage = "ja"
+  remote.config.betaExperience.sidePanel = !base.config.betaExperience.sidePanel
+  remote.history.push({ ...base.history[0]!, id: "new" })
+  local.history = []
+  const merged = mergeSnapshots(base, local, remote, false)
+  expect(merged.config.uiLanguage).toBe("ja")
+  expect(merged.config.betaExperience.sidePanel).toBe(remote.config.betaExperience.sidePanel)
+  expect(merged.history.map((row) => row.id)).toEqual(["new"])
+  remote.config.uiLanguage = "ko"
+  expect(() => mergeSnapshots(base, local, remote, false)).toThrow("conflict")
+  expect(mergeSnapshots(base, local, remote, false, "local").config.uiLanguage).toBe("ja")
+  expect(mergeSnapshots(base, local, remote, false, "remote").config.uiLanguage).toBe("ko")
+})
+
+describe("device sync", () => {
+  let device: GatewayDevice
+  let cloud: GatewayBase
+  let writes: number
+
+  beforeEach(async () => {
+    fakeBrowser.reset()
+    await db.open()
+    await setLocalConfig(structuredClone(DEFAULT_CONFIG))
+    const accountId = crypto.randomUUID()
+    const key = await deriveKey(crypto.randomUUID(), accountId)
+    device = {
+      id: "device",
+      origin: "https://sync.example.org",
+      accountId,
+      email: "reader@example.org",
+      session: { token: crypto.randomUUID(), key, expiresAt: Date.now() + 60000 },
+    }
+    await db.gatewayDevice.put(device)
+    cloud = { id: "base", accountId, revision: 0, documents: {} }
+    writes = 0
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url, init) => {
+        const since = Number(
+          new URL(url instanceof Request ? url.url : url).searchParams.get("since"),
+        )
+        if (init?.method === "PUT") {
+          const { baseRevision, documents } = JSON.parse(init.body as string)
+          if (baseRevision !== cloud.revision) return Response.json({}, { status: 409 })
+          writes++
+          cloud.revision++
+          for (const [name, payload] of Object.entries(documents)) {
+            cloud.documents[name as keyof GatewayBase["documents"]] = {
+              revision: cloud.revision,
+              payload: String(payload),
+            }
+          }
+          return Response.json({ revision: cloud.revision })
+        }
+        return Response.json({
+          revision: cloud.revision,
+          documents: Object.fromEntries(
+            Object.entries(cloud.documents).filter(([, doc]) => doc.revision > since),
+          ),
+        })
+      }),
+    )
+  })
+
+  afterEach(async () => {
+    vi.unstubAllGlobals()
+    await db.delete()
+  })
+
+  it("restores secrets, translation history, glossary, chat and image on a clean installation", async () => {
+    const config = structuredClone(DEFAULT_CONFIG)
+    const apiKey = crypto.randomUUID()
+    const token = crypto.randomUUID()
+    config.providersConfig.push({
+      ...DEFAULT_PROVIDER_CONFIG["openai-compatible"],
+      id: "custom",
+      name: "Private",
+      baseURL: "https://model.example/v1",
+      apiKey,
+      headers: { Authorization: "Bearer " + token },
+    })
+    await setLocalConfig(config)
+    await recordTranslation({
+      kind: "selection",
+      source: "hello",
+      translation: "你好",
+      target: "zh",
+    })
+    await db.glossary.add({
+      id: "book",
+      name: "Biology",
+      description: "",
+      matchPatterns: [],
+      enabled: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    await db.chatConversation.add({
+      id: "room",
+      title: "hello",
+      createdAt: 1,
+      updatedAt: 2,
+      messages: [
+        {
+          id: "start",
+          role: "user",
+          parts: [
+            {
+              type: "data-image",
+              data: { id: "pic", mediaType: "image/png", width: 1, height: 1, bytes: 3 },
+            },
+          ],
+        },
+      ],
+    })
+    await db.chatImage.add({
+      id: "pic",
+      conversationId: "room",
+      mediaType: "image/png",
+      createdAt: 1,
+      data: new Uint8Array([1, 2, 3]),
+    })
+    await syncDevice(device)
+    expect(JSON.stringify(cloud)).not.toContain(apiKey)
+    expect(JSON.stringify(cloud)).not.toContain(token)
+    expect(JSON.stringify(cloud)).not.toContain("你好")
+
+    await db.delete()
+    await db.open()
+    fakeBrowser.reset()
+    await setLocalConfig(structuredClone(DEFAULT_CONFIG))
+    await db.gatewayDevice.put(device)
+    await syncDevice((await db.gatewayDevice.get("device"))!)
+    expect((await getLocalConfig())?.providersConfig.at(-1)).toMatchObject({
+      apiKey,
+      headers: { Authorization: "Bearer " + token },
+      baseURL: "https://model.example/v1",
+    })
+    expect((await db.translationHistory.toArray())[0]?.translation).toBe("你好")
+    expect((await db.glossary.get("book"))?.createdAt).toBeInstanceOf(Date)
+    expect((await db.chatConversation.get("room"))?.title).toBe("hello")
+    expect((await db.chatImage.get("pic"))?.data).toEqual(new Uint8Array([1, 2, 3]))
+    await syncDevice(device)
+    expect(writes).toBe(1)
+  })
+
+  it("retries a stale revision, avoids overwriting an offline edit and uploads only changes", async () => {
+    await syncDevice(device)
+    const first = cloud.documents.config
+    await recordTranslation({ kind: "hub", source: "book", translation: "书", target: "zh" })
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"))
+    await expect(syncDevice(device)).rejects.toThrow("offline")
+    expect((await db.gatewayBase.get("base"))?.revision).toBe(1)
+    const original = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch)
+      .mockImplementationOnce(original)
+      .mockResolvedValueOnce(Response.json({}, { status: 409 }))
+    await syncDevice(device)
+    expect(writes).toBe(2)
+    expect(cloud.documents.config).toEqual(first)
+    expect(cloud.documents.history?.revision).toBe(2)
+    expect(await db.translationHistory.count()).toBe(1)
+  })
+
+  it("does not transfer the previous user's data when switching accounts", async () => {
+    await recordTranslation({ kind: "page", source: "private", translation: "隐私", target: "zh" })
+    await setLocalConfig({ ...DEFAULT_CONFIG, uiLanguage: "ja" })
+    await syncDevice({ ...device, replacing: true })
+    expect((await getLocalConfig())?.uiLanguage).toBe(DEFAULT_CONFIG.uiLanguage)
+    expect(await db.translationHistory.count()).toBe(0)
+    await db.gatewayDevice.clear()
+    expect(
+      await recordTranslation({ kind: "page", source: "test", translation: "测试", target: "zh" }),
+    ).toBe(false)
+  })
+
+  it("stops on incomplete remote state, a revoked session and a rolled back revision", async () => {
+    await syncDevice(device)
+    const stats = { revision: 2, documents: {} }
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(stats))
+    await expect(syncDevice(device)).rejects.toThrow("unreadable")
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, { status: 401 }))
+    await expect(syncDevice(device)).rejects.toThrow("expired")
+    await expect(download(device.origin, device.session!.token, 2)).rejects.toThrow("unreadable")
+    expect(writes).toBe(1)
+  })
+})

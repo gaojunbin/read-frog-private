@@ -216,7 +216,7 @@ export async function clearSyncBase(): Promise<void> {
  * schema. The column holds a string either way; a value this build does not
  * recognise simply never matches a page, and reaches the other device intact.
  */
-function toStoredTerm(term: SyncedTerm): InsertType<GlossaryTerm, never> {
+export function toStoredTerm(term: SyncedTerm): InsertType<GlossaryTerm, never> {
   return {
     ...term,
     targetLang: normalizeStoredTargetLang(term.targetLang) as LanguageTag,

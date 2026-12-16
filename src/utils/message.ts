@@ -9,6 +9,7 @@ import type {
   DifficultWordsTabState,
   DifficultWordsThresholdChange,
 } from "./difficult-words/types"
+import type { GatewayAction, GatewayIssue, TranslationResult } from "./gateway/types"
 import type { GuideDictionaryNotebaseCompletionInput } from "./guide/dictionary-notebase"
 import type { SidePanelToolRequest } from "@/entrypoints/sidepanel/tools"
 import type {
@@ -63,6 +64,8 @@ import type { SiteIntroId } from "@/utils/site-intro/registry"
 import { defineExtensionMessaging } from "@webext-core/messaging"
 
 interface ProtocolMap {
+  gatewayAction: (data: GatewayAction) => GatewayIssue | null
+  recordTranslation: (data: TranslationResult) => void
   // navigation
   openPage: (data: { url: string; active?: boolean }) => void
   openOptionsPage: (data?: { route?: `/${string}` }) => void

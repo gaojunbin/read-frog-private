@@ -1,4 +1,5 @@
 import type { EntityTable } from "dexie"
+import type { GatewayBase, GatewayDevice, TranslationEntry } from "@/utils/gateway/types"
 import { upperCamelCase } from "case-anything"
 import { Dexie } from "dexie"
 import { APP_NAME } from "@/utils/constants/app"
@@ -37,6 +38,10 @@ export default class AppDB extends Dexie {
   chatConversation!: EntityTable<ChatConversation, "id">
 
   chatImage!: EntityTable<ChatImage, "id">
+
+  gatewayDevice!: EntityTable<GatewayDevice, "id">
+  gatewayBase!: EntityTable<GatewayBase, "id">
+  translationHistory!: EntityTable<TranslationEntry, "id">
 
   constructor() {
     super(`${upperCamelCase(APP_NAME)}DB`)
@@ -403,6 +408,11 @@ export default class AppDB extends Dexie {
         id,
         conversationId,
         createdAt`,
+    })
+    this.version(13).stores({
+      gatewayDevice: "id",
+      gatewayBase: "id",
+      translationHistory: "id, createdAt",
     })
     this.translationCache.mapToClass(TranslationCache)
     this.batchRequestRecord.mapToClass(BatchRequestRecord)

@@ -750,6 +750,33 @@ options:
       manage: "Qısayolları idarə et"
     config:
       title: Konfiqurasiya
+      gateway:
+        title: "Şəxsi server"
+        description: "Ayarları, API açarlarını, başlıqları, lüğətləri, söhbətləri və son 500 tərcüməni orijinal mətnlə birlikdə sinxronlaşdırmaq üçün daxil olun. Məlumat serverə göndərilmədən əvvəl şifrələnir. Çıxış zamanı yerli nüsxə saxlanır."
+        address: "Server ünvanı"
+        email: "E-poçt"
+        password: "Parol (10–256 simvol)"
+        register: "Qeydiyyat"
+        logout: "Çıxış"
+        history: "Tərcümə tarixçəsi ($1)"
+        clear: "Tarixçəni təmizlə"
+        clearConfirm: "Bütün sinxron cihazlarda tərcümə tarixçəsi silinsin?"
+        local: "Yerli dəyişiklikləri saxla"
+        remote: "Bulud dəyişikliklərini saxla"
+        errors:
+          address: "HTTPS domeni və ya yerli sınaq ünvanı daxil edin."
+          credentials: "E-poçtu və parolu yoxlayın."
+          registered: "Bu ünvan qeydiyyatdan keçib. Daxil olun."
+          closed: "Server qeydiyyatı bağlayıb."
+          limited: "Həddindən çox cəhd. Bir dəqiqə sonra təkrarlayın."
+          offline: "Serverə qoşulmaq olmur. Ünvanı, şəbəkəni və sayt icazələrini yoxlayın."
+          expired: "Sessiya bitib. Yenidən daxil olun."
+          large: "Məlumat server limitini keçir."
+          unreadable: "Şifrəli məlumat oxunmur. Hesabı və artırmanın versiyasını yoxlayın."
+          conflict: "İki cihaz eyni ayarı dəyişib. Saxlanacaq dəyişikliyi seçin."
+          switch: "Hesab dəyişdikdə yerli ayarlar və tarixçə əvəzlənir. Sinxronlaşdırılmamış dəyişikliklər itəcək. Davam edilsin?"
+          busy: "Dəyişikliklər davam edir. Sonra təkrarlayın."
+          failed: "Sinxronlaşdırma alınmadı. Serveri yoxlayın."
       cloudSync:
         title: "Avtomatik bulud sinxronizasiyası"
         description: "Parametrlərinizi, süni intellekt əmrlərinizi və API provayderlərinizi daxil olduğunuz brauzerlər arasında sinxronlaşdırır. API açarları bu cihazda qalır və heç vaxt yüklənmir."

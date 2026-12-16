@@ -750,6 +750,33 @@ options:
       manage: "Manage shortcuts"
     config:
       title: Config
+      gateway:
+        title: "Self-hosted sync"
+        description: "Sign in to sync your settings, API keys, headers, glossaries, chats and the last 500 translations (source and result) with your gateway. Data is encrypted before upload. Signing out keeps a local copy."
+        address: "Gateway address"
+        email: "Email"
+        password: "Password (10–256 characters)"
+        register: "Register"
+        logout: "Sign out"
+        history: "Translation history ($1)"
+        clear: "Clear history"
+        clearConfirm: "Clear translation history on all synced devices?"
+        local: "Use local changes"
+        remote: "Use cloud changes"
+        errors:
+          address: "Enter an HTTPS domain or a local test address."
+          credentials: "Check your email and password."
+          registered: "This email is already registered. Sign in instead."
+          closed: "Registration is closed on this server."
+          limited: "Too many attempts. Try again in a minute."
+          offline: "Cannot reach the gateway. Check the address, connection and website permissions."
+          expired: "Your session expired. Sign in again."
+          large: "The synced data exceeds the gateway limit."
+          unreadable: "Unable to read the encrypted data. Check the account and extension version."
+          conflict: "Both devices changed the same setting. Choose which change to keep."
+          switch: "Switching accounts replaces local settings and history with the new account’s data. Unsynced changes will be lost. Continue?"
+          busy: "Changes are still in progress. Try again shortly."
+          failed: "Sync failed. Check the gateway and try again."
       cloudSync:
         title: "Automatic cloud sync"
         description: "Keeps your settings, AI actions and API providers in step across the browsers you're signed in on. API keys stay on this device and are never uploaded."
