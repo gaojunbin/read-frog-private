@@ -119,9 +119,11 @@ describe("feature providers", () => {
       expect(getShownFeatureKeys(sidePanelOn)).toContain("chat")
     })
 
-    it("has no Chat in a browser without a side panel, whatever the switch says", () => {
+    it("offers Chat in a Safari tools tab while the side panel beta is on", () => {
       vi.stubEnv("BROWSER", "safari")
-      expect(getAvailableFeatureKeys(sidePanelOn)).not.toContain("chat")
+      expect(getAvailableFeatureKeys(DEFAULT_CONFIG)).not.toContain("chat")
+      expect(getAvailableFeatureKeys(sidePanelOn)).toContain("chat")
+      expect(getShownFeatureKeys(sidePanelOn)).toContain("chat")
     })
 
     it("keeps a feature that is switched off, which only the shown list drops", () => {
