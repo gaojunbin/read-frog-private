@@ -310,6 +310,120 @@ describe("translation queue helpers", () => {
     expect(putBatchRequestRecordMock).not.toHaveBeenCalled()
   }, 5_000)
 
+  describe("private page translation", () => {
+    const sentences = [
+      "At dawn, the lighthouse keeper climbed the tower to check the lantern.",
+      "Three fishing boats returned to the harbor before the rain began.",
+      "Volunteers planted wildflowers beside the northern trail.",
+    ]
+    const translations = [
+      "黎明时分，守塔人爬上塔检查灯。",
+      "三艘渔船在下雨前回到了港口。",
+      "志愿者在北边的小路旁种下野花。",
+    ]
+
+    async function startPage() {
+      getTranslatePromptMock.mockImplementation(async (_language: string, text: string) => ({
+        systemPromptBlocks: ["Translate accurately"],
+        prompt: text,
+      }))
+      const { setupPageTranslationHandlers } = await import("../page-translation")
+      const remember = vi.fn<() => void>()
+      setupPageTranslationHandlers(remember)
+      const handler = getRegisteredMessageHandler("enqueueTranslateRequest")
+      const translate = (text: string) =>
+        handler({
+          data: {
+            text,
+            langConfig: { ...DEFAULT_CONFIG.language, targetCode: "zh-Hans" },
+            providerRef: {
+              kind: "system",
+              providerId: "read-frog-ai:private-standard",
+              model: "private-standard",
+              modelTier: "normal",
+              modelRevision: "normal-r1",
+              reasoning: null,
+            },
+            hostedFeature: "pageTranslation",
+            scheduleAt: Date.now(),
+            hash: `private-${text}`,
+            sessionId: "harbor",
+          },
+          sender: { tab: { id: 8 } },
+        })
+      return { translate, remember }
+    }
+
+    it("retries only the untranslated members of a full-length batch", async () => {
+      const { translate, remember } = await startPage()
+      runStreamTextInBackgroundMock
+        .mockResolvedValueOnce({
+          output: SEPARATED_BATCH_FORMAT.join([sentences[0]!, sentences[1]!, translations[2]!]),
+        })
+        .mockImplementation(async ({ prompt }: { prompt: string }) => ({
+          output: translations[sentences.indexOf(prompt)],
+        }))
+      expect(await Promise.all(sentences.map(translate))).toEqual(translations)
+      const calls = runStreamTextInBackgroundMock.mock.calls
+      expect(calls).toHaveLength(3)
+      expect(calls.slice(1).map(([request]) => request.prompt)).toEqual(
+        expect.arrayContaining(sentences.slice(0, 2)),
+      )
+      expect(new Set(calls.map(([request]) => request.requestId)).size).toBe(3)
+      expect(remember).toHaveBeenCalledTimes(3)
+      expect(translationCachePutMock).toHaveBeenCalledTimes(3)
+    })
+
+    it("repairs cached echoes and keeps genuine translations", async () => {
+      const { translate } = await startPage()
+      translationCacheGetMock.mockResolvedValueOnce({ translation: sentences[0]!.toUpperCase() })
+      runStreamTextInBackgroundMock.mockResolvedValueOnce({ output: translations[0] })
+      expect(await translate(sentences[0]!)).toBe(translations[0])
+      expect(translationCachePutMock).toHaveBeenCalledWith(
+        expect.objectContaining({ translation: translations[0] }),
+      )
+      translationCacheGetMock.mockResolvedValueOnce({ translation: translations[0] })
+      expect(await translate(sentences[0]!)).toBe(translations[0])
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("splits a collapsed private batch immediately without repeating the same request", async () => {
+      const { translate } = await startPage()
+      runStreamTextInBackgroundMock
+        .mockResolvedValueOnce({ output: translations[0] })
+        .mockImplementation(async ({ prompt }: { prompt: string }) => ({
+          output: translations[sentences.indexOf(prompt)],
+        }))
+      expect(await Promise.all(sentences.map(translate))).toEqual(translations)
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(4)
+      expect(getTranslatePromptMock).toHaveBeenCalledWith(
+        "Simplified Mandarin Chinese",
+        sentences[0],
+        expect.objectContaining({ fallbackEndonym: "简体中文" }),
+      )
+    })
+
+    it("never stores a second failed translation as a success", async () => {
+      const { translate, remember } = await startPage()
+      runStreamTextInBackgroundMock
+        .mockResolvedValueOnce({ output: NO_TRANSLATION_SENTINEL })
+        .mockResolvedValueOnce({ output: sentences[1] })
+      expect(await translate(sentences[1]!)).toBe("")
+      expect(runStreamTextInBackgroundMock).toHaveBeenCalledTimes(2)
+      expect(remember).not.toHaveBeenCalled()
+      expect(translationCachePutMock).not.toHaveBeenCalled()
+    })
+
+    it("leaves names, numbers and same-language passages alone", async () => {
+      const { translate } = await startPage()
+      for (const text of ["WebKit", "12:30", translations[0]!]) {
+        translationCacheGetMock.mockResolvedValueOnce({ translation: text })
+        expect(await translate(text)).toBe(text)
+      }
+      expect(runStreamTextInBackgroundMock).not.toHaveBeenCalled()
+    })
+  })
+
   // REA-99, through the real queue and the real hosted error mapping: the
   // server refuses a request id it has seen before with a 409 CONFLICT.
   describe("a Built-in AI request id the server has seen before", () => {

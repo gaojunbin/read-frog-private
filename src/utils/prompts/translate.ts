@@ -55,6 +55,7 @@ These mandatory rules override any conflicting instructions above:
 
 export interface TranslatePromptOptions<TContext = unknown> {
   isBatch?: boolean
+  fallbackEndonym?: string
   context?: TContext
   /**
    * Glossary entries the caller found in `input`. Only matched terms are ever
@@ -268,7 +269,21 @@ export function getTranslatePromptFromConfig(
     getContextTokenReplacement(WEB_CONTENT, context?.webContent, "No content available"),
     summary,
   ]
-  const system = renderSystemPromptBlocks([rules, template.metadata], replacements)
+  // On a single-passage retry, weak models can copy the metadata or treat a heading
+  // as a proper noun. Only shorten the default prompt when there is no page context.
+  const conciseFallback =
+    options?.fallbackEndonym &&
+    !options.isBatch &&
+    builtInPrompt?.id === DEFAULT_TRANSLATE_PROMPT_ID &&
+    !context?.webTitle &&
+    !context?.webSummary &&
+    !input.includes("<")
+  const system = renderSystemPromptBlocks(
+    conciseFallback
+      ? [`Translate into ${targetLang} (${options.fallbackEndonym}). Output only the translation.`]
+      : [rules, template.metadata],
+    replacements,
+  )
   const user = replacePromptTokens(template.prompt, replacements)
   const glossaryTerms = options?.glossaryTerms ?? []
   const passage = getSelectionContextPassage(options?.selectionContext)

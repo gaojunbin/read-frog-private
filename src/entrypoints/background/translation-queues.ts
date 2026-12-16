@@ -8,13 +8,14 @@ import type { MatchedTerm } from "@/utils/glossary/types"
 import type { PromptResolver } from "@/utils/host/translate/api/ai"
 import type { BatchFormat } from "@/utils/prompts/batch-format"
 import type { SerializableProviderRef } from "@/utils/providers/provider-ref"
-import { LANGUAGE_ENGLISH_NAMES } from "@read-frog/definitions"
+import { LANGUAGE_ENDONYMS, LANGUAGE_ENGLISH_NAMES } from "@read-frog/definitions"
 import { isLLMProviderConfig } from "@read-frog/providers"
 import { storage } from "#imports"
 import { putBatchRequestRecord } from "@/utils/batch-request-record"
 import { CONFIG_STORAGE_KEY, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { BATCH_TIMEOUT_PER_CHAR_MS, MAX_BATCH_EXTRA_TIMEOUT_MS } from "@/utils/constants/translate"
 import { getRandomUUID } from "@/utils/crypto-polyfill"
+import { isGatewayModel } from "@/utils/gateway/providers"
 import { Sha256Hex } from "@/utils/hash"
 import { executeTranslate } from "@/utils/host/translate/execute-translate"
 import { getTranslationDiagnostics } from "@/utils/hosted-ai/diagnostics"
@@ -110,6 +111,9 @@ async function executeQueuedTranslation<TContext>(
   const targetLangName = LANGUAGE_ENGLISH_NAMES[langConfig.targetCode]
   const { systemPromptBlocks, prompt, diagnostics } = await promptResolver(targetLangName, text, {
     isBatch: options.isBatch,
+    ...(!options.isBatch && route === "pageTranslation" && isGatewayModel(system.providerId)
+      ? { fallbackEndonym: LANGUAGE_ENDONYMS[langConfig.targetCode] }
+      : {}),
     context: options.context,
     glossaryTerms: options.glossaryTerms,
   })
@@ -347,11 +351,46 @@ async function createTranslationQueues<TContext>(config: TranslationQueueSetupCo
     maxRetries: 2,
     baseRetryDelayMs: 1_000,
   })
+  const executeIndividual = async (data: TranslateBatchData<TContext>) => {
+    const { text, langConfig, provider, hash, scheduleAt, context, scope, glossaryTerms } = data
+    // This individual fallback is its own model call, but any automatic
+    // retries of its RequestQueue thunk reuse the same idempotency key.
+    const hostedRequestId = getLocalProviderConfig(provider) ? undefined : getRandomUUID()
+    const thunk = async (signal?: AbortSignal) => {
+      const localProvider = getLocalProviderConfig(provider)
+      if (localProvider) {
+        await putBatchRequestRecord({ originalRequestCount: 1, providerConfig: localProvider })
+      }
+      return executeQueuedTranslation(text, langConfig, data, promptResolver, {
+        context,
+        signal,
+        hostedRequestId,
+        // The sender's own terms, NOT the batch union: this is one item again.
+        // Dropping them here would let a batch that fell back translate
+        // without the glossary and then cache that result under a hash taken
+        // over a prompt that HAD the terms in it — a mismatch that outlives
+        // the failure by a week.
+        glossaryTerms,
+      })
+    }
+    return requestQueue
+      .enqueue(thunk, scheduleAt, hash, scope ? [scope] : undefined, {
+        onRetry: logFirstBuiltInAiRetry(queueLog, hostedRequestId),
+      })
+      .catch(rethrowWithHostedRequestId(hostedRequestId))
+  }
   const batchQueue = new BatchQueue<TranslateBatchData<TContext>, string>({
     maxCharactersPerBatch,
     maxItemsPerBatch,
     batchDelay: 100,
-    maxRetries: 3,
+    // Small local models can deterministically drop the same separator on every attempt.
+    maxRetries: ({ provider, hostedFeature }) =>
+      hostedFeature === "pageTranslation" &&
+      isSerializedPageProvider(provider) &&
+      provider.kind === "system" &&
+      isGatewayModel(provider.providerId)
+        ? 0
+        : 3,
     enableFallbackToIndividual: true,
     // Narrow port, not the whole queue: while the rate limiter has no free
     // slot, pending batches keep filling to maxItems/maxChars instead of
@@ -411,34 +450,7 @@ async function createTranslationQueues<TContext>(config: TranslationQueueSetupCo
         })
         .catch(rethrowWithHostedRequestId(hostedRequestId))
     },
-    executeIndividual: async (data) => {
-      const { text, langConfig, provider, hash, scheduleAt, context, scope, glossaryTerms } = data
-      // This individual fallback is its own model call, but any automatic
-      // retries of its RequestQueue thunk reuse the same idempotency key.
-      const hostedRequestId = getLocalProviderConfig(provider) ? undefined : getRandomUUID()
-      const thunk = async (signal?: AbortSignal) => {
-        const localProvider = getLocalProviderConfig(provider)
-        if (localProvider) {
-          await putBatchRequestRecord({ originalRequestCount: 1, providerConfig: localProvider })
-        }
-        return executeQueuedTranslation(text, langConfig, data, promptResolver, {
-          context,
-          signal,
-          hostedRequestId,
-          // The sender's own terms, NOT the batch union: this is one item again.
-          // Dropping them here would let a batch that fell back translate
-          // without the glossary and then cache that result under a hash taken
-          // over a prompt that HAD the terms in it — a mismatch that outlives
-          // the failure by a week.
-          glossaryTerms,
-        })
-      }
-      return requestQueue
-        .enqueue(thunk, scheduleAt, hash, scope ? [scope] : undefined, {
-          onRetry: logFirstBuiltInAiRetry(queueLog, hostedRequestId),
-        })
-        .catch(rethrowWithHostedRequestId(hostedRequestId))
-    },
+    executeIndividual,
     onError: (error, context) => {
       // Turning page translation off cancels its batches on purpose: no failure to keep.
       if (isTranslationCancelledError(error)) return
@@ -450,7 +462,7 @@ async function createTranslationQueues<TContext>(config: TranslationQueueSetupCo
     },
   })
 
-  return { requestQueue, batchQueue }
+  return { requestQueue, batchQueue, executeIndividual }
 }
 
 /**

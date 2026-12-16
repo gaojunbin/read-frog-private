@@ -73,7 +73,7 @@ export interface BatchOptions<T, R> {
   maxCharactersPerBatch: number
   maxItemsPerBatch: number
   batchDelay: number
-  maxRetries?: number
+  maxRetries?: number | ((first: T) => number)
   enableFallbackToIndividual?: boolean
   dispatchGate?: DispatchGate
   getBatchKey: (data: T) => string
@@ -98,7 +98,7 @@ export class BatchQueue<T, R> {
   private maxCharactersPerBatch: number
   private maxItemsPerBatch: number
   private batchDelay: number
-  private maxRetries: number
+  private maxRetries: number | ((first: T) => number)
   private enableFallbackToIndividual: boolean
   private dispatchGate?: DispatchGate
   private getBatchKey: (data: T) => string
@@ -380,7 +380,9 @@ export class BatchQueue<T, R> {
       this.onError?.(err, { batchKey, retryCount, isFallback: false })
 
       // Only retry on count mismatch errors (LLM returned wrong number of results)
-      if (retryCount < this.maxRetries && err instanceof BatchCountMismatchError) {
+      const limit =
+        typeof this.maxRetries === "function" ? this.maxRetries(tasks[0]!.data) : this.maxRetries
+      if (retryCount < limit && err instanceof BatchCountMismatchError) {
         const delay = this.calculateBackoffDelay(retryCount)
         await this.sleep(delay)
         // During the backoff this batch lived in NO cancellable structure
@@ -403,7 +405,7 @@ export class BatchQueue<T, R> {
         // Same gate before the per-item fallback: the failed attempt's provider
         // call may have straddled the cancel.
         if (this.rejectIfAllScopesCancelled(tasks, meta)) return
-        return this.executeFallbackIndividual(tasks, batchKey)
+        return this.executeFallbackIndividual(tasks, batchKey, retryCount)
       }
 
       tasks.forEach((task) => task.reject(err))
@@ -424,7 +426,11 @@ export class BatchQueue<T, R> {
     return true
   }
 
-  private async executeFallbackIndividual(tasks: BatchTask<T, R>[], batchKey: string) {
+  private async executeFallbackIndividual(
+    tasks: BatchTask<T, R>[],
+    batchKey: string,
+    retryCount: number,
+  ) {
     await Promise.allSettled(
       tasks.map(async (task) => {
         try {
@@ -435,7 +441,7 @@ export class BatchQueue<T, R> {
           task.resolve(result)
         } catch (error) {
           const err = error as Error
-          this.onError?.(err, { batchKey, retryCount: this.maxRetries, isFallback: true })
+          this.onError?.(err, { batchKey, retryCount, isFallback: true })
           task.reject(err)
         }
       }),

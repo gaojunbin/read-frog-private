@@ -9,6 +9,10 @@ import {
 const standard = getBuiltInAiProviderId("private-standard")
 const advanced = getBuiltInAiProviderId("private-advanced")
 
+export function isGatewayModel(providerId: string) {
+  return providerId === standard || providerId === advanced
+}
+
 function portableEndpoint(value: string) {
   if (!URL.canParse(value)) return ""
   const url = new URL(value)

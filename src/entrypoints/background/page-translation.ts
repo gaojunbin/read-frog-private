@@ -2,11 +2,14 @@ import type { WebPagePromptContext } from "@/types/content"
 import type TranslationCache from "@/utils/db/dexie/tables/translation-cache"
 import type { TranslationResult } from "@/utils/gateway/types"
 import type { SerializableProviderRef } from "@/utils/providers/provider-ref"
+import { isSameLanguage } from "@read-frog/definitions"
 import { isLLMProviderConfig } from "@read-frog/providers"
 import { browser } from "#imports"
 import { isNoTranslationSentinel } from "@/utils/constants/prompt"
+import { detectLanguage } from "@/utils/content/language"
 import { cleanText } from "@/utils/content/utils"
 import { db } from "@/utils/db/dexie/db"
+import { isGatewayModel } from "@/utils/gateway/providers"
 import { Sha256Hex } from "@/utils/hash"
 import { executeTranslate } from "@/utils/host/translate/execute-translate"
 import {
@@ -18,12 +21,15 @@ import {
   auditInlineAtomTokens,
   hasInlineAtomTokens,
 } from "@/utils/host/translate/inline-atom-tokens"
+import { MIN_LENGTH_FOR_TARGET_LANG_DETECTION } from "@/utils/host/translate/target-language-skip"
+import { normalizeForComparison } from "@/utils/host/translate/text-preparation"
 import { normalizePromptContextValue } from "@/utils/host/translate/translate-text"
 import { validateProviderHostedFeature } from "@/utils/hosted-ai/routing"
 import { createLogger } from "@/utils/logging/logger"
 import { onMessage } from "@/utils/message"
 import { getTranslatePrompt } from "@/utils/prompts/translate"
 import { canProviderRefGenerateText } from "@/utils/providers/provider-ref"
+import { canWriteText } from "@/utils/read-aloud/language"
 import { TranslationCancelledError } from "@/utils/request/cancellation"
 import { getOrGenerateTranslationContextSummary } from "./translation-context-summary"
 import {
@@ -81,7 +87,7 @@ export function setupPageTranslationHandlers(
 
   onMessage("enqueueTranslateRequest", async (message) => {
     const routing = getQueuedTranslationRouting(message.data)
-    const { requestQueue, batchQueue } = await queuesPromise
+    const { requestQueue, batchQueue, executeIndividual } = await queuesPromise
     const {
       data: {
         text,
@@ -102,6 +108,34 @@ export function setupPageTranslationHandlers(
       },
     } = message
     const scope = buildTranslationScopeKey(message.sender, sessionId)
+    const privatePage =
+      providerRef.kind === "system" &&
+      isGatewayModel(providerRef.providerId) &&
+      routing.hostedFeature === "pageTranslation"
+
+    // A model can preserve every separator but copy some paragraphs verbatim.
+    // Names, protected terms and text already in the target language can legitimately match.
+    async function missedPassage(translation: string) {
+      if (
+        translation.trim() &&
+        !isNoTranslationSentinel(translation) &&
+        normalizeForComparison(translation) !== normalizeForComparison(text)
+      )
+        return false
+      if (
+        URL.canParse(text) ||
+        glossaryTerms?.some((term) => term.keepOriginal && term.source === text)
+      )
+        return false
+      const words = new Intl.Segmenter(undefined, { granularity: "word" }).segment(text)
+      if (Array.from(words).filter((word) => word.isWordLike).length < 3) return false
+      if (!canWriteText(langConfig.targetCode, text)) return true
+      const detected = await detectLanguage(text, {
+        minLength: MIN_LENGTH_FOR_TARGET_LANG_DETECTION,
+      })
+      return detected !== null && !isSameLanguage(detected, langConfig.targetCode)
+    }
+
     function remember(translation: string) {
       if (!translation || isNoTranslationSentinel(translation)) return
       rememberTranslation?.(
@@ -118,9 +152,11 @@ export function setupPageTranslationHandlers(
 
     // Check cache first — unless the user asked for a fresh translation. The
     // existing entry is left untouched unless the fresh request succeeds below.
+    let retryCachedPassage = false
     if (hash && !forceRetranslation) {
       const cached = await getValidatedCachedTranslation(hash, text, validateHtmlAttributeMarkers)
-      if (cached) {
+      if (cached && privatePage) retryCachedPassage = await missedPassage(cached.translation)
+      if (cached && !retryCachedPassage) {
         // A "no translation needed" answer is cached like any other, so one
         // wrong verdict keeps a paragraph untranslated until the entry expires.
         // Debug only: it comes back on every visit, and the page's own summary
@@ -163,7 +199,13 @@ export function setupPageTranslationHandlers(
         glossaryRevision,
         scope,
       }
-      result = await batchQueue.enqueue(data)
+      result = retryCachedPassage ? await executeIndividual(data) : await batchQueue.enqueue(data)
+      if (privatePage && (await missedPassage(result))) {
+        if (retryCachedPassage) return ""
+        if (scope && cancelledScopes.has(scope)) throw new TranslationCancelledError(scope)
+        result = await executeIndividual(data)
+        if (await missedPassage(result)) return ""
+      }
     } else {
       const localProvider = getLocalProviderConfig(providerRef)
       if (!localProvider) {
