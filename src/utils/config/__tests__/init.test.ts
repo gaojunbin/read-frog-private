@@ -1,5 +1,9 @@
 import type { Config } from "@/types/config/config"
-import { DEFAULT_BUILT_IN_AI_PROVIDER_ID, isAPIProviderConfig } from "@read-frog/providers"
+import {
+  DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+  GOOGLE_TRANSLATE_PROVIDER_ID,
+  isAPIProviderConfig,
+} from "@read-frog/providers"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { buildAllBetaFeaturesConfig } from "@/utils/beta-features"
 import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
@@ -128,21 +132,24 @@ describe("initializeConfig", () => {
     )
   })
 
-  it("starts every translate feature on Built-in AI's default model", async () => {
+  it.each([
+    ["chrome", DEFAULT_BUILT_IN_AI_PROVIDER_ID],
+    ["firefox", DEFAULT_BUILT_IN_AI_PROVIDER_ID],
+    ["safari", GOOGLE_TRANSLATE_PROVIDER_ID],
+  ])("starts each translation feature with the default for %s", async (browser, providerId) => {
+    vi.stubEnv("BROWSER", browser)
     getItemMock.mockResolvedValueOnce(null)
     getMetaMock.mockResolvedValueOnce(null)
 
     const { initializeConfig } = await import("../init")
-    const { isFreshInstall } = await initializeConfig()
-
-    expect(isFreshInstall).toBe(true)
-    const freshConfig = setItemMock.mock.calls[0]?.[1] as Config
-    expect(translateProviderIdsOf(freshConfig)).toEqual([
-      DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-      DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-      DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-      DEFAULT_BUILT_IN_AI_PROVIDER_ID,
-    ])
+    try {
+      const { isFreshInstall } = await initializeConfig()
+      expect(isFreshInstall).toBe(true)
+      const freshConfig = setItemMock.mock.calls[0]?.[1] as Config
+      expect(translateProviderIdsOf(freshConfig)).toEqual(Array(4).fill(providerId))
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it("does not report a fresh install when a stored config is reused", async () => {

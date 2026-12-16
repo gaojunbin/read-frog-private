@@ -689,10 +689,7 @@ export class PageTranslationManager implements IPageTranslationManager {
     }
     this.titleTranslationEnabled = config.pageTranslation.page.translateTitle
 
-    // The website's guide is read before anyone has logged in, while a fresh install
-    // translates pages with Built-in AI, which needs an account. There, page translation
-    // runs on the machine translator this network reaches instead, without touching the
-    // config.
+    // The guide runs before sign-in, even when the configured provider requires an account.
     const guideProviderId = isGuideStepUrl(window.location.href)
       ? await sendMessage("getFreeTranslateProviderId").catch(() => MICROSOFT_TRANSLATE_PROVIDER_ID)
       : null

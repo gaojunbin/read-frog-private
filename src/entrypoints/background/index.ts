@@ -86,10 +86,8 @@ export default defineBackground({
 
       // Deliberately last: probing Google Translate can hang for seconds on networks that
       // block it, and nothing above should wait for that. Awaiting inside the listener
-      // keeps the service worker alive until the probe settles. A fresh config translates
-      // with Built-in AI, which a guest cannot run, so the guide tab opened above and the
-      // guest's sign-in prompt both need the free provider soon: probe now, while the user
-      // reads the guide, rather than when they first click translate.
+      // keeps the service worker alive until the probe settles. The guide and the guest's
+      // sign-in prompt can both use the free provider as soon as the user clicks translate.
       if (await isFreshInstalledConfig()) {
         await getFreeTranslateProviderId()
       }

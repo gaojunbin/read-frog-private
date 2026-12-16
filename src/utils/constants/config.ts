@@ -10,6 +10,7 @@ import {
   DEFAULT_CHAT_PROVIDER_ID,
   DEFAULT_PROVIDER_CONFIG,
   DEFAULT_PROVIDER_CONFIG_LIST,
+  GOOGLE_TRANSLATE_PROVIDER_ID,
   MICROSOFT_TRANSLATE_PROVIDER_ID,
 } from "@read-frog/providers"
 import { FLOATING_BUTTON_TOOL_IDS } from "@/types/config/floating-button"
@@ -398,28 +399,27 @@ export const DEFAULT_CONFIG: Config = {
   },
 }
 
-/**
- * A fresh install translates pages, selections, inputs and video subtitles with Built-in AI,
- * on its default model. A guest cannot run it there: the first try asks them to log in, or
- * to switch to a machine translator that needs no account. Note suggestions and language
- * detection keep their defaults. Existing configs never read this: they keep the providers
- * they have.
- */
 export function buildFreshDefaultConfig(): Config {
+  // On Safari the hosted AI sign-in check can fail before a guest gets the option
+  // to switch to a free translator. New installs must work before either login.
+  const translationProviderId =
+    import.meta.env.BROWSER === "safari"
+      ? GOOGLE_TRANSLATE_PROVIDER_ID
+      : DEFAULT_BUILT_IN_AI_PROVIDER_ID
   return {
     ...DEFAULT_CONFIG,
     providersConfig: buildDefaultProviderConfigList(),
     pageTranslation: {
       ...DEFAULT_CONFIG.pageTranslation,
-      providerId: DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+      providerId: translationProviderId,
     },
     inputTranslation: {
       ...DEFAULT_CONFIG.inputTranslation,
-      providerId: DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+      providerId: translationProviderId,
     },
     videoSubtitles: {
       ...DEFAULT_CONFIG.videoSubtitles,
-      providerId: DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+      providerId: translationProviderId,
     },
     selectionToolbar: {
       ...DEFAULT_CONFIG.selectionToolbar,
@@ -427,7 +427,7 @@ export function buildFreshDefaultConfig(): Config {
         ...DEFAULT_CONFIG.selectionToolbar.features,
         translate: {
           ...DEFAULT_CONFIG.selectionToolbar.features.translate,
-          providerId: DEFAULT_BUILT_IN_AI_PROVIDER_ID,
+          providerId: translationProviderId,
         },
       },
       builtInActions: {

@@ -29,6 +29,11 @@ const monorepoRoot = process.env.WXT_MONOREPO_PATH
   ? path.resolve(process.env.WXT_MONOREPO_PATH)
   : path.resolve(__dirname, "../read-frog-monorepo")
 
+// WebKit rejects the entire resource entry when a match uses the file scheme.
+function webResourceMatches(browser: string) {
+  return browser === "safari" ? ["*://*/*"] : ["*://*/*", "file:///*"]
+}
+
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: "src",
@@ -65,7 +70,6 @@ export default defineConfig({
       "alarms",
       "cookies",
       "contextMenus",
-      // Safari opens the panel tools in a regular extension tab.
       ...(browser !== "safari" ? ["identity"] : []),
       "scripting",
       "webNavigation",
@@ -91,7 +95,7 @@ export default defineConfig({
     web_accessible_resources: [
       {
         resources: ["assets/*.png", "assets/*.svg", "assets/*.webp"],
-        matches: ["*://*/*", "file:///*"],
+        matches: webResourceMatches(browser),
       },
       // The shared content runtime the loader content script imports, and its
       // chunks. No `use_dynamic_url`: Chrome 130 and 131 block a content
@@ -101,7 +105,7 @@ export default defineConfig({
       // relative imports against the extension's static id.
       {
         resources: [`${CONTENT_RUNTIME_NAME}.js`, `${CONTENT_RUNTIME_NAME}/*`],
-        matches: ["*://*/*", "file:///*"],
+        matches: webResourceMatches(browser),
       },
     ],
     // Firefox-specific settings for MV3
