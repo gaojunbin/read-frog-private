@@ -112,9 +112,11 @@ test("validates document limits, request format, and extension preflights", asyn
   await call("PUT", "/v1/sync", { status: 404 })
   await call("OPTIONS", "/api/account/snapshot", { headers: { Origin: "safari-web-extension://1234-5678" }, status: 204 })
   await call("POST", "/api/identity/sign-in/email", { data: credentials(), headers: { "Content-Type": "text/plain" }, status: 415 })
-  await call("POST", "/api/identity/sign-in/email", { data: "a".repeat(5000), status: 413 })
+  await call("POST", "/api/identity/sign-in/email", { data: "a".repeat(1024 * 1024), status: 413 })
   await call("POST", "/api/identity/sign-up/email", { data: credentials("broken"), status: 400 })
-  await call("POST", "/api/identity/sign-up/email", { data: { ...credentials(), password: "short" }, status: 400 })
+  for (const password of ["", null, 123, undefined]) {
+    await call("POST", "/api/identity/sign-up/email", { data: { ...credentials(), password }, status: 400 })
+  }
   await get(undefined, 0, 401)
   const { token } = await register()
   await get(token, "abc", 400)

@@ -1,3 +1,9 @@
+## Safari 私有版
+
+先按[私有网关部署指南](../../gateway/README.md)部署或更新网关。Mac 安装 Xcode、Node.js 24 和 pnpm 后，在仓库的 `safari` 目录运行 `pnpm install --frozen-lockfile` 和 `pnpm package:safari`。在 Xcode 打开 `.output/apple/ReadFrog/ReadFrog.xcodeproj`，选择 macOS 或 iOS 方案，配置应用与扩展的签名后运行。
+
+Mac 打开 ReadFrog，点「打开 Safari 设置」启用扩展。iPhone 和 iPad 在「设置 → App → Safari 浏览器 → 扩展」中启用。允许扩展访问网关和待翻译网站。进入「账号与用量」填写网关地址。已有账号先用密码登录，再点「绑定 Google 账号」。新账号可直接选择「使用 Google 登录」，注册权限由网关管理。
+
 <div align="center"><a name="readme-top"></a>
 
 [![Read Frog banner][image-banner]][website]

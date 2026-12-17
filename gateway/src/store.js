@@ -1,6 +1,5 @@
 import { DatabaseSync } from "node:sqlite"
 import { randomBytes, randomUUID, createHash } from "node:crypto"
-import { MAX_SIGNED_IN_SESSIONS } from "@read-frog/definitions"
 import { requireValue } from "./errors.js"
 
 const tokenHash = token => createHash("sha256").update(token).digest("hex")
@@ -34,6 +33,12 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       last_login_at INTEGER NOT NULL,
       revision INTEGER NOT NULL DEFAULT 0
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS google_identities (
+      subject TEXT PRIMARY KEY,
+      account_id TEXT UNIQUE NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      wrapped_key BLOB NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS sessions (
       digest TEXT PRIMARY KEY,
       account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -41,6 +46,7 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       expires_at INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account_id, expires_at);
     CREATE TABLE IF NOT EXISTS plans (
       account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
       plan TEXT NOT NULL CHECK(plan IN ('free', 'pro', 'ultra')),
@@ -91,12 +97,28 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       revision = excluded.revision, payload = excluded.payload
   `)
 
+  function bindGoogle(id, { subject, email, wrappedKey }) {
+    const existing = readAccount.get(email)
+    requireValue(!existing || existing.id === id, 409, "google_conflict")
+    const result = db.prepare(`
+      INSERT INTO google_identities(subject, account_id, email, wrapped_key)
+      VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING
+    `).run(subject, id, email, wrappedKey)
+    requireValue(result.changes === 1, 409, "google_conflict")
+  }
+
   return {
     db,
     transaction: operation => transaction(db, operation),
     close: () => db.close(),
     health: () => db.prepare("SELECT 1 FROM accounts LIMIT 1").get(),
     lookup: email => readAccount.get(email),
+    googleAccount: subject => db.prepare(`
+      SELECT a.id, a.email, g.wrapped_key AS wrappedKey FROM google_identities g
+      JOIN accounts a ON a.id = g.account_id WHERE g.subject = ?
+    `).get(subject),
+    googleEmail: id => db.prepare("SELECT email FROM google_identities WHERE account_id = ?").get(id)?.email,
+    bindGoogle: (id, identity) => transaction(db, () => bindGoogle(id, identity)),
     authenticate(token) {
       const now = Date.now()
       const session = accountByToken.get(tokenHash(token), now)
@@ -159,6 +181,7 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
           `).run(id, email, registration.salt, registration.verifier, now, now)
           requireValue(created.changes === 1, 409, "email_in_use")
+          if (registration.google) bindGoogle(id, registration.google)
         } else {
           db.prepare("UPDATE accounts SET last_login_at = ? WHERE id = ?").run(now, id)
         }
@@ -166,10 +189,6 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
         const sessionId = randomUUID()
         db.prepare(`INSERT INTO sessions(digest, account_id, created_at, expires_at, public_id, user_agent, last_seen)
           VALUES (?, ?, ?, ?, ?, ?, ?)`).run(tokenHash(token), id, now, expiresAt, sessionId, userAgent, now)
-        db.prepare(`DELETE FROM sessions WHERE account_id = ? AND public_id IN (
-          SELECT public_id FROM sessions WHERE account_id = ? AND public_id != ?
-          ORDER BY last_seen DESC, rowid DESC LIMIT -1 OFFSET ?
-        )`).run(id, id, sessionId, MAX_SIGNED_IN_SESSIONS - 1)
         return { id, email, token, sessionId, expiresAt }
       })
     },

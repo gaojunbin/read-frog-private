@@ -4,6 +4,16 @@ import { GatewayError } from "./types"
 
 const encoder = new TextEncoder()
 
+export async function importSyncKey(encoded: string | undefined) {
+  if (!encoded || !/^[A-Za-z0-9+/]{43}=$/.test(encoded)) throw new GatewayError("googleKey")
+  const bytes = base64ToBytes(encoded)
+  try {
+    return await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"])
+  } finally {
+    bytes.fill(0)
+  }
+}
+
 export async function deriveKey(password: string, accountId: string): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
     "deriveKey",

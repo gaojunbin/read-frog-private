@@ -23,43 +23,58 @@ function charge(buckets, key, limit) {
   buckets.set(key, { count: 1, until: now + 60_000 })
 }
 
+export function normalizeEmail(value) {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : ""
+  requireValue(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email), 400, "invalid_email")
+  return email
+}
+
 export function createAuth(store, { allowRegistration, trustProxy, registrationEmails }) {
   const buckets = new Map()
   let pending = 0
 
-  return async function signIn(req, body, register) {
+  function rateLimit(req) {
     const forwarded = req.headers["x-real-ip"]
     const address = trustProxy && typeof forwarded === "string" && isIP(forwarded)
       ? forwarded
       : req.socket.remoteAddress
     charge(buckets, "ip:" + address, 60)
-    requireValue(!register || allowRegistration, 403, "registration_closed")
+  }
 
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
-    if (register && registrationEmails?.size) {
-      requireValue(registrationEmails.has(email), 403, "registration_closed")
-    }
-    requireValue(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email), 400, "invalid_email")
-    const { password } = body
-    requireValue(typeof password === "string" && password.length >= 10 && password.length <= 256,
-      400, "invalid_password")
+  function registrationPolicy(email) {
+    requireValue(allowRegistration && (!registrationEmails?.size || registrationEmails.has(email)),
+      403, "registration_closed")
+    return { firstOnly: allowRegistration === "first" }
+  }
+
+  async function credentials(email, password, register = false) {
+    requireValue(typeof password === "string" && password.length > 0, 400, "invalid_password")
     charge(buckets, "user:" + email, 12)
     requireValue(pending < 4, 429, "rate_limited")
 
     // Use the same cost for unknown accounts. A new salt belongs to one registration only.
     const account = register ? undefined : store.lookup(email)
-    const salt = register ? randomBytes(16) : account?.salt ?? fallbackSalt
+    const salt = register ? randomBytes(16) : account?.salt.length ? account.salt : fallbackSalt
     pending++
     try {
       const verifier = await derive(password, salt, 64, options)
-      const userAgent = req.headers["user-agent"]?.slice(0, 512)
-      if (register) return store.signIn(email, null, {
-        salt, verifier, firstOnly: allowRegistration === "first",
-      }, userAgent)
-      requireValue(account && timingSafeEqual(verifier, account.verifier), 401, "invalid_credentials")
-      return store.signIn(email, account.id, undefined, userAgent)
+      if (register) return { salt, verifier }
+      requireValue(account?.verifier.length === verifier.length && timingSafeEqual(verifier, account.verifier),
+        401, "invalid_credentials")
+      return { id: account.id }
     } finally {
       pending--
     }
   }
+
+  async function signIn(req, body, register) {
+    rateLimit(req)
+    const email = normalizeEmail(body.email)
+    const policy = register ? registrationPolicy(email) : undefined
+    const verified = await credentials(email, body.password, register)
+    return store.signIn(email, verified.id, register ? { ...verified, ...policy } : undefined,
+      req.headers["user-agent"]?.slice(0, 512))
+  }
+
+  return { signIn, rateLimit, registrationPolicy, credentials }
 }

@@ -29,5 +29,5 @@ export async function startGateway(t, options = {}) {
     assert.ok(session.token)
     return { ...session, credentials, rpc: client(session.token) }
   }
-  return { call, client, register }
+  return { base, call, client, register }
 }

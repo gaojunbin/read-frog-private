@@ -26,6 +26,24 @@ function serviceURL(value, name) {
   return address
 }
 
+function googleSettings(env) {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim()
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim()
+  const origin = serviceURL(env.GOOGLE_ORIGIN, "GOOGLE_ORIGIN")
+  const syncKey = env.GOOGLE_SYNC_KEY?.trim()
+  if (!clientId && !clientSecret && !origin && !syncKey) return undefined
+  if (!clientId || !clientSecret || !origin || !syncKey) {
+    throw new Error("Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ORIGIN and GOOGLE_SYNC_KEY together")
+  }
+  const url = new URL(origin)
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+  if (url.origin !== origin || (!local && url.protocol !== "https:")) {
+    throw new Error("GOOGLE_ORIGIN must be the public HTTPS origin of the gateway")
+  }
+  if (!/^[a-f0-9]{64}$/i.test(syncKey)) throw new Error("GOOGLE_SYNC_KEY must be 32 bytes in hex")
+  return { clientId, clientSecret, origin, syncKey: Buffer.from(syncKey, "hex") }
+}
+
 function optionalServices(env, standard) {
   let speech
   if (env.SPEECH_MODEL?.trim()) {
@@ -65,6 +83,7 @@ export function settings(env) {
   if (advanced && !standard) throw new Error("Set AI_MODEL before AI_ADVANCED_MODEL")
   return {
     defaultPlan: values.DEFAULT_PLAN,
+    google: googleSettings(env),
     services: optionalServices(env, standard),
     dailyLimit: values.AI_DAILY_LIMIT,
     maxOutputTokens: values.AI_MAX_OUTPUT_TOKENS,

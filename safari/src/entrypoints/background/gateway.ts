@@ -13,8 +13,8 @@ import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_STORAGE_KEY } from "@/utils/constants/config"
 import { GLOSSARY_REVISION_KEY } from "@/utils/constants/glossary"
 import { db } from "@/utils/db/dexie/db"
-import { authenticate, gatewayOrigin, revoke } from "@/utils/gateway/client"
-import { deriveKey } from "@/utils/gateway/encryption"
+import { authenticate, gatewayOrigin, linkGoogle, revoke } from "@/utils/gateway/client"
+import { deriveKey, importSyncKey } from "@/utils/gateway/encryption"
 import { readGatewayStatus, recordTranslation } from "@/utils/gateway/local"
 import { guestTranslators } from "@/utils/gateway/providers"
 import { replaceAccount, syncDevice } from "@/utils/gateway/sync"
@@ -105,13 +105,18 @@ async function connect(
   const origin = gatewayOrigin(action.origin)
   const email = action.email.trim().toLowerCase()
   if (previous?.session) throw new GatewayError("busy")
-  const different = !!previous && (previous.origin !== origin || previous.email !== email)
+  const different =
+    !!previous &&
+    (previous.origin !== origin ||
+      previous.email !== email ||
+      (action.type === "google" && previous.accountId !== action.accountId))
   if (different && !action.replace) throw new GatewayError("switch")
-  const { id, token, expiresAt } = await authenticate(action)
+  const { id, token, expiresAt, syncKey } = await authenticate(action)
   try {
     const replacing = different || (!!previous && previous.accountId !== id) || previous?.replacing
     if (replacing && !action.replace && !previous?.replacing) throw new GatewayError("switch")
-    const key = await deriveKey(action.password, id)
+    const key =
+      action.type === "google" ? await importSyncKey(syncKey) : await deriveKey(action.password, id)
     const device: GatewayDevice = {
       id: "device",
       origin,
@@ -145,21 +150,24 @@ async function run(action: GatewayAction): Promise<GatewayIssue | null> {
     await revoke(origin, session.token)
     return null
   }
-  if (action.type === "login" || action.type === "register") {
-    device = await connect(action, device)
-  }
+  if (
+    action.type === "linkGoogle" &&
+    (!device?.session || device.accountId !== action.accountId || device.origin !== action.origin)
+  )
+    throw new GatewayError("expired")
+  const signingIn = "email" in action
+  if (signingIn) device = await connect(action, device)
   if (!device?.session) return null
   if (action.type === "clearHistory") await db.translationHistory.clear()
   try {
+    if (action.type === "linkGoogle") {
+      await linkGoogle(action, device.session.token)
+      return null
+    }
     if (!(await browser.alarms.get(ALARM))) {
       await browser.alarms.create(ALARM, { periodInMinutes: 3 })
     }
-    if (
-      action.type === "login" ||
-      action.type === "register" ||
-      !device.managed ||
-      (action.type === "sync" && action.refresh)
-    ) {
+    if (signingIn || !device.managed || (action.type === "sync" && action.refresh)) {
       await loadModels(device).catch(() => {})
     }
     await syncDevice(device, action.type === "sync" ? action.prefer : undefined)
@@ -168,10 +176,10 @@ async function run(action: GatewayAction): Promise<GatewayIssue | null> {
   } catch (error) {
     const issue = error instanceof GatewayError ? error.issue : "failed"
     if (issue === "expired") await disconnect(device, true)
-    else await db.gatewayDevice.update("device", { issue })
+    else if (action.type !== "linkGoogle") await db.gatewayDevice.update("device", { issue })
     return issue
   } finally {
-    if (action.type === "login" || action.type === "register") await accountChanged()
+    if (signingIn) await accountChanged()
   }
 }
 

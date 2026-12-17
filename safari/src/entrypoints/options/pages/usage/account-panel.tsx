@@ -1,6 +1,8 @@
 import type { GatewayAction, GatewayIssue, GatewayStatus } from "@/utils/gateway/types"
+import { IconBrandGoogle } from "@tabler/icons-react"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { z } from "zod"
 import { PlanBadge } from "@/components/badges/plan-badge"
 import { useHostedAiStatus } from "@/components/llm-providers/use-hosted-ai-status"
 import { Button } from "@/components/ui/base-ui/button"
@@ -10,13 +12,59 @@ import { AiSubtitlesUsage } from "@/components/usage/ai-subtitles-usage"
 import { BuiltInAiUsage } from "@/components/usage/built-in-ai-usage"
 import { useUserAccountMenu } from "@/components/user-account-menu/shared"
 import { PRESET_GATEWAY } from "@/env/private"
+import { authClient } from "@/utils/auth/auth-client"
+import { authorizeGoogle } from "@/utils/gateway/google"
 import { serviceAvailable } from "@/utils/gateway/services"
+import { GatewayError } from "@/utils/gateway/types"
 import { i18n } from "@/utils/i18n"
 import { onMessage, sendMessage } from "@/utils/message"
 import { SignedInBrowsersButton } from "./signed-in-browsers"
 
 const PREFIX = "options.preference.config.gateway"
 const CLOUD = "options.preference.config.cloudSync"
+const googleProfile = z.object({ google: z.object({ email: z.string().nullable() }) })
+type PendingLink = Omit<Extract<GatewayAction, { type: "linkGoogle" }>, "password"> & {
+  email: string
+}
+
+function ConfirmGoogleLink({
+  link,
+  confirm,
+  cancel,
+}: {
+  link: PendingLink
+  confirm: (password: string) => void
+  cancel: () => void
+}) {
+  return (
+    <form
+      className="grid gap-2 rounded-lg border p-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const password = new FormData(event.currentTarget).get("password")
+        if (typeof password === "string" && password) confirm(password)
+      }}
+    >
+      <p className="wrap-anywhere">{i18n.t(`${PREFIX}.googleConfirm`, [link.email])}</p>
+      <label className="grid gap-1.5">
+        {i18n.t(`${PREFIX}.password`)}
+        <Input
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          className="max-md:h-10 max-md:text-base"
+          required
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit">{i18n.t(`${PREFIX}.googleLink`)}</Button>
+        <Button type="button" variant="outline" onClick={cancel}>
+          {i18n.t("errorRecovery.resetDialog.cancel")}
+        </Button>
+      </div>
+    </form>
+  )
+}
 
 function History({
   device,
@@ -86,7 +134,14 @@ export function AccountPanel() {
     meta: { suppressToast: true },
   })
   const [issue, setIssue] = useState<GatewayIssue | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [working, setWorking] = useState(false)
+  const [authorization, setAuthorization] = useState<AbortController | null>(null)
+  const [pendingLink, setPendingLink] = useState<PendingLink | null>(null)
+  const address = useRef<HTMLInputElement>(null)
+  const busy = working || !!authorization
+  const google =
+    user && user.email === device?.email ? googleProfile.safeParse(user).data?.google : undefined
+  useEffect(() => () => authorization?.abort(), [authorization])
   useEffect(
     () =>
       onMessage("gatewayChanged", () => {
@@ -97,24 +152,48 @@ export function AccountPanel() {
 
   async function run(action: GatewayAction) {
     if (busy) return
-    setBusy(true)
+    setWorking(true)
     setIssue(null)
     try {
       const result = await sendMessage("gatewayAction", action)
-      if (result === "switch" && "password" in action) {
+      if (result === "switch" && "email" in action) {
         if (window.confirm(i18n.t(`${PREFIX}.errors.switch`))) {
           setIssue(await sendMessage("gatewayAction", { ...action, replace: true }))
         }
+      } else if (action.type === "linkGoogle") {
+        setIssue(result)
+        if (!result) authClient.$store.notify("$sessionSignal")
       } else if (!device?.signedIn || action.type === "logout") {
         setIssue(result)
       }
     } catch {
       setIssue("failed")
     } finally {
-      if (action.type === "logout") setIncludeHistory(false)
+      if (action.type === "logout") {
+        setPendingLink(null)
+        setIncludeHistory(false)
+      }
       await refetch()
       if (action.type !== "clearHistory") void queryClient.invalidateQueries()
-      setBusy(false)
+      setWorking(false)
+    }
+  }
+
+  async function startGoogle(origin: string, mode: "link" | "login") {
+    if (busy) return
+    const controller = new AbortController()
+    setAuthorization(controller)
+    setIssue(null)
+    try {
+      const verified = await authorizeGoogle(origin, mode, controller.signal)
+      if (!verified || controller.signal.aborted) return
+      if (verified.type === "google") await run(verified)
+      else if (user) setPendingLink({ ...verified, accountId: user.id })
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setIssue(error instanceof GatewayError ? error.issue : "googleFailed")
+    } finally {
+      setAuthorization(null)
     }
   }
 
@@ -133,7 +212,7 @@ export function AccountPanel() {
                   </div>
                   <p className="text-muted-foreground">{device.origin}</p>
                   <p className="text-xs text-muted-foreground" role="status">
-                    {busy
+                    {working
                       ? i18n.t(`${CLOUD}.syncing`)
                       : device.syncedAt
                         ? i18n.t(`${CLOUD}.lastSync`, [new Date(device.syncedAt).toLocaleString()])
@@ -154,6 +233,41 @@ export function AccountPanel() {
                   </Button>
                 </div>
               </div>
+              {user &&
+                google &&
+                device.origin &&
+                (google.email ? (
+                  <p className="wrap-anywhere text-muted-foreground" role="status">
+                    {i18n.t(`${PREFIX}.googleLinked`, [google.email])}
+                  </p>
+                ) : pendingLink?.accountId === user.id && pendingLink.origin === device.origin ? (
+                  <ConfirmGoogleLink
+                    link={pendingLink}
+                    cancel={() => setPendingLink(null)}
+                    confirm={(password) => {
+                      if (busy) return
+                      setPendingLink(null)
+                      void run({
+                        type: "linkGoogle",
+                        accountId: pendingLink.accountId,
+                        origin: pendingLink.origin,
+                        grant: pendingLink.grant,
+                        password,
+                      })
+                    }}
+                  />
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-fit"
+                    disabled={busy}
+                    onClick={() => void startGoogle(device.origin ?? "", "link")}
+                  >
+                    <IconBrandGoogle aria-hidden />
+                    {i18n.t(`${PREFIX}.googleLink`)}
+                  </Button>
+                ))}
               {user?.email === device.email && status && (
                 <div className="space-y-2 border-y py-3">
                   {status.models.length ? (
@@ -209,6 +323,8 @@ export function AccountPanel() {
                   {i18n.t(`${PREFIX}.address`)}
                   <Input
                     name="origin"
+                    ref={address}
+                    readOnly={busy}
                     defaultValue={device.origin ?? PRESET_GATEWAY}
                     inputMode="url"
                     placeholder="https://frog.example.com"
@@ -236,8 +352,6 @@ export function AccountPanel() {
                     <Input
                       name="password"
                       type="password"
-                      minLength={10}
-                      maxLength={256}
                       autoComplete="current-password"
                       required
                     />
@@ -250,10 +364,32 @@ export function AccountPanel() {
                   <Button type="submit" value="register" disabled={busy} variant="outline">
                     {i18n.t(`${PREFIX}.register`)}
                   </Button>
-                  {busy && <span role="status">{i18n.t(`${CLOUD}.syncing`)}</span>}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void startGoogle(address.current?.value ?? "", "login")}
+                  >
+                    <IconBrandGoogle aria-hidden />
+                    {i18n.t(`${PREFIX}.googleLogin`)}
+                  </Button>
+                  {working && <span role="status">{i18n.t(`${CLOUD}.syncing`)}</span>}
                 </div>
               </form>
             )
+          )}
+          {authorization && !working && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span role="status">{i18n.t(`${PREFIX}.googleWaiting`)}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => authorization.abort()}
+              >
+                {i18n.t("errorRecovery.resetDialog.cancel")}
+              </Button>
+            </div>
           )}
           {error && (
             <p role="alert" className="text-destructive">

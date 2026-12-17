@@ -1,3 +1,9 @@
+## Private Safari build
+
+Deploy or update the [private gateway](../gateway/README.md) first. On a Mac with Xcode, Node.js 24 and pnpm, run `pnpm install --frozen-lockfile` and `pnpm package:safari` from `safari`. Open `.output/apple/ReadFrog/ReadFrog.xcodeproj`, select the macOS or iOS scheme, configure signing for the app and extension, and run it.
+
+Enable ReadFrog in Safari Settings → Extensions on Mac or Settings → Apps → Safari → Extensions on iPhone and iPad. Allow access to your gateway and the sites you translate. Enter the gateway address under Account and usage. Existing users can sign in with their password and choose **Link Google account**. New users can choose **Sign in with Google** if the gateway allows registration.
+
 <div align="center"><a name="readme-top"></a>
 
 [![Read Frog banner][image-banner]][website]

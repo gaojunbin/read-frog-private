@@ -1,4 +1,5 @@
 import type { GatewayBase, GatewayDevice } from "../types"
+import { pbkdf2Sync } from "node:crypto"
 import {
   DEFAULT_PROVIDER_CONFIG,
   getBuiltInAiProviderId,
@@ -24,7 +25,7 @@ import { db } from "@/utils/db/dexie/db"
 import * as glossary from "@/utils/glossary/repository"
 import { download, gatewayOrigin } from "../client"
 import { emptySnapshot } from "../documents"
-import { deriveKey, seal, unseal } from "../encryption"
+import { deriveKey, importSyncKey, seal, unseal } from "../encryption"
 import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
 import { guestTranslators } from "../providers"
@@ -78,6 +79,24 @@ it("binds each ciphertext to one account, collection and revision", async () => 
   await expect(unseal(key, "alice", "chat", { ...first, revision: 2 })).rejects.toThrow(
     "unreadable",
   )
+})
+
+it("opens pre-link snapshots with the gateway key and keeps new writes readable by password", async () => {
+  const id = crypto.randomUUID()
+  const password = crypto.randomUUID()
+  const original = await deriveKey(password, id)
+  const encoded = pbkdf2Sync(password, `readfrog-sync-v1:${id}`, 600_000, 32, "sha256").toString(
+    "base64",
+  )
+  const google = await importSyncKey(encoded)
+  expect(google.extractable).toBe(false)
+  for (const name of ["history", "chat", "config", "glossary"] as const) {
+    const snapshot = await seal(original, id, name, 1, ["旧数据"])
+    expect(await unseal(google, id, name, snapshot)).toEqual(["旧数据"])
+    const updated = await seal(google, id, name, 2, ["新数据"])
+    expect(await unseal(original, id, name, updated)).toEqual(["新数据"])
+  }
+  await expect(importSyncKey(undefined)).rejects.toThrow("googleKey")
 })
 
 it("keeps independent changes, asks on genuine conflicts and propagates history deletions", () => {
