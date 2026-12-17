@@ -1,5 +1,6 @@
 import type { ExtractedPage } from "@/utils/chat/read-page"
 import { defineUnlistedScript } from "#imports"
+import { runChatReader } from "@/utils/chat/injected-reader"
 import { PAGE_MAX_CHARS } from "@/utils/chat/read-page"
 import { getSourceDocumentTitle } from "@/utils/content/document-title"
 import { extractPageMarkdown } from "@/utils/host/translate/webpage-context"
@@ -16,11 +17,13 @@ import { setupContentScriptLogging } from "@/utils/logging/setup"
  * learning and a saved note's source sentence are the page's own, not the
  * translation the user reads beside it or in its place.
  */
-export default defineUnlistedScript(async (): Promise<ExtractedPage> => {
+async function readPage(): Promise<ExtractedPage> {
   setupContentScriptLogging()
   return {
     title: getSourceDocumentTitle(),
     url: window.location.href,
     markdown: await extractPageMarkdown(PAGE_MAX_CHARS, { withoutPageTranslation: true }),
   }
-})
+}
+
+export default defineUnlistedScript(() => runChatReader(readPage))

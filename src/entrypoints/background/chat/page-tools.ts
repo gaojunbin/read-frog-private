@@ -1,3 +1,4 @@
+import type { Browser } from "#imports"
 import type { ChatToolEntry } from "./tools"
 import type { ExtractedPage, ReadPageRequest } from "@/utils/chat/read-page"
 import type { ReadTranscriptRequest, VideoInfo, VideoRead } from "@/utils/chat/read-transcript"
@@ -24,6 +25,25 @@ const MAX_VIDEO_FRAMES_READ = 3
 
 /** The tab no longer shows the page the user's message names. */
 class PageGoneError extends Error {}
+
+async function injectReader(
+  target: Browser.scripting.InjectionTarget,
+  file: "/chat-page-reader.js" | "/chat-video-reader.js",
+) {
+  const [injection] = await browser.scripting.executeScript({ target, files: [file] })
+  if (import.meta.env.BROWSER !== "safari" || typeof injection?.result !== "string") {
+    return injection?.result
+  }
+
+  const [read] = await browser.scripting.executeScript({
+    target: injection.documentId
+      ? { tabId: target.tabId, documentIds: [injection.documentId] }
+      : target,
+    func: async (id: string) => await window.__READ_FROG_CHAT_READERS__?.get(id)?.(),
+    args: [injection.result],
+  })
+  return read?.result
+}
 
 /** Whether two addresses are of one page: what follows `#` names a place in it. */
 function isSamePage(url: string | undefined, other: string): boolean {
@@ -158,11 +178,9 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
     const tab = await openTab(id)
     if (read && read.tabUrl === tab.url) return read.page
 
-    const [injection] = await browser.scripting.executeScript({
-      target: { tabId: id },
-      files: ["/chat-page-reader.js"],
-    })
-    const page = injection?.result as ExtractedPage | undefined
+    const page = (await injectReader({ tabId: id }, "/chat-page-reader.js")) as
+      | ExtractedPage
+      | undefined
     if (!page || typeof page.markdown !== "string") {
       throw new Error("The page returned nothing")
     }
@@ -198,11 +216,10 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
     let unread = 0
     for (const frameId of (await videoFrames(id)).slice(0, MAX_VIDEO_FRAMES_READ)) {
       try {
-        const [injection] = await browser.scripting.executeScript({
-          target: { tabId: id, frameIds: [frameId] },
-          files: ["/chat-video-reader.js"],
-        })
-        const found = injection?.result as VideoRead | undefined
+        const found = (await injectReader(
+          { tabId: id, frameIds: [frameId] },
+          "/chat-video-reader.js",
+        )) as VideoRead | undefined
         if (!found || typeof found.status !== "string") {
           throw new Error("The reader returned nothing")
         }

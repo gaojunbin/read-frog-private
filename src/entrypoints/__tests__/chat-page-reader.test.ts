@@ -12,7 +12,7 @@
  * reads, the small-paragraph and target-language filters, decoration and messaging.
  */
 import type { ExtractedPage } from "@/utils/chat/read-page"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PAGE_MAX_CHARS, renderPageRead } from "@/utils/chat/read-page"
 import { estimateTokens } from "@/utils/chat/tokens"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
@@ -219,6 +219,29 @@ describe("the chat page reader", () => {
     mockTranslateTextForPage.mockImplementation(async (source: string) => toChinese(source))
     mockTranslateTextForPageTitle.mockImplementation(async (title: string) => toChinese(title))
     mockValidateTranslationConfigAndToast.mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.useRealTimers()
+  })
+
+  it("registers independent, one-use Safari readers and releases abandoned ones", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    vi.useFakeTimers()
+    const { default: chatPageReader } = await import("../chat-page-reader")
+    const run = (): unknown => chatPageReader.main()
+    const first = run()
+    const second = run()
+    expect(typeof first).toBe("string")
+    expect(second).not.toBe(first)
+    const readers = window.__READ_FROG_CHAT_READERS__!
+    const page = await readers.get(String(second))!()
+    expect(page).toMatchObject({ title: TITLE, markdown: expect.stringContaining(ORIGINALS[0]!) })
+    expect(readers.has(String(second))).toBe(false)
+    expect(readers.has(String(first))).toBe(true)
+    vi.advanceTimersByTime(30_000)
+    expect(readers.size).toBe(0)
   })
 
   it("reads a page nothing has translated as it stands", async () => {

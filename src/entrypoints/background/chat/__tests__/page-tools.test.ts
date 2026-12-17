@@ -48,9 +48,41 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
 describe("read_page", () => {
+  it("awaits Safari's reader in the same document and caches the resulting page", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    const reader = vi.fn<() => Promise<typeof PAGE>>(async () => PAGE)
+    vi.stubGlobal("window", { __READ_FROG_CHAT_READERS__: new Map([["request", reader]]) })
+    executeScript.mockResolvedValueOnce([{ documentId: "original", result: "request" }])
+    executeScript.mockImplementationOnce(
+      async ({ func, args }: { func: (id: string) => Promise<unknown>; args: [string] }) => [
+        { result: await func(...args) },
+      ],
+    )
+    const tools = turnTools(7)
+    expect((await read(tools)).text).toContain("largest living frog")
+    expect((await read(tools)).text).toContain("largest living frog")
+    expect(reader).toHaveBeenCalledOnce()
+    expect(executeScript).toHaveBeenCalledTimes(2)
+    expect(executeScript).toHaveBeenLastCalledWith({
+      target: { tabId: 7, documentIds: ["original"] },
+      func: expect.any(Function),
+      args: ["request"],
+    })
+  })
+
+  it("does not retry on the new page if Safari lost the original document", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    executeScript.mockResolvedValueOnce([{ documentId: "original", result: "request" }])
+    executeScript.mockResolvedValueOnce([])
+    expect(await read(turnTools(7))).toMatchObject({ isError: true })
+    expect(executeScript).toHaveBeenCalledTimes(2)
+  })
+
   it("reads the tab the message is about, by running the reader in it", async () => {
     const output = await read(turnTools(7))
     expect(output.isError).toBeUndefined()
@@ -283,6 +315,19 @@ describe("read_transcript", () => {
     expect(executeScript).toHaveBeenCalledWith({
       target: { tabId: 7, frameIds: [0] },
       files: ["/chat-video-reader.js"],
+    })
+  })
+
+  it("awaits a Safari video reader in its original frame when document IDs are absent", async () => {
+    vi.stubEnv("BROWSER", "safari")
+    frames = [{ frameId: 5, url: WATCH }]
+    executeScript.mockResolvedValueOnce([{ frameId: 5, result: "video-request" }])
+    executeScript.mockResolvedValueOnce([{ frameId: 5, result: READ }])
+    expect((await transcript(turnTools(7))).text).toContain("Welcome to the river.")
+    expect(executeScript).toHaveBeenLastCalledWith({
+      target: { tabId: 7, frameIds: [5] },
+      args: ["video-request"],
+      func: expect.any(Function),
     })
   })
 
