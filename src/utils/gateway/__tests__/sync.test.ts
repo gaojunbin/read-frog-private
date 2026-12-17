@@ -29,6 +29,7 @@ import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
 import { guestTranslators } from "../providers"
 import { replaceAccount, syncDevice } from "../sync"
+import { CHAT_REVISION_KEY } from "../types"
 
 const gateway = vi.hoisted(() => ({ enabled: false }))
 vi.mock("@/env/private", async (original) => ({
@@ -255,6 +256,35 @@ describe("device sync", () => {
     } finally {
       unsubscribe()
     }
+  })
+
+  it("notifies open chats only when applying a change from another device", async () => {
+    const chat = createConversationRecord("synced")
+    chat.messages = [{ id: "question", role: "user", parts: [{ type: "text", text: "Hello" }] }]
+    await writeConversation(chat)
+    await syncDevice(device)
+    expect(await storage.getItem(CHAT_REVISION_KEY)).toBeNull()
+
+    const reply = { id: "reply", role: "assistant", parts: [{ type: "text", text: "Hi" }] }
+    const updated = { ...chat, updatedAt: chat.updatedAt + 1, messages: [...chat.messages, reply] }
+    cloud.documents.chat = await seal(key, device.accountId, "chat", ++cloud.revision, {
+      conversations: [updated],
+      images: [],
+    })
+    await syncDevice(device)
+    expect((await readConversation(chat.id))?.messages).toEqual(updated.messages)
+    const marker = await storage.getItem(CHAT_REVISION_KEY)
+    expect(marker).toEqual(expect.any(String))
+    await syncDevice(device)
+    expect(await storage.getItem(CHAT_REVISION_KEY)).toBe(marker)
+
+    cloud.documents.chat = await seal(key, device.accountId, "chat", ++cloud.revision, {
+      conversations: [],
+      images: [],
+    })
+    await syncDevice(device)
+    expect(await readConversation(chat.id)).toBeUndefined()
+    expect(await storage.getItem(CHAT_REVISION_KEY)).not.toBe(marker)
   })
 
   it("restores history, glossary, chat and images while keeping credentials on each device", async () => {

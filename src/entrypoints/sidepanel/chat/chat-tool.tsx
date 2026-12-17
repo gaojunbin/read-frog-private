@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/base-ui/empty"
 import { toastManager } from "@/components/ui/base-ui/toast"
 import { PRIVATE_GATEWAY } from "@/env/private"
+import { useGatewayChange } from "@/hooks/use-gateway-change"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { authClient } from "@/utils/auth/auth-client"
 import { saveChatImages } from "@/utils/chat/image-store"
@@ -35,6 +36,7 @@ import { chatPageKind, pickChatSuggestions } from "@/utils/chat/suggestions"
 import { chatToolTitle } from "@/utils/chat/tool-titles"
 import { lastTurnOf } from "@/utils/chat/types"
 import { getRandomUUID } from "@/utils/crypto-polyfill"
+import { CHAT_REVISION_KEY } from "@/utils/gateway/types"
 import { i18n } from "@/utils/i18n"
 import { createLogger } from "@/utils/logging/logger"
 import { sendMessage } from "@/utils/message"
@@ -165,8 +167,8 @@ function ChatSession({
 
   /** Resolves once the background has saved what the turn that was stopped last had. */
   const stopped = useRef<Promise<void>>(Promise.resolve())
-  /** How many turns were asked for: one read back late is not shown over a later one. */
-  const asked = useRef(0)
+  /** A read that finishes late must not replace a newer turn or sync. */
+  const revision = useRef(0)
   /**
    * Whether a message waits for its images to be kept. The conversation still
    * looks empty meanwhile, and a suggestion clicked again would go first.
@@ -192,19 +194,27 @@ function ChatSession({
     // However the turn ended. What a step that was not kept had written is
     // still on screen, and the model never had it: what comes next goes after
     // what was kept. An answer the browser cut short is read back as failed.
-    onFinish: () => {
-      const turn = asked.current
-      void stopped.current
-        .then(async () => await sendMessage("chatLoad", { chatId }))
-        .then(
-          (kept) => {
-            if (kept && asked.current === turn) setMessages(kept.messages)
-          },
-          (loadError: unknown) => {
-            log.warn("Could not read the conversation back", { error: loadError })
-          },
-        )
-    },
+    onFinish: () => readBack("finish"),
+  })
+
+  function readBack(reason: "finish" | "sync") {
+    const read = ++revision.current
+    void stopped.current
+      .then(async () => await sendMessage("chatLoad", { chatId }))
+      .then(
+        (kept) => {
+          if (read !== revision.current) return
+          if (kept) setMessages(kept.messages)
+          else if (reason === "sync" && kept === null) setMessages([])
+        },
+        (loadError: unknown) => {
+          log.warn("Could not read the conversation back", { error: loadError })
+        },
+      )
+  }
+
+  useGatewayChange(CHAT_REVISION_KEY, () => {
+    if (status === "ready" && !sending.current) readBack("sync")
   })
 
   const busy = status === "submitted" || status === "streaming"
@@ -260,7 +270,7 @@ function ChatSession({
     }
     images.clear()
     setImagesRefused(false)
-    asked.current += 1
+    revision.current += 1
     // The images are kept before the message names them: the background
     // reads them for the turn the message starts.
     if (ready.length > 0) {
@@ -293,7 +303,7 @@ function ChatSession({
   }
 
   const retry = (dropImages = false) => {
-    asked.current += 1
+    revision.current += 1
     clearError()
     void resumeStream({
       metadata: { continueTurn: true, dropImages } satisfies ChatRequestMetadata,
@@ -329,7 +339,7 @@ function ChatSession({
         log.warn("Could not save the tools to run without asking", { error: writeError })
       }
     }
-    asked.current += 1
+    revision.current += 1
     void resumeStream({
       metadata: {
         decisions: calls.map((call) => ({
@@ -343,7 +353,7 @@ function ChatSession({
   const answerAgain = () => {
     const lastUser = messages.findLastIndex((message) => message.role === "user")
     if (lastUser === -1) return
-    asked.current += 1
+    revision.current += 1
     // Everything after the question goes, as it does in the background's copy.
     setMessages(messages.slice(0, lastUser + 1))
     void regenerate()

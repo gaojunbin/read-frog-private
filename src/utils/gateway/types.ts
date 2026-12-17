@@ -1,6 +1,8 @@
 export const DOCUMENT_NAMES = ["config", "history", "chat", "glossary"] as const
 export type DocumentName = (typeof DOCUMENT_NAMES)[number]
 
+export const CHAT_REVISION_KEY = "local:gatewayChatRevision"
+
 export interface EncryptedDocument {
   revision: number
   payload: string

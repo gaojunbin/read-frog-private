@@ -10,6 +10,9 @@ import type {
 } from "@/utils/chat/types"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { fakeBrowser } from "wxt/testing/fake-browser"
+import { storage } from "#imports"
+import { CHAT_REVISION_KEY } from "@/utils/gateway/types"
 import { ChatTool } from "../chat-tool"
 import { ChatTurnError } from "../transport"
 
@@ -246,6 +249,7 @@ function goesOnWith(...streams: ReadableStream<UIMessageChunk>[]) {
 }
 
 beforeEach(() => {
+  fakeBrowser.reset()
   mocks.saveChatImages.mockClear()
   URL.createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:image")
   URL.revokeObjectURL = vi.fn<(url: string) => void>()
@@ -547,6 +551,71 @@ describe("a turn that failed", () => {
 
     expect(await screen.findByText("The background went away")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: RETRY })).toBeInTheDocument()
+  })
+})
+
+describe("an open conversation across devices", () => {
+  const fromPhone = conversation(question, answer("a1", "Reply sent from the phone"))
+  const sync = async (revision: number) => {
+    await act(async () => storage.setItem(CHAT_REVISION_KEY, String(revision)))
+  }
+
+  it("shows a synced reply and a subsequent deletion without remounting the composer", async () => {
+    keeps(fromPhone)
+    render(<ChatTool windowId={1} shown />)
+    const attach = await screen.findByRole("button", { name: "attach" })
+    fireEvent.click(attach)
+    const images = screen.getByRole("status", { name: "images" })
+    await waitFor(() => expect(images).toHaveTextContent("done"))
+    await sync(1)
+    expect(await screen.findByText("Reply sent from the phone")).toBeInTheDocument()
+    expect(mocks.sendMessage).toHaveBeenCalledWith("chatLoad", { chatId: "chat-1" })
+    mocks.sendMessage.mockResolvedValue(null)
+    await sync(2)
+    await waitFor(() => expect(screen.queryByText("Reply sent from the phone")).toBeNull())
+    expect(screen.getByRole("button", { name: "attach" })).toBe(attach)
+    expect(images).toHaveTextContent("done")
+  })
+
+  it("ignores a late sync read and further refreshes during local generation", async () => {
+    const loads = held("chatLoad")
+    mocks.sendTurn.mockImplementationOnce(async () => turnStream("a2", "Still writing"))
+    render(<ChatTool windowId={1} shown />)
+    await sync(1)
+    await waitFor(() => expect(loads).toHaveLength(1))
+    fireEvent.click(await screen.findByRole("button", { name: "send" }))
+    expect(await screen.findByText("Still writing")).toBeInTheDocument()
+    await act(async () => loads[0]!(fromPhone))
+    await sync(2)
+    expect(loads).toHaveLength(1)
+    expect(screen.getByText("Still writing")).toBeInTheDocument()
+    expect(screen.queryByText("Reply sent from the phone")).toBeNull()
+  })
+
+  it("keeps the latest synced reply when an earlier read finishes last", async () => {
+    const loads = held("chatLoad")
+    render(<ChatTool windowId={1} shown />)
+    await sync(1)
+    await sync(2)
+    await waitFor(() => expect(loads).toHaveLength(2))
+    await act(async () => loads[1]!(fromPhone))
+    await act(async () => loads[0]!(conversation(question)))
+    expect(screen.getByText("Reply sent from the phone")).toBeInTheDocument()
+  })
+
+  it("catches a sync missed while Safari suspended the chat tab", async () => {
+    const watch = vi.spyOn(storage, "watch").mockReturnValue(() => {})
+    try {
+      keeps(fromPhone)
+      render(<ChatTool windowId={1} shown />)
+      await act(async () => {})
+      await sync(1)
+      expect(mocks.sendMessage).not.toHaveBeenCalled()
+      fireEvent(window, new Event("pageshow"))
+      expect(await screen.findByText("Reply sent from the phone")).toBeInTheDocument()
+    } finally {
+      watch.mockRestore()
+    }
   })
 })
 

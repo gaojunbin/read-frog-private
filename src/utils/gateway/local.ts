@@ -7,6 +7,7 @@ import type {
   TranslationResult,
 } from "./types"
 import { dequal } from "dequal"
+import { storage } from "#imports"
 import { addBackup } from "@/utils/backup/storage"
 import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
 import { imageIdsOf } from "@/utils/chat/image-store"
@@ -18,7 +19,7 @@ import { bumpGlossaryRevision } from "@/utils/glossary/repository"
 import { readLocalGlossary, toStoredTerm } from "@/utils/glossary/sync/local-store"
 import { createLogger } from "@/utils/logging/logger"
 import { HISTORY_LIMIT } from "./documents"
-import { GatewayError, RevisionChanged } from "./types"
+import { CHAT_REVISION_KEY, GatewayError, RevisionChanged } from "./types"
 
 const log = createLogger("gateway/local")
 
@@ -193,6 +194,11 @@ export async function applySnapshot(
   // would make the login handler revoke that new session.
   if (glossaryChanged) {
     await bumpGlossaryRevision().catch((error) => log.warn("Glossary refresh failed", { error }))
+  }
+  if (chatChanged && !device.replacing) {
+    await storage
+      .setItem(CHAT_REVISION_KEY, getRandomUUID())
+      .catch((error) => log.warn("Chat refresh failed", { error }))
   }
   return synced
 }
