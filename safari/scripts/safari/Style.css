@@ -46,7 +46,12 @@ footer {
   margin-inline-start: 0.65em;
   background: transparent;
   padding: 0.3em;
-  color: -apple-system-link;
+  color: #256338;
+}
+@media (prefers-color-scheme: dark) {
+  #releases {
+    color: #91dba4;
+  }
 }
 #releases:hover {
   text-decoration: underline;
