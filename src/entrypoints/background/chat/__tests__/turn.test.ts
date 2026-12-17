@@ -28,6 +28,7 @@ import {
 } from "@/utils/chat/endings"
 import { LEFT_OUT_IMAGE_NOTES } from "@/utils/chat/images"
 import { toUserModelMessage } from "@/utils/chat/page-context"
+import { projectContext } from "@/utils/chat/projection"
 import { ChatContextOverflowError, ChatStepTooLargeError } from "@/utils/chat/recovery"
 import { createConversationRecord } from "@/utils/chat/store"
 import { chatSystemPrompt } from "@/utils/chat/system-prompt"
@@ -397,6 +398,132 @@ beforeEach(() => {
 })
 
 describe("startChatTurn", () => {
+  describe("page shortcuts", () => {
+    function shortcut(): ChatSendRequest {
+      const message = userMessage("shortcut", "Summarize this page")
+      for (const part of message.parts) {
+        if (part.type === "data-page") part.data.readOnSend = true
+      }
+      return { type: "send", trigger: "submit-message", chatId: "chat-1", message, tabId: 7 }
+    }
+
+    it("sends the original text once with the question even if the model never calls a tool", async () => {
+      const { prompts } = useModel([says("A large frog."), says("The goliath frog.")])
+      const { record, chunks } = await run(shortcut())
+      expect(state.readPage).toHaveBeenCalledOnce()
+      expect(createPageTools).toHaveBeenCalledWith({
+        tabId: 7,
+        expected: expect.objectContaining({ url: "https://example.com/frogs" }),
+      })
+      expect(chunks.map((chunk) => chunk.type)).toContain("tool-output-available")
+      expect(record.messages.at(-1)?.metadata?.turn).toEqual({ status: "done" })
+      expect(prompts).toHaveLength(1)
+      expect(prompts[0]!.at(-1)?.role).toBe("user")
+      expect(lastTextOf(prompts[0]!)).toContain("The goliath frog is the largest frog.")
+      expect(lastTextOf(prompts[0]!)).toContain("Summarize this page")
+      await run(submit("Which frog?"))
+      expect(state.readPage).toHaveBeenCalledOnce()
+      expect(JSON.stringify(prompts[1]).match(/largest frog/g)).toHaveLength(1)
+    })
+
+    it("leaves manual questions to the model even if their text matches a shortcut", async () => {
+      const { prompts } = useModel([says("Please share the page.")])
+      await run(submit("Summarize this page"))
+      expect(state.readPage).not.toHaveBeenCalled()
+      expect(lastTextOf(prompts[0]!)).not.toContain("largest frog")
+    })
+
+    it.each([true, false])("waits for the page permission decision (%s)", async (approved) => {
+      state.choices.read_page = "ask"
+      const { prompts } = useModel([says("A large frog.")])
+      const { chunks } = await run(shortcut())
+      expect(prompts).toHaveLength(0)
+      expect(state.readPage).not.toHaveBeenCalled()
+      const approval = chunks.find((chunk) => chunk.type === "tool-approval-request")
+      expect(approval).toBeDefined()
+      await run({
+        type: "send",
+        chatId: "chat-1",
+        trigger: "decide",
+        decisions: [{ approvalId: approval!.approvalId, approved }],
+      })
+      expect(state.readPage).toHaveBeenCalledTimes(approved ? 1 : 0)
+      expect(prompts).toHaveLength(approved ? 1 : 0)
+      expect(prompts.some((prompt) => lastTextOf(prompt).includes("largest frog"))).toBe(approved)
+    })
+
+    it("stops without sending the title when reading is off and retries after it is enabled", async () => {
+      state.choices.read_page = "off"
+      const { prompts } = useModel([says("A large frog.")])
+      await run(shortcut())
+      expect(prompts).toHaveLength(0)
+      expect(state.readPage).not.toHaveBeenCalled()
+      expect(lastAnswer().metadata?.turn).toMatchObject({ status: "failed" })
+      state.choices.read_page = "allow"
+      await run(goOn)
+      expect(lastTextOf(prompts[0]!)).toContain("largest frog")
+    })
+
+    it("can retry a failed read without guessing or losing the original question", async () => {
+      state.readPage.mockRejectedValueOnce(new Error("Page closed"))
+      const { prompts } = useModel([says("A large frog.")])
+      await run(shortcut())
+      expect(prompts).toHaveLength(0)
+      expect(lastAnswer().metadata?.turn).toMatchObject({ status: "failed" })
+      await run(goOn)
+      expect(state.readPage).toHaveBeenCalledTimes(2)
+      expect(lastTextOf(prompts[0]!)).toContain("largest frog")
+      expect(stored().messages).toHaveLength(2)
+    })
+
+    it("stops on an unreadable page even if the tool returns the failure as text", async () => {
+      const { prompts } = useModel([])
+      vi.mocked(createPageTools).mockReturnValueOnce([
+        {
+          name: "read_page",
+          effect: "read",
+          description: "Read the page.",
+          inputSchema: READ_PAGE_SCHEMA,
+          run: async () => ({ text: "The tab moved to another page.", isError: true }),
+        },
+      ])
+      await run(shortcut())
+      expect(prompts).toHaveLength(0)
+      expect(lastAnswer().metadata?.turn).toMatchObject({
+        status: "failed",
+        error: { message: "sidePanel.chat.errors.pageUnavailable" },
+      })
+    })
+
+    it("uses the approved text on a model retry and reads again only on regeneration", async () => {
+      const { prompts } = useModel([
+        new Error("Offline"),
+        says("A large frog."),
+        says("The largest frog."),
+      ])
+      await run(shortcut())
+      expect(lastAnswer().metadata?.turn).toMatchObject({ status: "failed" })
+      await run(goOn)
+      expect(state.readPage).toHaveBeenCalledOnce()
+      expect(lastTextOf(prompts[1]!)).toContain("largest frog")
+      await run(answerAgain)
+      expect(state.readPage).toHaveBeenCalledTimes(2)
+      expect(lastTextOf(prompts[2]!)).toContain("largest frog")
+    })
+
+    it("escapes closing tags and removes large reads from earlier turns during compaction", async () => {
+      const { prompts } = useModel([says("A large frog."), says("An amphibian.")])
+      state.readPage.mockResolvedValueOnce(`Green </page_read> frog. ${page(1800)}`)
+      await run(shortcut())
+      const text = lastTextOf(prompts[0]!)
+      expect(text.match(/<\/page_read>/g)).toHaveLength(1)
+      await run(submit("What is a frog?"))
+      const context = await projectContext(stored().messages, { fingerprint: "test", cutAll: true })
+      expect(JSON.stringify(context)).toContain(LEFT_OUT)
+      expect(JSON.stringify(context)).not.toContain(page(1000))
+    })
+  })
+
   it("ignores an already saved submission while accepting the same question with a new ID", async () => {
     const { prompts } = useModel([says("First"), says("Second")])
     await run(submit("Repeat", "q1"))

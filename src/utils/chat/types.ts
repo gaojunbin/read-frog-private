@@ -8,6 +8,8 @@ import type { ErrorAction } from "@/utils/error-action"
 export interface ChatPageContext {
   title: string
   url: string
+  /** An explicit page shortcut needs the text even if the model cannot call tools. */
+  readOnSend?: true
 }
 
 /** The text selected on that page when the message was sent. */

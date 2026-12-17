@@ -12,13 +12,13 @@ import { getSubtitlesPlatformForHostname } from "@/utils/subtitles/platform-host
 const log = createLogger("background/chat/page-tools")
 
 /**
- * The longest a call waits for a video's captions. The reader waits on the
+ * The longest a call waits for an injected reader. The video reader waits on the
  * player itself, as for an ad or a video that is still loading, and on YouTube
  * that can run past this; past it, the model is told and the reader is left
  * to finish, which gives the player back its captions. A call made while it
  * still runs waits on that same read.
  */
-const VIDEO_READ_TIMEOUT_MS = 60_000
+const READER_TIMEOUT_MS = 60_000
 
 /** The most frames with a video player that are read before saying there is no video. */
 const MAX_VIDEO_FRAMES_READ = 3
@@ -131,11 +131,7 @@ async function within<T>(promise: Promise<T>, ms: number, signal?: AbortSignal):
 interface PageToolsContext {
   /** The tab the user's message was sent from; null when it came without its page. */
   tabId: number | null
-  /**
-   * The page the tab has to show still. Given for an answer that is started
-   * again, which can be long after the question was asked: by then the tab may
-   * be on another page, or its id another tab's.
-   */
+  /** The tab can navigate before a shortcut runs or while a call waits for approval. */
   expected: ChatPageContext | null
 }
 
@@ -184,6 +180,7 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
     if (!page || typeof page.markdown !== "string") {
       throw new Error("The page returned nothing")
     }
+    if (expected && !isSamePage(page.url, expected.url)) throw new PageGoneError()
     read = { page, tabUrl: tab.url }
     return page
   }
@@ -248,10 +245,15 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
     return current
   }
 
-  const readPage = async (request: ReadPageRequest): Promise<ChatToolOutput> => {
+  const readPage = async (
+    request: ReadPageRequest,
+    signal?: AbortSignal,
+  ): Promise<ChatToolOutput> => {
     if (tabId === null) return NO_PAGE
+    if (signal?.aborted) return UNREADABLE
     try {
-      return renderPageRead(await extractPage(tabId), request)
+      const page = await within(extractPage(tabId), READER_TIMEOUT_MS, signal)
+      return page ? renderPageRead(page, request) : UNREADABLE
     } catch (error) {
       if (error instanceof PageGoneError) return PAGE_GONE
       log.warn("Could not read the page", { error })
@@ -268,7 +270,7 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
       const tab = await openTab(tabId)
       const current =
         videoRead && videoRead.tabUrl === tab.url ? videoRead : startVideoRead(tabId, tab.url)
-      const found = await within(current.reading, VIDEO_READ_TIMEOUT_MS, signal)
+      const found = await within(current.reading, READER_TIMEOUT_MS, signal)
       if (found === null) return VIDEO_TIMED_OUT
       return renderVideoRead(found, request)
     } catch (error) {
@@ -300,7 +302,7 @@ export function createPageTools({ tabId, expected }: PageToolsContext): ChatTool
         },
         additionalProperties: false,
       },
-      run: async (args) => await readPage(args),
+      run: async (args, { abortSignal }) => await readPage(args, abortSignal),
     },
     {
       name: "read_transcript",

@@ -236,6 +236,7 @@ sidePanel:
       tooManySteps: "The answer took too many steps and was stopped. Try again to let it go on, or ask for less at a time."
       disconnected: "The connection to Read Frog was lost. Try again."
       imagesDropped: "The model wasn't sent the images. Try again without them, or choose a model that can read images."
+      pageUnavailable: "Can't read this page. Keep it open, allow “Read the page” in Chat tools, then try again."
   tooNarrow:
     title: "The panel is too narrow"
     description: "Drag its edge to make it wider."

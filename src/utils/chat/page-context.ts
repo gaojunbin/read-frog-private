@@ -5,6 +5,7 @@ import type {
   ChatImageData,
   ChatPageContext,
   ChatSelectionContext,
+  ChatToolOutput,
   ChatUIMessage,
 } from "./types"
 import { MAX_ANNOTATION_TEXT_LENGTH } from "@/utils/constants/selection"
@@ -99,6 +100,23 @@ function highlightsBlock({ items, omitted }: ChatHighlightsContext): string {
 
 export type UserContentPart = Exclude<UserModelMessage["content"], string>[number]
 
+/** Only an explicit shortcut starts the answer with a page read made by the browser. */
+export function shortcutPageText(
+  question: ChatUIMessage | undefined,
+  answer: ChatUIMessage | undefined,
+) {
+  const first = answer?.parts[0]
+  if (
+    first?.type !== "dynamic-tool" ||
+    first.toolName !== "read_page" ||
+    first.state !== "output-available" ||
+    !question?.parts.some((part) => part.type === "data-page" && part.data.readOnSend)
+  )
+    return undefined
+  const output = first.output as ChatToolOutput | null
+  return !output?.isError && typeof output?.text === "string" ? output.text : undefined
+}
+
 /**
  * A user's message as the model reads it: the images they attached, what they
  * typed or the selection toolbar card they ran, then their date, the page they
@@ -114,6 +132,7 @@ export function toUserModelMessage(
     type: "text",
     text: LEFT_OUT_IMAGE_NOTES.missing,
   }),
+  pageText?: string,
 ): UserModelMessage {
   const images: UserContentPart[] = []
   const typed: string[] = []
@@ -131,6 +150,10 @@ export function toUserModelMessage(
     else if (part.type === "data-highlights") context.push(highlightsBlock(part.data))
   }
 
+  if (pageText) {
+    const source = pageText.replace(/<\s*\/\s*page_read\s*>/gi, "<\\/page_read>")
+    typed.unshift(`<page_read>\n${source}\n</page_read>\n`)
+  }
   const text = typed.join("\n")
   // A message of images alone has no text: providers refuse an empty text block.
   const content: UserContentPart[] = [

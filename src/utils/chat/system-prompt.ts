@@ -36,7 +36,7 @@ const TOOL_SETTINGS = "in Read Frog's options, on the Chat page under tool permi
  */
 function readPageRule(canRead: boolean): string {
   return canRead
-    ? "You do not see the page itself. When a question needs what the page says, call read_page. A long page comes in parts with an outline: read the parts the question needs, or search them with find. Do not read a page for a question that does not need it."
+    ? "A <page_read> block is text the browser has already read for this question. Base the answer on that text. If a question needs page content you have not received, call read_page. A long page comes in parts with an outline: read the parts the question needs, or search them with find. If you have only part of the page, say which part you covered. Do not read a page for a question that does not need it."
     : `You do not see the page itself, and cannot read it: the user turned that tool off ${TOOL_SETTINGS}. When a question needs what the page says, say so in one sentence, and that they can turn it back on there; answer what you can from the message.`
 }
 

@@ -236,6 +236,7 @@ sidePanel:
       tooManySteps: "Yanıt çok fazla adım gerektirdi ve durduruldu. Devam etmesi için tekrar dene veya tek seferde daha azını iste."
       disconnected: "Read Frog ile bağlantı koptu. Tekrar dene."
       imagesDropped: "Model görselleri almadı. Görseller olmadan tekrar dene veya görselleri okuyabilen bir model seç."
+      pageUnavailable: "Sayfa okunamadı. Sayfayı açık tutun, sohbet araçlarında sayfayı okuma iznini kontrol edip tekrar deneyin."
   tooNarrow:
     title: "Panel çok dar"
     description: "Genişletmek için kenarını sürükle."

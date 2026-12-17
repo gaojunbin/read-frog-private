@@ -236,6 +236,7 @@ sidePanel:
       tooManySteps: "这次回答用的步骤太多，已停下。请重试让它接着做，或者一次少要求一些。"
       disconnected: "与陪读蛙的连接断开了，请重试。"
       imagesDropped: "模型没有收到图片。可以去掉图片重试，或换一个能看图的模型。"
+      pageUnavailable: "无法读取网页正文。请保持原网页打开，在聊天工具里允许「读网页」后重试。"
   tooNarrow:
     title: "侧边栏太窄了"
     description: "拖动它的边缘，把它拉宽一些。"

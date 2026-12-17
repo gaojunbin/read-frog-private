@@ -4,10 +4,16 @@ import type { UserContentPart } from "./page-context"
 import type { ChatCompactionData, ChatImageData, ChatUIMessage } from "./types"
 import { convertToModelMessages, dynamicTool, getToolName, isToolUIPart, jsonSchema } from "ai"
 import { cardAnswerText } from "./card"
-import { leaveOutLargeToolResults, stripProviderState, SUMMARY_MARK } from "./context"
+import {
+  CLEARED_RESULT_NOTE,
+  leaveOutLargeToolResults,
+  stripProviderState,
+  SUMMARY_MARK,
+} from "./context"
 import { DECLINED_CALL_NOTE } from "./endings"
 import { LEFT_OUT_IMAGE_NOTES } from "./images"
-import { toUserModelMessage } from "./page-context"
+import { shortcutPageText, toUserModelMessage } from "./page-context"
+import { estimateTokens } from "./tokens"
 import { sendableToolName } from "./tool-names"
 import { toToolModelOutput } from "./tool-output"
 
@@ -286,16 +292,31 @@ export async function projectContext(
     }
 
   const messages: ModelMessage[] = records.summary ? [summaryMessage(records.summary.text)] : []
+  let attachedRead: Part | undefined
   for (let index = records.summary?.from ?? 0; index < log.length; index++) {
     const message = log[index]!
     if (message.role === "user") {
-      messages.push(toUserModelMessage(message, imageOf(index)))
+      // A text-only provider may ignore a tool result. Send the shortcut's read
+      // with the question, keeping the original tool card for display and sync.
+      const answer = log[index + 1]
+      const text = shortcutPageText(message, answer)
+      attachedRead = text ? answer?.parts[0] : undefined
+      const cleared =
+        text &&
+        resultsLeftOutBefore !== undefined &&
+        index < resultsLeftOutBefore &&
+        estimateTokens(text) > KEPT_TOOL_RESULT_MAX_TOKENS
+      messages.push(
+        toUserModelMessage(message, imageOf(index), cleared ? CLEARED_RESULT_NOTE : text),
+      )
       continue
     }
     const written = message.metadata?.fingerprint
     for (const piece of piecesOf(message, index, stateDroppedBefore)) {
+      const parts =
+        attachedRead && piece.parts[0] === attachedRead ? piece.parts.slice(1) : piece.parts
       let converted = await convertToModelMessages<ChatUIMessage>(
-        [{ role: "assistant", parts: withCardsAsText(withoutDecisions(piece.parts)) }],
+        [{ role: "assistant", parts: withCardsAsText(withoutDecisions(parts)) }],
         // A call nothing answers has every provider refuse the conversation.
         { tools: readers, ignoreIncompleteToolCalls: true },
       )

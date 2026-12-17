@@ -74,7 +74,12 @@ import {
   withoutCutOffText,
 } from "@/utils/chat/endings"
 import { imageIdsOf, readStepImages } from "@/utils/chat/image-store"
-import { clipSelection, getMessageText, toChatHighlights } from "@/utils/chat/page-context"
+import {
+  clipSelection,
+  getMessageText,
+  shortcutPageText,
+  toChatHighlights,
+} from "@/utils/chat/page-context"
 import { toolPermission } from "@/utils/chat/permissions"
 import { projectContext } from "@/utils/chat/projection"
 import {
@@ -222,7 +227,11 @@ function toStoredUserMessage(message: ChatUIMessage, tabId: number | null): Chat
           return [
             {
               type: "data-page",
-              data: { title: part.data.title, url: part.data.url },
+              data: {
+                title: part.data.title,
+                url: part.data.url,
+                ...(part.data.readOnSend === true && { readOnSend: true }),
+              },
             },
           ]
         case "data-selection":
@@ -425,6 +434,14 @@ function openTurn(
             ]
           : written
       const earlier = record.messages.slice(0, -1)
+      const question = earlier.at(-1)
+      if (
+        question?.role === "user" &&
+        pageOf(question)?.readOnSend &&
+        !shortcutPageText(question, failed)
+      ) {
+        return opened(earlier)
+      }
       return opened(parts.length > 0 ? [...earlier, { ...failed, parts }] : earlier)
     }
   }
@@ -559,7 +576,8 @@ export async function startChatTurn(
   }
 
   /** The message this turn answers, with the tab it was sent from. */
-  const question = earlier.findLast((message) => message.role === "user")
+  const questionIndex = earlier.findLastIndex((message) => message.role === "user")
+  const question = earlier[questionIndex]
   const tabId = question?.metadata?.tabId ?? null
 
   const startedAt = Date.now()
@@ -675,9 +693,7 @@ export async function startChatTurn(
     const entries = [
       ...createPageTools({
         tabId,
-        // A new message's tab is on its page. An answer started again reads the
-        // tab only while it still is: see `expected`.
-        expected: request.trigger === "submit-message" ? null : page,
+        expected: request.trigger === "submit-message" && !page?.readOnSend ? null : page,
       }),
       ...createWebTools({ conversation }),
       ...notebookEntries,
@@ -988,11 +1004,10 @@ export async function startChatTurn(
     }
 
     /**
-     * Runs the calls the user allowed in an answer that waited for them, one
-     * at a time, and keeps each result as it comes, as a step keeps its own.
+     * A shortcut and a call approved by the user both run outside the model
+     * stream. Keep their results as they arrive, as a model step does.
      */
-    const runAllowedCalls = async () => {
-      const allowed = answer.parts.filter(isAllowedCall)
+    const runAllowedCalls = async (allowed: ToolPart[]) => {
       if (allowed.length === 0) return
       // The model is sent a call only once it has its result, and these have
       // none yet: their inputs take room all the same, as a step's calls do.
@@ -1009,7 +1024,10 @@ export async function startChatTurn(
         roomAfter(await project(conversation(), { cutAll: true }), scale, [inputs]),
       )
       for (const call of allowed) {
-        if (signal.aborted) break
+        if (signal.aborted) {
+          answer = { ...answer, parts: answerOpenCalls(answer.parts, STOPPED_NOT_RUN_CALL_NOTE) }
+          break
+        }
         const { toolCallId } = call
         const tool = tools[getToolName(call)]
         try {
@@ -1038,8 +1056,43 @@ export async function startChatTurn(
       }
     }
 
+    const allowed = answer.parts.filter(isAllowedCall)
+    const firstAnswer = earlier[questionIndex + 1] ?? answer
+    const needsPage = page?.readOnSend && !shortcutPageText(question, firstAnswer)
+    if (needsPage && answer.parts.length === 0 && tools.read_page) {
+      const read = {
+        type: "dynamic-tool" as const,
+        toolCallId: getRandomUUID(),
+        toolName: "read_page",
+        input: {},
+      }
+      const ask = asked.has(read.toolName)
+      const call: ToolPart = ask
+        ? { ...read, state: "approval-requested", approval: { id: getRandomUUID() } }
+        : { ...read, state: "input-available" }
+      answer = { ...answer, parts: [call] }
+      for (const chunk of chunksOfAnswer(answer.parts)) emit(chunk)
+      if (ask) {
+        await end({ status: "waiting" })
+        return
+      }
+      allowed.push(call)
+    }
     if (writtenElsewhere) writeRecord({ state: "done", kind: "state" })
-    await runAllowedCalls()
+    await runAllowedCalls(allowed)
+    if (signal.aborted) {
+      await end({ status: "stopped" })
+      return
+    }
+    if (needsPage && !shortcutPageText(question, answer)) {
+      const read = answer.parts[0]
+      if (read && isToolUIPart(read) && read.state === "output-denied") {
+        await end({ status: "stopped" })
+      } else {
+        await fail("error", new Error(i18n.t("sidePanel.chat.errors.pageUnavailable")))
+      }
+      return
+    }
     await makeRoom()
 
     /** Whether the step being sent was already sent again after a provider refused it. */

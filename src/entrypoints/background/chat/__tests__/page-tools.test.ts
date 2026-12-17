@@ -53,6 +53,25 @@ afterEach(() => {
 })
 
 describe("read_page", () => {
+  it("stops waiting when the user cancels during a stalled page injection", async () => {
+    const stop = new AbortController()
+    executeScript.mockImplementationOnce(() => new Promise(() => {}))
+    const reader = createPageTools({ tabId: 7, expected: ASKED_ABOUT }).find(
+      (t) => t.name === "read_page",
+    )!
+    const result = reader.run({}, { abortSignal: stop.signal })
+    await vi.waitFor(() => expect(executeScript).toHaveBeenCalledOnce())
+    stop.abort()
+    expect(await result).toMatchObject({ isError: true })
+  })
+
+  it("rejects a different document loaded between the tab check and injection", async () => {
+    executeScript.mockResolvedValueOnce([{ result: { ...PAGE, url: "https://example.com/other" } }])
+    const result = await read(turnTools(7, ASKED_ABOUT))
+    expect(result.isError).toBe(true)
+    expect(result.text).not.toContain("largest living frog")
+  })
+
   it("awaits Safari's reader in the same document and caches the resulting page", async () => {
     vi.stubEnv("BROWSER", "safari")
     const reader = vi.fn<() => Promise<typeof PAGE>>(async () => PAGE)

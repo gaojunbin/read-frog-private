@@ -236,6 +236,7 @@ sidePanel:
       tooManySteps: "Câu trả lời cần quá nhiều bước nên đã dừng lại. Hãy thử lại để tiếp tục, hoặc hỏi ít hơn mỗi lần."
       disconnected: "Mất kết nối với Read Frog. Hãy thử lại."
       imagesDropped: "Mô hình không nhận được hình ảnh. Hãy thử lại không kèm hình ảnh, hoặc chọn mô hình đọc được hình ảnh."
+      pageUnavailable: "Không đọc được trang này. Hãy giữ trang gốc mở, kiểm tra quyền đọc trang trong công cụ trò chuyện rồi thử lại."
   tooNarrow:
     title: "Bảng bên quá hẹp"
     description: "Kéo cạnh của bảng để mở rộng."

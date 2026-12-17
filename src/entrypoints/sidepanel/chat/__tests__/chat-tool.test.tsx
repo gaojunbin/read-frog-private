@@ -30,6 +30,11 @@ const mocks = vi.hoisted(() => ({
   saveChatImages: vi.fn<(chatId: string, images: unknown[]) => Promise<void>>(async () => {}),
 }))
 
+vi.mock("@/env/private", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/env/private")>()),
+  PRIVATE_GATEWAY: true,
+}))
+
 // Chat's settings, as the panel writes them.
 vi.mock("@/utils/atoms/config", async () => {
   const { atom } = await import("jotai")
@@ -272,6 +277,24 @@ describe("what an empty conversation offers to ask", () => {
   beforeEach(() => {
     mocks.snapshot = conversation()
   })
+
+  it.each(["summarize", "keyWords", "quizPage"])(
+    "requests the page text for the %s shortcut",
+    async (key) => {
+      mocks.page = { tabId: 7, title: "Frog song", url: "https://example.com/frogs" }
+      mocks.sendTurn.mockImplementationOnce(async () => turnStream("a1", "A frog song."))
+      render(<ChatTool windowId={1} shown />)
+      fireEvent.click(await screen.findByRole("button", { name: suggestion(key) }))
+      await waitFor(() => expect(mocks.sendTurn).toHaveBeenCalledOnce())
+      expect(mocks.sendTurn.mock.calls[0]![0].messages.at(-1)!.parts).toEqual([
+        { type: "text", text: suggestion(key) },
+        {
+          type: "data-page",
+          data: { title: mocks.page.title, url: mocks.page.url, readOnSend: true },
+        },
+      ])
+    },
+  )
 
   it("asks about the video on a video page, and sends what is picked with the page", async () => {
     mocks.page = video

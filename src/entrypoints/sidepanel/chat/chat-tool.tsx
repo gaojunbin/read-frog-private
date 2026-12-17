@@ -26,6 +26,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/base-ui/empty"
 import { toastManager } from "@/components/ui/base-ui/toast"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { authClient } from "@/utils/auth/auth-client"
 import { saveChatImages } from "@/utils/chat/image-store"
@@ -76,7 +77,7 @@ function ChatSuggestions({
   summary,
 }: {
   suggestions: ChatSuggestion[]
-  onPick: (text: string) => void
+  onPick: (suggestion: ChatSuggestion) => void
   /** Chat's review summary, above the rest. */
   summary?: ReactNode
 }) {
@@ -96,7 +97,7 @@ function ChatSuggestions({
             key={suggestion.id}
             variant="outline"
             className="h-auto w-full justify-start py-1.5 text-left font-normal whitespace-normal"
-            onClick={() => onPick(suggestion.text)}
+            onClick={() => onPick(suggestion)}
           >
             {suggestion.text}
           </Button>
@@ -214,7 +215,7 @@ function ChatSession({
   const failure = toFailure(error) ?? (turn?.status === "failed" ? turn.error : null)
   const full = turn?.status === "failed" && turn.kind === "full"
 
-  const send = async (text: string) => {
+  const send = async (text: string, suggestion?: ChatSuggestion["id"]) => {
     if (sending.current || !imagesSendable(images, imageInput)) return
     const ready = images.ready
     if (!text && ready.length === 0) return
@@ -230,9 +231,16 @@ function ChatSession({
     }))
     if (text) parts.push({ type: "text", text })
     if (attachedPage) {
+      const readOnSend =
+        PRIVATE_GATEWAY &&
+        (suggestion === "summarizePage" || suggestion === "pageWords" || suggestion === "quizPage")
       parts.push({
         type: "data-page",
-        data: { title: attachedPage.title, url: attachedPage.url },
+        data: {
+          title: attachedPage.title,
+          url: attachedPage.url,
+          ...(readOnSend && { readOnSend: true }),
+        },
       })
     }
     if (selection) {
@@ -374,7 +382,7 @@ function ChatSession({
             highlights: highlights.length,
             signedIn: Boolean(session?.user),
           })}
-          onPick={(text) => void send(text)}
+          onPick={({ text, id }) => void send(text, id)}
           summary={<ChatReviewSummary shown={shown} />}
         />
       ) : (

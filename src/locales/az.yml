@@ -236,6 +236,7 @@ sidePanel:
       tooManySteps: "Cavab həddən çox addım tələb etdi və dayandırıldı. Davam etməsi üçün yenidən cəhd edin və ya hər dəfə daha az soruşun."
       disconnected: "Read Frog ilə əlaqə kəsildi. Yenidən cəhd edin."
       imagesDropped: "Model şəkilləri almadı. Onlarsız yenidən cəhd edin və ya şəkilləri oxuya bilən model seçin."
+      pageUnavailable: "Səhifəni oxumaq olmur. Səhifəni açıq saxlayın, söhbət alətlərində oxuma icazəsini yoxlayın və yenidən cəhd edin."
   tooNarrow:
     title: "Panel çox dardır"
     description: "Genişləndirmək üçün kənarını dartın."
