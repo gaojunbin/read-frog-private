@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "我标注的 $1 个词在这里分别是什么意思？"
       quizHighlightsOne: "用我标注的词考考我"
       quizHighlightsOther: "用我标注的 $1 个词考考我"
+    pagePrompts:
+      summarizePage: "用简体中文写一两句简短的摘要，概括上文的主要内容。"
+      pageWords: "请选择最多三个值得学习的单词，保留原文拼写。每行一个词，按「原词 — 中文释义」的格式回答。用简体中文解释。"
+      quizPage: "根据上面的内容，用简体中文向我提出一个可以从文中找到答案的问题。只写问题，等我回答。"
     context:
       attachPage: "附上这个网页"
       detachPage: "不附上这个网页"

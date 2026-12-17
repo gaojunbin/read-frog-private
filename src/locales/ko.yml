@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "주석 단 단어 $1개가 여기서 무슨 뜻이야?"
       quizHighlightsOne: "주석 단 단어로 퀴즈 내 줘"
       quizHighlightsOther: "주석 단 단어 $1개로 퀴즈 내 줘"
+    pagePrompts:
+      summarizePage: "글의 핵심 내용을 자신의 말로 바꾸어 한국어로 한두 문장으로 요약해 주세요."
+      pageWords: "본문에서 서로 다른 단어를 세 개까지 골라 한 줄에 원문 단어 하나와 문맥에 맞는 한국어 뜻을 간단히 적어 주세요."
+      quizPage: "본문에서 답을 찾을 수 있는 짧은 질문을 한국어로 하나만 해 주세요. 질문만 적고 제 답을 기다려 주세요."
     context:
       attachPage: "이 페이지 첨부"
       detachPage: "이 페이지 첨부 안 함"

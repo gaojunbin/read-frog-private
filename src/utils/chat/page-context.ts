@@ -118,9 +118,8 @@ export function shortcutPageText(
 }
 
 /**
- * A user's message as the model reads it: the images they attached, what they
- * typed or the selection toolbar card they ran, then their date, the page they
- * were on, what they had selected there and the words they had marked on it.
+ * A user's message as the model reads it. A page shortcut puts its task after
+ * the page text. Other messages carry context after the user's words.
  * Images come first, as Anthropic advises. Each is given as `image` makes it:
  * the image, or a line in its place. The page, the selection and the marked
  * words ride on the message, not in the system prompt: a prompt that changed
@@ -137,6 +136,7 @@ export function toUserModelMessage(
   const images: UserContentPart[] = []
   const typed: string[] = []
   const context: string[] = []
+  let shortcutPrompt: string | undefined
   // What "today" and "the latest" mean to the user, for a search above all.
   const date = message.metadata?.date
   if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date))
@@ -145,14 +145,19 @@ export function toUserModelMessage(
     if (part.type === "text") typed.push(part.text)
     else if (part.type === "data-cardRun") typed.push(cardRunText(part.data))
     else if (part.type === "data-image") images.push(image(part.data))
-    else if (part.type === "data-page") context.push(pageTag(part.data))
-    else if (part.type === "data-selection") context.push(selectionBlock(part.data))
+    else if (part.type === "data-page") {
+      context.push(pageTag(part.data))
+      if (part.data.readOnSend) shortcutPrompt = part.data.shortcutPrompt
+    } else if (part.type === "data-selection") context.push(selectionBlock(part.data))
     else if (part.type === "data-highlights") context.push(highlightsBlock(part.data))
   }
 
   if (pageText) {
+    // Small text models repeated the source when the task was just a button
+    // label followed by page metadata. End the message with the actual task.
     const source = pageText.replace(/<\s*\/\s*page_read\s*>/gi, "<\\/page_read>")
-    typed.unshift(`<page_read>\n${source}\n</page_read>\n`)
+    typed.unshift(...context, `<page_read>\n${source}\n</page_read>\n`)
+    if (shortcutPrompt) typed.push(shortcutPrompt)
   }
   const text = typed.join("\n")
   // A message of images alone has no text: providers refuse an empty text block.
@@ -160,7 +165,7 @@ export function toUserModelMessage(
     ...images,
     ...(text !== "" || images.length === 0 ? [{ type: "text" as const, text }] : []),
   ]
-  if (context.length > 0) content.push({ type: "text", text: context.join("\n") })
+  if (!pageText && context.length > 0) content.push({ type: "text", text: context.join("\n") })
   return { role: "user", content }
 }
 

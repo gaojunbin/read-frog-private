@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "注釈した $1 語はここでどういう意味？"
       quizHighlightsOne: "注釈した単語でクイズを出して"
       quizHighlightsOther: "注釈した $1 語でクイズを出して"
+    pagePrompts:
+      summarizePage: "本文の要点を自分の言葉で、日本語で一、二文にまとめてください。"
+      pageWords: "本文から異なる単語を最大三つ選び、一行ごとに原文の単語と文脈に合った日本語の意味を簡潔に書いてください。"
+      quizPage: "本文に答えがある短い質問を日本語で一つ出してください。質問だけを書いて、私の答えを待ってください。"
     context:
       attachPage: "このページを添付"
       detachPage: "このページを添付しない"

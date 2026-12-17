@@ -239,7 +239,10 @@ function ChatSession({
         data: {
           title: attachedPage.title,
           url: attachedPage.url,
-          ...(readOnSend && { readOnSend: true }),
+          ...(readOnSend && {
+            readOnSend: true,
+            shortcutPrompt: i18n.t(`sidePanel.chat.pagePrompts.${suggestion}`),
+          }),
         },
       })
     }

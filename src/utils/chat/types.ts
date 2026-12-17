@@ -10,6 +10,8 @@ export interface ChatPageContext {
   url: string
   /** An explicit page shortcut needs the text even if the model cannot call tools. */
   readOnSend?: true
+  /** Keep the task in the language the user picked, including after sync or a retry. */
+  shortcutPrompt?: string
 }
 
 /** The text selected on that page when the message was sent. */

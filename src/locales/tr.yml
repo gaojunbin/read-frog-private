@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "Not eklediğim $1 kelime burada ne anlama geliyor?"
       quizHighlightsOne: "Not eklediğim kelimeden beni sına"
       quizHighlightsOther: "Not eklediğim $1 kelimeden beni sına"
+    pagePrompts:
+      summarizePage: "Metnin ana fikrini kendi sözcüklerinle Türkçe bir veya iki kısa cümlede özetle."
+      pageWords: "Metinden en fazla üç farklı sözcük seç. Her satıra özgün sözcüğü ve bağlama uygun Türkçe anlamını kısaca yaz."
+      quizPage: "Metinde yanıtı olan kısa bir soruyu Türkçe sor. Yalnızca soruyu yaz ve yanıtımı bekle."
     context:
       attachPage: "Bu sayfayı ekle"
       detachPage: "Bu sayfayı ekleme"

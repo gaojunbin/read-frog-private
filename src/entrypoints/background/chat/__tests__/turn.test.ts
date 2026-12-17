@@ -433,6 +433,27 @@ describe("startChatTurn", () => {
       expect(lastTextOf(prompts[0]!)).not.toContain("largest frog")
     })
 
+    it("keeps the localized quiz task after the page, even when retrying", async () => {
+      const { prompts } = useModel([new Error("Offline"), says("Which frog is largest?")])
+      const message = userMessage("quiz", "Quiz me on this page")
+      const instruction = "Ask one question and wait for my answer."
+      for (const part of message.parts) {
+        if (part.type === "data-page") {
+          part.data.readOnSend = true
+          part.data.shortcutPrompt = instruction
+        }
+      }
+      await run({ type: "send", trigger: "submit-message", chatId: "chat-1", message, tabId: 7 })
+      await run(goOn)
+      expect(prompts).toHaveLength(2)
+      for (const prompt of prompts) {
+        expect(lastTextOf(prompt)).toContain("largest frog")
+        expect(lastTextOf(prompt).endsWith(`Quiz me on this page\n${instruction}`)).toBe(true)
+      }
+      expect(stored().messages[0]?.parts[0]).toEqual({ type: "text", text: "Quiz me on this page" })
+      expect(state.readPage).toHaveBeenCalledOnce()
+    })
+
     it.each([true, false])("waits for the page permission decision (%s)", async (approved) => {
       state.choices.read_page = "ask"
       const { prompts } = useModel([says("A large frog.")])

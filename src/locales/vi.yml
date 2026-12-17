@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "$1 từ tôi đã chú thích có nghĩa gì ở đây?"
       quizHighlightsOne: "Kiểm tra tôi về từ tôi đã chú thích"
       quizHighlightsOther: "Kiểm tra tôi về $1 từ tôi đã chú thích"
+    pagePrompts:
+      summarizePage: "Tóm tắt ý chính của đoạn văn bằng tiếng Việt trong một hoặc hai câu ngắn, dùng lời của bạn."
+      pageWords: "Chọn tối đa ba từ khác nhau trong bài. Mỗi dòng ghi một từ gốc và nghĩa ngắn gọn bằng tiếng Việt trong ngữ cảnh này."
+      quizPage: "Hãy hỏi tôi một câu ngắn bằng tiếng Việt về một chi tiết trong bài. Chỉ viết câu hỏi rồi chờ tôi trả lời."
     context:
       attachPage: "Đính kèm trang này"
       detachPage: "Không đính kèm trang này"

@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "¿Qué significan aquí las $1 palabras que anoté?"
       quizHighlightsOne: "Hazme un test con la palabra que anoté"
       quizHighlightsOther: "Hazme un test con las $1 palabras que anoté"
+    pagePrompts:
+      summarizePage: "Resume la idea principal del texto en español con tus propias palabras en una o dos frases breves."
+      pageWords: "Elige hasta tres palabras distintas del texto. Escribe una por línea con su significado en español en este contexto."
+      quizPage: "Hazme una pregunta breve en español sobre un dato del texto. Escribe solo la pregunta y espera mi respuesta."
     context:
       attachPage: "Adjuntar esta página"
       detachPage: "No adjuntar esta página"

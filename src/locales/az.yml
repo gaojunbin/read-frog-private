@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "Qeyd etdiyim $1 söz burada nə deməkdir?"
       quizHighlightsOne: "Qeyd etdiyim söz üzrə məni yoxla"
       quizHighlightsOther: "Qeyd etdiyim $1 söz üzrə məni yoxla"
+    pagePrompts:
+      summarizePage: "Mətnin əsas fikrini öz sözlərinlə Azərbaycan dilində bir və ya iki qısa cümlə ilə ifadə et."
+      pageWords: "Mətndən ən çox üç fərqli söz seç. Hər sətirdə sözü orijinalda olduğu kimi yaz və mətndəki mənasını Azərbaycan dilində qısaca izah et."
+      quizPage: "Mətndəki bir fakt haqqında Azərbaycan dilində bir qısa sual ver. Yalnız sualı yaz və cavabımı gözlə."
     context:
       attachPage: "Bu səhifəni əlavə et"
       detachPage: "Bu səhifəni əlavə etmə"

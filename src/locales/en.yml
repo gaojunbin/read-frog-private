@@ -120,6 +120,10 @@ sidePanel:
       explainHighlightsOther: "What do the $1 words I highlighted mean here?"
       quizHighlightsOne: "Quiz me on the word I highlighted"
       quizHighlightsOther: "Quiz me on the $1 words I highlighted"
+    pagePrompts:
+      summarizePage: "Summarize the main idea of this passage in English. Use your own words in one or two concise sentences."
+      pageWords: "List up to three different words found in this passage. Give each original word and its meaning in English in a short list."
+      quizPage: "Ask one short question in English to test my understanding of a fact from this passage. Output only the question, then wait for me to answer."
     context:
       attachPage: "Attach this page"
       detachPage: "Don't attach this page"

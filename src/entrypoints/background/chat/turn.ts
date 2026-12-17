@@ -230,7 +230,12 @@ function toStoredUserMessage(message: ChatUIMessage, tabId: number | null): Chat
               data: {
                 title: part.data.title,
                 url: part.data.url,
-                ...(part.data.readOnSend === true && { readOnSend: true }),
+                ...(part.data.readOnSend === true && {
+                  readOnSend: true,
+                  ...(typeof part.data.shortcutPrompt === "string" && {
+                    shortcutPrompt: part.data.shortcutPrompt,
+                  }),
+                }),
               },
             },
           ]
