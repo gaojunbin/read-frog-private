@@ -76,20 +76,37 @@ execFileSync(
 const pbxproj = path.join(project, "ReadFrog.xcodeproj/project.pbxproj")
 const settings = readFileSync(pbxproj, "utf8")
   .replaceAll(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${version};`)
+  .replaceAll(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${version};`)
   .replaceAll(/IPHONEOS_DEPLOYMENT_TARGET = [^;]+;/g, "IPHONEOS_DEPLOYMENT_TARGET = 18.4;")
   .replaceAll(/MACOSX_DEPLOYMENT_TARGET = [^;]+;/g, "MACOSX_DEPLOYMENT_TARGET = 15.4;")
 writeFileSync(pbxproj, settings)
 
-for (const file of ["Base.lproj/Main.html", "Style.css", "Script.js"]) {
+const html = readFileSync(path.join(template, "Main.html"), "utf8").replace("{{version}}", version)
+writeFileSync(path.join(resources, "Base.lproj/Main.html"), html)
+for (const file of ["Style.css", "Script.js"]) {
   copyFileSync(path.join(template, path.basename(file)), path.join(resources, file))
 }
 const controller = path.join(app, "ViewController.swift")
+const source = readFileSync(controller, "utf8")
+const handler = /func userContentController\([^)]*didReceive message: WKScriptMessage\)\s*\{/
+if (!handler.test(source)) throw new Error("Unexpected Safari packager message handler")
 writeFileSync(
   controller,
-  readFileSync(controller, "utf8").replace(
-    "self.webView.scrollView.isScrollEnabled = false",
-    "self.webView.scrollView.isScrollEnabled = true",
-  ),
+  source
+    .replace(
+      handler,
+      `$&
+#if os(macOS)
+        if message.body as? String == "open-releases" {
+            NSWorkspace.shared.open(URL(string: "https://github.com/gaojunbin/read-frog-private/releases")!)
+            return
+        }
+#endif`,
+    )
+    .replace(
+      "self.webView.scrollView.isScrollEnabled = false",
+      "self.webView.scrollView.isScrollEnabled = true",
+    ),
 )
 
 const logo = path.join(root, "assets/read-frog-original.png")

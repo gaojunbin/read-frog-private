@@ -1,8 +1,16 @@
 ## Private Safari build
 
-Deploy or update the [private gateway](../gateway/README.md) first. On a Mac with Xcode, Node.js 24 and pnpm, run `pnpm install --frozen-lockfile` and `pnpm package:safari` from `safari`. Open `.output/apple/ReadFrog/ReadFrog.xcodeproj`, select the macOS or iOS scheme, configure signing for the app and extension, and run it.
+Download the universal macOS DMG from [GitHub Releases](https://github.com/gaojunbin/read-frog-private/releases). It supports Apple silicon and Intel on macOS 15.4 and Safari 18.4 or later. Drag ReadFrog to Applications, eject the disk image, open the installed app, and click **Open Safari Settings**. [中文安装及更新说明](readmes/README.zh-CN.md#在-mac-上安装和更新)
 
-Enable ReadFrog in Safari Settings → Extensions on Mac or Settings → Apps → Safari → Extensions on iPhone and iPad. Allow access to your gateway and the sites you translate. Enter the gateway address under Account and usage. Existing users can sign in with their password and choose **Link Google account**. New users can choose **Sign in with Google** if the gateway allows registration.
+**Updates** are manual. Open ReadFrog to see your version and choose **View releases**. Sync your account first, quit Safari and ReadFrog, then drag the new app to the same location and choose **Replace**. Eject the image, reopen the installed app, check the extension is enabled, and reload your tabs. Sign in to your original gateway to restore synced data if prompted.
+
+**Ad hoc betas** may be blocked by macOS and require Safari Settings → Advanced → Show features for web developers, then Developer → Allow unsigned extensions. This permission resets each time you quit Safari. [Apple's app opening instructions](https://support.apple.com/guide/mac-help/mh40616/mac) · [Safari testing instructions](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)
+
+Deploy or update the [private gateway](../gateway/README.md) as described in the release notes. Enable ReadFrog in Safari Settings → Extensions on Mac or Settings → Apps → Safari → Extensions on iPhone and iPad. Allow access to your gateway and the sites you translate. Enter the gateway address under Account and usage. Existing users can sign in with their password and choose **Link Google account**. New users can choose **Sign in with Google** if the gateway allows registration.
+
+**Maintainers** need a Mac with Xcode, Node.js 24 and pnpm. Run `pnpm install --frozen-lockfile` in `safari`. Increase the package version for each release and keep the bundle identifiers and signing team stable. Run `pnpm package:macos` and attach the DMG in `.output` to the GitHub release for the same commit. It defaults to an ad hoc beta. Set both `READFROG_DEVELOPER_ID` (full Developer ID Application identity) and `READFROG_NOTARY_PROFILE` (notarytool keychain profile) to sign, notarize, staple and validate a distribution image.
+
+For a standalone Xcode project, run `pnpm package:safari`. Open `.output/apple/ReadFrog/ReadFrog.xcodeproj`, select the macOS or iOS scheme, configure signing for the app and extension, and run it.
 
 <div align="center"><a name="readme-top"></a>
 
