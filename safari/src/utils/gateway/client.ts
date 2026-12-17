@@ -141,9 +141,13 @@ export function revoke(origin: string, token: string) {
 }
 
 export async function download(origin: string, token: string, since: number) {
-  const data = snapshot.parse(
-    await request(origin, `account/snapshot?since=${since}`, "GET", { token }),
-  )
+  // Desktop-mode iPad Safari sends the Mac user agent. Sync also reaches sessions
+  // created before the extension could report the device.
+  const ipad =
+    navigator.platform === "iPad" ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  const path = `account/snapshot?since=${since}${ipad ? "&device=iPad" : ""}`
+  const data = snapshot.parse(await request(origin, path, "GET", { token }))
   const changes = Object.values(data.documents)
   if (
     data.revision < since ||

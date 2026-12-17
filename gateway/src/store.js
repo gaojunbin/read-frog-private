@@ -130,6 +130,10 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       if (session.planUntil !== null && session.planUntil <= now) session.plan = "free"
       return session
     },
+    identifyIPad(sessionId) {
+      db.prepare(`UPDATE sessions SET user_agent = replace(user_agent, 'Macintosh', 'iPad')
+        WHERE public_id = ? AND instr(user_agent, 'Macintosh') > 0`).run(sessionId)
+    },
     devices(id) {
       return db.prepare(`SELECT public_id AS id, user_agent AS userAgent, created_at AS createdAt,
         last_seen AS updatedAt FROM sessions WHERE account_id = ? AND expires_at > ?

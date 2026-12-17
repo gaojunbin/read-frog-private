@@ -121,10 +121,12 @@ export function createGateway({
         store.signOut(bearer(req))
         return { signedOut: true }
       case "GET /api/account/snapshot": {
-        const { id } = store.authenticate(bearer(req))
+        const { id, sessionId } = store.authenticate(bearer(req))
         const since = url.searchParams.get("since") ?? "0"
         requireValue(/^\d+$/.test(since), 400, "invalid_revision")
-        return store.read(id, revision(Number(since)))
+        const baseRevision = revision(Number(since))
+        if (url.searchParams.get("device") === "iPad") store.identifyIPad(sessionId)
+        return store.read(id, baseRevision)
       }
       case "PUT /api/account/snapshot": {
         const token = bearer(req)

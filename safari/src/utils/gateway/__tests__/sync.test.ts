@@ -213,6 +213,23 @@ describe("device sync", () => {
     await db.delete()
   })
 
+  it.each([
+    ["MacIntel", 5, "iPad"],
+    ["iPad", 5, "iPad"],
+    ["MacIntel", 0, null],
+    ["iPhone", 5, null],
+    ["Win32", 10, null],
+  ] as const)(
+    "reports the iPad hint on sync for %s with %i touch points",
+    async (platform, maxTouchPoints, hint) => {
+      vi.stubGlobal("navigator", { platform, maxTouchPoints })
+      await download(device.origin, device.session!.token, 0)
+      const [input] = vi.mocked(fetch).mock.calls[0]!
+      const url = new URL(input instanceof Request ? input.url : input)
+      expect(url.searchParams.get("device")).toBe(hint)
+    },
+  )
+
   it("requires the matching device key before uploading to a new account or host", async () => {
     await expect(syncDevice({ ...device, accountId: crypto.randomUUID() })).rejects.toThrow(
       "expired",

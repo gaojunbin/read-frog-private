@@ -45,6 +45,25 @@ async function start(t, options = {}) {
   return { stop, call, register, get, put }
 }
 
+test("sync distinguishes desktop-mode iPad from Mac for existing sessions of the same account", async t => {
+  const { call } = await start(t)
+  const data = credentials()
+  const agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.5 Safari/605.1.15"
+  const headers = { "User-Agent": agent }
+  const mac = await call("POST", "/api/identity/sign-up/email", { data, headers })
+  const ipad = await call("POST", "/api/identity/sign-in/email", { data, headers })
+  const list = () => call("GET", "/api/identity/signed-in-browsers/list", { token: mac.token })
+  assert.deepEqual((await list()).map(device => device.userAgent), [agent, agent])
+
+  const path = "/api/account/snapshot?since=0"
+  await call("GET", path + "&device=unknown", { token: mac.token })
+  await call("GET", path + "&device=iPad", { token: ipad.token })
+  await call("GET", path + "&device=iPad", { token: ipad.token })
+  const devices = await list()
+  assert.equal(devices.find(device => device.id === mac.sessionId).userAgent, agent)
+  assert.equal(devices.find(device => device.id === ipad.sessionId).userAgent, agent.replace("Macintosh", "iPad"))
+})
+
 test("registration, login, per-device logout and per-user data isolation", async t => {
   const { call, register, get, put } = await start(t)
   const account = credentials("Reader@Example.com")
