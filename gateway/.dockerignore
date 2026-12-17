@@ -1,0 +1,7 @@
+*
+!src/
+!src/*.js
+!src/ranks/
+!src/ranks/*
+!package.json
+!package-lock.json
