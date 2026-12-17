@@ -1,0 +1,2815 @@
+name: Read Frog
+extName: "Read Frog - AI Translation & Flashcards"
+extDescription: "Bilingual AI translation for web pages and YouTube, Netflix and X subtitles. Save new words and review them as flashcards."
+uninstallSurveyUrl: https://tally.so/r/nPK6Ob
+account:
+  login: Log in
+  webApp: Web app
+  logout: Log out
+  logoutError: Failed to log out. Please try again.
+  grantAccess: Grant access
+  grantAccessHint: Needs access to readfrog.app
+  grantAccessError: Failed to grant access. Please try again.
+dataTypes:
+  string: Text
+  number: Number
+contextMenu:
+  translate: Translate
+  translateSelection: Translate "%s"
+  readAloudSelection: Read aloud "%s"
+  showOriginal: Show Original
+sidePanel:
+  firefoxUserActionHint: In Firefox, open Read Frog from the browser sidebar.
+  firefoxUserActionShortcutHint: "In Firefox, open Read Frog from the browser sidebar, or press $1."
+  commands:
+    panel: "Open or close the side panel"
+    translate: "Open Translate in the side panel"
+  firefoxUserActionHelpText: Learn how to open the Firefox sidebar
+  firefoxUserActionHelpUrl: https://support.mozilla.org/en-US/kb/use-sidebar-access-tools-and-vertical-tabs
+  tools:
+    label: "Tools"
+    chat: "Chat"
+    translate: "Translate"
+    review: "Review"
+  settings: "Settings"
+  openFullPage: "Open as a full page"
+  followSelection: "Translate what I select on the page"
+  chatDescription: "Ask AI about the page you're reading, and save words as you go."
+  review:
+    dueLabel: "To review today"
+    cardUnitOne: "card"
+    cardUnitOther: "cards"
+    breakdown:
+      new: "New $1"
+      learning: "Learning $1"
+      review: "Due $1"
+    start: "Start review"
+    backlog: "About $1 days of reviews have piled up. The website's review can spread them over the coming days."
+    answersToday: "Reviewed today"
+    answerUnitOne: "time"
+    answerUnitOther: "times"
+    minutesToday: "Time today"
+    minuteUnit: "min"
+    masteredOne: "$1 mastered card"
+    masteredOther: "$1 mastered cards"
+    masteredHelp: "A card counts as mastered once you're predicted to still recall it with 90% probability 21 days later."
+    thisWeek: "$1 this week"
+    goal: "Goal $1"
+    chartLabel: "Mastered cards at the end of each day since you joined."
+    chartToday: "Today"
+    streakOne: "$1 day streak"
+    streakOther: "$1 day streak"
+    streakNext: "Review today to make it $1 days"
+    week: "This week"
+    dayReviewed: "reviewed"
+    dayNotReviewed: "no reviews"
+    weekdayLetters: "M T W T F S S"
+    weekdayNames: "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday"
+    doneTitle: "Done for today"
+    nothingDueTitle: "Nothing to review today"
+    signedOut:
+      title: "Log in to see your reviews"
+      description: "Your saved words and reviews live in your Read Frog account. Log in to see how many cards are due today."
+      logIn: "Log in"
+    noNotebase:
+      title: "No cards to review yet"
+      description: "Select a word on a page, look it up and save it to a notebase. That makes your first card."
+      create: "Create a notebase on the website"
+    asleep:
+      title: "All notebases are asleep"
+      description: "Wake a notebase on the website's Home to review it."
+      wake: "Open Home on the website"
+    error:
+      title: "Couldn't load your reviews"
+      retry: "Try again"
+  chat:
+    newChat: "New chat"
+    history: "History"
+    historyEmpty: "No conversations yet"
+    deleteConversation: "Delete conversation"
+    placeholder: "Ask about this page"
+    placeholderNoPage: "Ask anything"
+    send: "Send"
+    stop: "Stop"
+    retry: "Try again"
+    model: "Model"
+    scrollToEnd: "Scroll to the latest message"
+    empty:
+      title: "What are you reading?"
+    reviewSummary:
+      dueOne: "$1 card to review"
+      dueOther: "$1 cards to review"
+      answersOne: "reviewed $1 time today"
+      answersOther: "reviewed $1 times today"
+      review: "Review"
+    suggestions:
+      summarize: "Summarize this page"
+      explainSelection: "Explain the text I selected"
+      keyWords: "Pick out the words worth learning on this page"
+      reviewNotes: "Quiz me on words I saved recently"
+      defineTerm: "What does “$1” mean here?"
+      saveTerm: "Save “$1” to my Notebase"
+      simplifySelection: "Say the text I selected in simpler words"
+      quizPage: "Quiz me on this page"
+      summarizeVideo: "Summarize this video"
+      videoWords: "Pick out the words worth learning in this video"
+      quizVideo: "Quiz me on what this video says"
+      saveHighlightsOne: "Save the word I highlighted to my Notebase"
+      saveHighlightsOther: "Save the $1 words I highlighted to my Notebase"
+      explainHighlightsOne: "What does the word I highlighted mean here?"
+      explainHighlightsOther: "What do the $1 words I highlighted mean here?"
+      quizHighlightsOne: "Quiz me on the word I highlighted"
+      quizHighlightsOther: "Quiz me on the $1 words I highlighted"
+    pagePrompts:
+      summarizePage: "Summarize the main idea of this passage in English. Use your own words in one or two concise sentences."
+      pageWords: "List up to three different words found in this passage. Give each original word and its meaning in English in a short list."
+      quizPage: "Ask one short question in English to test my understanding of a fact from this passage. Output only the question, then wait for me to answer."
+    context:
+      attachPage: "Attach this page"
+      detachPage: "Don't attach this page"
+      detachSelection: "Don't attach the selection"
+      highlightsOne: "$1 highlighted word"
+      highlightsOther: "$1 highlighted words"
+      highlightsTitle: "Goes with your message"
+      detachHighlights: "Don't attach the highlighted words"
+      detachHighlight: "Don't attach “$1”"
+    webAccess:
+      label: "Web access"
+      turnedOn: "Chat can read web pages and search the web. Click to turn this off."
+      turnedOff: "Chat can't use the web. Click to turn this on."
+    tools:
+      readPage: "Read the page"
+      readPagePart: "Read part $1 of the page"
+      readingPage: "Reading the page"
+      searchedPage: "Searched the page for “$1”"
+      searchingPage: "Searching the page for “$1”"
+      readSite: "Read $1"
+      readSitePart: "Read part $2 of $1"
+      readingSite: "Reading $1"
+      searchedSite: "Searched $1 for “$2”"
+      searchingSite: "Searching $1 for “$2”"
+      readWebPage: "Read a web page"
+      readingWebPage: "Reading a web page"
+      allowSite: "Allow access to $1"
+      siteAllowed: "Access allowed. Ask again to read the page."
+      searchedWeb: "Searched the web"
+      searchingWeb: "Searching the web"
+      searchedWebFor: "Searched the web for “$1”"
+      searchingWebFor: "Searching the web for “$1”"
+      searchedWebForMore: "Searched the web for “$1” and $2 more"
+      searchingWebForMore: "Searching the web for “$1” and $2 more"
+      readTranscript: "Read the video's transcript"
+      readTranscriptPart: "Read part $1 of the video's transcript"
+      readTranscriptRange: "Read the transcript from $1 to $2"
+      readTranscriptFrom: "Read the transcript from $1"
+      readingTranscript: "Reading the video's transcript"
+      searchedTranscript: "Searched the transcript for “$1”"
+      searchingTranscript: "Searching the transcript for “$1”"
+      page:
+        readPage: "Read the page"
+        readTranscript: "Read the video's transcript"
+      web:
+        readUrl: "Read a web page by its address"
+        webSearch: "Search the web"
+      notebook:
+        listNotebases: "List Notebases"
+        getNotebaseSchema: "Look up a Notebase's fields"
+        listNotes: "List or search notes"
+        getNote: "Look up a note"
+        listCards: "List cards"
+        getCard: "Look up a card"
+        getStudyStats: "Check study statistics"
+        getReviewBacklog: "Check overdue reviews"
+        listReviewHistory: "List review history"
+        getStudySettings: "Check study settings"
+        createNotebase: "Create a Notebase"
+        createNotes: "Save notes"
+        updateNotes: "Edit notes"
+        deleteNotes: "Delete notes"
+        setCardSuspended: "Suspend or resume a card"
+        recordReview: "Record a review"
+        undoReview: "Undo a review"
+    imageTitle: "Image"
+    images:
+      add: "Add images"
+      choose: "Choose images"
+      pasteHint: "Or take a screenshot and paste it here"
+      pasteHintShortcut: "Or take a screenshot with $1 and paste it here"
+      unsupported: "The model you chose can't read images. Choose one that can."
+      unsupportedOwn: "If it can, turn on “$1” in its settings."
+      openSettings: "Open model settings"
+      dropHere: "Drop images here"
+      preparing: "Preparing image"
+      remove: "Remove image"
+      tooLarge: "Too large to read"
+      unreadable: "Can't read this image"
+      tooMany: "These images are too much for one message. Remove some to send."
+      view: "View image"
+      missing: "This image is no longer on this device"
+      retryWithout: "Try again without images"
+      close: "Close"
+    approval:
+      deleteNotesOne: "Delete $1 note"
+      deleteNotesOther: "Delete $1 notes"
+      updateNotesOne: "Edit $1 note"
+      updateNotesOther: "Edit $1 notes"
+      createNotesOne: "Save $1 note"
+      createNotesOther: "Save $1 notes"
+      suspendCard: "Suspend a card"
+      resumeCard: "Resume a card"
+      inNotebase: "In $1"
+      moreOne: "And $1 more"
+      moreOther: "And $1 more"
+      irreversible: "Deleted notes can't be restored. Their cards and review history are deleted with them."
+      allowOnce: "Allow once"
+      allowAlways: "Always allow"
+      deny: "Deny"
+      declined: "Not allowed: $1"
+      alwaysAllowed: "Runs without asking from now on: $1"
+      changeSetting: "Change"
+      waiting: "Needs you"
+    compaction:
+      running: "Summarizing earlier messages"
+      summarized: "Earlier messages were summarized"
+      trimmed: "Earlier messages were shortened to fit the model"
+      images: "The images above are no longer sent to the model"
+    errors:
+      noModel: "Choose a model for Chat first."
+      tooLong: "This conversation is too long for the model. Start a new chat."
+      cutOff: "The model's answer was cut off before it finished. Try again, or ask for less at a time."
+      tooManySteps: "The answer took too many steps and was stopped. Try again to let it go on, or ask for less at a time."
+      disconnected: "The connection to Read Frog was lost. Try again."
+      imagesDropped: "The model wasn't sent the images. Try again without them, or choose a model that can read images."
+      pageUnavailable: "Can't read this page. Keep it open, allow “Read the page” in Chat tools, then try again."
+  tooNarrow:
+    title: "The panel is too narrow"
+    description: "Drag its edge to make it wider."
+popup:
+  theme: Theme
+  autoLang: Auto
+  sourceLang: Source
+  targetLang: Target
+  providers:
+    title: Providers
+    description: Choose which provider to use for each feature
+    open: Open provider settings
+  translate: Translate
+  showOriginal: Show Original
+  enabledFloatingButton: Enable floating button
+  enabledSelectionToolbar: Enable selection toolbar
+  alwaysTranslate: Always translate this site
+  addToWhitelist: Enable extension on this site
+  addToBlacklist: Disable extension on this site
+  options: Options
+  hover: Hover
+  translateParagraph: to translate paragraph
+  translationModeToggle:
+    tooltip:
+      bilingual:
+        current: Currently bilingual
+        action: Click to switch to translation only
+      translationOnly:
+        current: Currently translation only
+        action: Click to switch to bilingual
+  hub:
+    tooltip: Translate text with multiple models simultaneously
+  usage:
+    builtInAi: Built-in AI
+    aiSubtitles: AI subtitles
+    needsPro: Needs Pro
+    unavailable: Unavailable
+    openUsagePage: Open usage page
+  blog:
+    notification: What's new in Read Frog
+  aiSmartContext: AI Smart Context
+  aiSmartContextDescription: Uses webpage context to improve translation quality. Requires an LLM provider.
+  storeReview:
+    title: Enjoying Read Frog?
+    description: A quick store review helps other readers find it.
+    action: Write a review
+    dismiss: Dismiss
+  more:
+    title: More
+    help: Help
+    tutorial: Tutorial
+    emailUs: Email us
+    featureRequest: Feature request
+    bugReport: Report a bug
+    diagnosePage: "Diagnose this page"
+    community: Community
+    joinDiscord: Join Discord
+    joinWechat: Join WeChat Group
+    starGithub: Star on Github
+    rateUs: Rate Us
+configSync:
+  accountSwitched: "Switched to this account's settings. Your previous settings are in the config backups."
+  dismiss: "Got it"
+  locked: "Available after update"
+  lockedDescription: "Made with a newer version of the extension. Update it to edit this."
+errorRecovery:
+  title: Something went wrong
+  description: Recovery mode is active. You can export your current settings as a backup, then reset settings and try again.
+  backupTitle: Backup current settings first (recommended)
+  exportWithApiKeys: Export with API Keys
+  exportWithoutApiKeys: Export without API Keys
+  recoveryTitle: Recovery options
+  refreshPage: Refresh the page
+  resetAction: Reset to default settings
+  resetSuccess: Recovery completed. Settings have been reset
+  resetFailed: Recovery failed. Unable to reset settings
+  errorDetails: Error details
+  resetDialog:
+    title: Reset settings?
+    description: This will replace your current settings with the default values.
+    confirm: Reset
+    cancel: Cancel
+options:
+  autosave:
+    invalid: Please correct the highlighted fields before leaving.
+    failed: Your changes could not be saved. They are still available here.
+    deleted: This item was deleted elsewhere. Your unsaved edits have been kept.
+    retry: Retry
+    leaveTitle: Changes have not been saved
+    leaveDescription: Continue editing to fix the problem, or discard the changes that have not been saved.
+    keepEditing: Continue editing
+    discard: Discard unsaved changes
+  batchSavings:
+    savedCost: Saved approx. $1% on API costs
+  commandPalette:
+    placeholder: Search settings...
+    noResults: No settings found
+    open: Search settings
+  sidebar:
+    toggle: Toggle sidebar
+    readAndTranslate: "Read & Translate"
+    tools: "Tools"
+    learn: "Learn"
+    settings: Settings
+    product: Product
+  fileTranslation:
+    reader:
+      description: "Read PDF and EPUB text locally. Translation sends the selected text to your page translation provider."
+      open: "Open PDF or EPUB"
+      previous: "Previous page"
+      next: "Next page"
+      page: "Translate page"
+      all: "Translate all"
+      stop: "Stop"
+      failed: "Could not read or translate the page. Check the file and provider, then try again."
+      empty: "No text on this page. Scanned pages need OCR."
+      invalid: "Cannot open this file. Choose a PDF or EPUB with readable text."
+    title: "File Translation"
+    pageDescription: "Translate and read PDFs and EPUB ebooks on the Read Frog website."
+    settings: "Settings"
+  pdf:
+    title: "PDFs"
+    description: "Translate a whole PDF with formulas, tables and images kept in place, and read it side by side. Or open a PDF from your computer and select text to translate it."
+    demoImageAlt: "A PDF and its translation side by side on the Read Frog website, with a word looked up in the Dictionary"
+    translate:
+      title: "Translate PDF"
+    read:
+      title: "Read PDF"
+      viewerButton:
+        title: 'Show "Open in Read Frog" in the browser''s PDF viewer'
+        description: "The extension can't work inside the PDF viewer built into your browser. This button opens the same PDF in Read Frog's PDF reader instead."
+  ebooks:
+    title: "Ebooks"
+    description: "Read EPUB books with every paragraph beside its translation. Your place is saved as you read."
+    demoImageAlt: "An ebook open in Read Frog's reader, each paragraph with its translation under it"
+    library:
+      progress: "$1% read"
+      continue: "Continue reading"
+      start: "Start reading"
+      open: "Open library"
+      upload: "Upload a book"
+    translation:
+      title: "Translation in the book"
+      description: "Paragraph translation and selection translation in the reader use the same settings as web pages."
+  notebase:
+    private:
+      name: "Notebook name"
+      create: "New notebook"
+      front: "Front"
+      back: "Back"
+      add: "Add note"
+      edit: "Edit note"
+      deleteNote: "Delete this note and its card?"
+      removeBook: "Delete notebook"
+      deleteBook: "Delete this notebook, including its notes and review history?"
+      reveal: "Show answer"
+      again: "Again"
+      hard: "Hard"
+      good: "Good"
+      easy: "Easy"
+      caughtUp: "No cards due right now."
+      failed: "Could not load or save. Refresh and try again."
+    title: "Notebase"
+    pageDescription: "The words and explanations you save while reading go into your notebases. Read Frog turns them into cards and schedules each review before you would forget."
+    demoImageAlt: "A notebase of words saved from an article on the Read Frog website, beside one of them as a review card"
+    yours:
+      title: "Your notebases"
+    review:
+      title: "Review"
+      description: "Review the cards from all your notebases together."
+      dueOne: "You have $1 card to review today."
+      dueOther: "You have $1 cards to review today."
+      start: "Start review"
+    manage:
+      title: "Manage notebases"
+      description: "See the words you saved, create notebases, and edit their fields and card templates."
+      open: "Open"
+    save:
+      title: "How words get in"
+      selection:
+        title: "Save as you read"
+        description: "AI actions such as Dictionary and Sentence Analysis have “Save to Notebase” on their result card. One click saves it."
+      assistant:
+        title: "Let an AI assistant save them"
+        description: "Connect ChatGPT or Claude, send it an article, and ask it to save the hard words."
+  mcp:
+    title: "Connect AI Assistants"
+    pageDescription: "Let ChatGPT, Claude and other AI assistants read and add to your Read Frog notebases: save words, quiz you and plan your reviews. This works over MCP, on every plan."
+    demoImageAlt: "An AI assistant saving the hard words of an article to a Read Frog notebase"
+    connect:
+      title: "Connect"
+      chatgpt:
+        description: "Read Frog is in ChatGPT's app directory. Add it there and sign in to your Read Frog account when asked."
+        action: "Connect in ChatGPT"
+      claude:
+        description: "Read Frog is in Claude's connector directory. Add it there and sign in to your Read Frog account when asked."
+        action: "Connect in Claude"
+      other:
+        title: "Other clients"
+        description: "In Codex, Claude Code, Cursor or any client that supports remote MCP servers, add this server address and sign in the first time you use it."
+        serverUrl: "MCP server address"
+        guide: "Setup guide"
+    prompts:
+      title: "Things to ask"
+      saveWords: "Save the hard words in this article to Read Frog"
+      quiz: "Quiz me with 5 multiple-choice questions on the words I saved this week"
+      dueToday: "How many cards do I have to review today, and how long will it take?"
+      needs: "Needs: $1"
+      grantSeparator: ", "
+      grants:
+        notebasesRead: "Notebases and fields · Read"
+        notesWrite: "Note content · Read and write"
+        notesRead: "Note content · Read"
+        studyRead: "Reviews and learning history · Read"
+      more: "More ideas"
+    manage:
+      title: "Manage"
+      description: "Your connected apps, what each one can access and today's tool calls are on the website, where you can also disconnect them."
+      open: "Open"
+  tools:
+    translationHub: Translation Hub
+  helpAndCommunity:
+    title: Help & Community
+    pageDescription: Learn how to use Read Frog, get help from the team, or join other users in the community.
+    help:
+      title: Help
+    tutorial:
+      title: Tutorial
+      description: Read the docs and learn how to use Read Frog
+    email:
+      title: Email us
+      description: Reach the team directly at support@readfrog.app
+    featureRequest:
+      title: Feature request
+      description: Suggest an idea and vote on what the team builds next
+    roadmap:
+      title: Roadmap
+      description: See what the team is building now and what comes next
+    bugReport:
+      title: Report a bug
+      description: Open a support ticket and follow it until it is fixed
+    troubleshooting:
+      title: "Troubleshooting"
+    diagnostics:
+      title: "Export diagnostics"
+      description: "Save recent logs and settings, with API keys removed, to attach to a bug report"
+      exportSuccess: "Diagnostics saved"
+      exportFailed: "Couldn't export diagnostics"
+    community:
+      title: Community
+    discord:
+      title: Discord
+      description: Chat with the team and other users in real time
+    wechat:
+      title: WeChat group
+      description: Scan the QR code to join the WeChat discussion group
+      qrCodeAlt: WeChat QR code
+  usage:
+    title: Usage
+    pageDescription: Your plan and how much AI quota you have left.
+    notSignedIn: Not signed in
+    guest: Guest
+    manageSubscription: Manage subscription
+    logInToView: Log in to view
+    footer:
+      logIn: Log in to get free AI quota every week
+      upgrade: Upgrade to Pro to unlock AI subtitles and more Built-in AI quota
+      upgradeAction: Upgrade
+    signedInBrowsers:
+      title: Signed-in browsers
+      description: "An account can be signed in on up to $1 browsers at once. Signing in on one more signs out the one that signed in first."
+      current: Current
+      lastActive: "Active $1"
+      today: "today"
+      yesterday: "yesterday"
+      daysAgo: "$1 days ago"
+      signedInOn: "Signed in $1"
+      signOut: Sign out
+      signOutLabel: "Sign out of $1"
+      signOutOthers: Sign out other browsers
+      unknownBrowser: Unknown browser
+      loadError: Couldn't load your signed-in browsers.
+  apiProviders:
+    title: API Providers
+    pageDescription: Use Read Frog's built-in models or connect third-party AI services, then choose which one runs each feature.
+    description: Use Read Frog's built-in models or add third-party providers. Over 20 providers are preconfigured, plus custom Chat Completions-compatible and Open Responses APIs.
+    configTitle: Provider config
+    addProvider: Add provider
+    builtInProvider: Built-in models
+    thirdPartyProviders: Third-party providers
+    builtInModel:
+      reasoningDescription: "How much $1 thinks before it answers. Higher levels handle hard text better, but answer more slowly and use more of your quota."
+      reasoningDefault: "Default"
+      reasoningLevels:
+        none: "Off"
+        minimal: "Minimal"
+        low: "Low"
+        medium: "Medium"
+        high: "High"
+        xhigh: "Extra high"
+      unavailableTitle:
+        temporary: "$1 is temporarily unavailable"
+        removed: "$1 is no longer offered"
+      unavailableDescription: "Features set to it show an error while it can't run. To keep going, switch them to $1."
+      unavailableDescriptionNoAlternatives: "Features set to it show an error while it can't run. To keep going, switch them to another provider."
+      advanceQuotaWarning: "Uses far more quota than standard models."
+    builtInAiUsage:
+      title: Built-in AI quota
+      remaining: "$1% left"
+      supportedFeatures: "Supports $1 features"
+      resetsAt: "Resets at $1"
+      daily: Daily quota
+      weekly: Weekly quota
+      oneTime: Bonus quota
+      expiresAt: "Expires at $1"
+      features:
+        pageTranslation: Page translation
+        customAction: Custom AI Actions
+        noteSuggestion: Note suggestions
+        selectionTranslation: Selection translation
+        videoSubtitles: Video subtitles
+        inputTranslation: Input translation
+        languageDetection: Language detection
+        pdfTranslation: PDF translation
+        chat: Chat
+    sponsorCta: Get fast, cost-effective AI
+    sponsorCtaJalapenoCloud: "Black Friday, DS4.1 Flash 50% off"
+    sponsorCtaIfapi: "+10% credit, use code READFROG"
+    setApiKeyWarning:
+      message: Please set your API key on the $1 page
+    badges:
+      featureCount: $1 features
+      sponsor: Sponsor
+      sponsorJalapenoCloud: "1$$ + 60% gift"
+      sponsorIfapi: 90% Off Models
+    dialog:
+      title: Add new provider
+      groups:
+        builtInProviders:
+          title: Preset LLM providers
+          description: Preconfigured large language model providers — no need to fill in most settings like Base URL
+        compatibleProviders:
+          title: Compatible API providers
+          description: Use Custom Chat Complete for Chat Completions-compatible APIs, or Custom Responses for Open Responses APIs.
+        pureTranslationProviders:
+          title: Pure translation providers
+          description: Providers focused on translation features without large language model capabilities
+    form:
+      fields:
+        name: Name
+        description: Description
+        apiKey: API key
+        baseURL: Base URL
+        url: URL
+        optional: Optional
+      duplicate: Duplicate
+      delete: Delete
+      deleteDialog:
+        title: Delete provider?
+        description: This action cannot be undone. Features using this provider will be automatically reassigned to another available provider.
+        confirm: Delete
+        cancel: Cancel
+      atLeastOneLLMProvider: At least one LLM translation provider is required.
+      featureWouldLoseProvider: 'Cannot delete: "$1" would be left with no provider that can run it.'
+      providerInUseCannotDisable: 'Cannot disable "$1" because it is currently used by $2 feature(s).'
+      duplicateProviderName: 'Duplicate provider name "$1"'
+      defaultProvider:
+        translate: Set as default translate provider
+      models:
+        translate:
+          title: Translate model
+          customTitle: Translate custom model
+          placeholder: Select a model
+        fetchModels: Fetch available models
+        fetchError: Failed to fetch models
+        clickToRetry: Click to retry
+        noModels: No models available
+        selectModel: Select a model
+        apiKeyRequired: Please add API key first
+        searchModels: Search models...
+        noModelsFound: No models found
+        label: Model
+        enterCustomModel: Enter the name of the custom model
+      advancedOptions: Advanced options
+      providerSettingLabels:
+        region: Region
+        apiMode: API mode
+        resourceName: Azure resource name (optional)
+        apiVersion: API version
+      providerSettingOptionLabels:
+        responses: Responses API
+        chatCompletions: Chat Completions
+      temperature: Temperature
+      temperatureHint: Controls randomness in responses. Lower values (0) are more deterministic, higher values are more creative. Range varies by provider. Leave empty to use provider default.
+      reasoning:
+        title: Reasoning
+      chatImages:
+        title: "Reads images in Chat"
+        hint: "Send the images you attach in Chat to this model. Turn this on only if the model can read images."
+      headers: Headers
+      headersHint: Custom HTTP headers sent when creating the AI provider client. Leave empty to use provider defaults; use {} to disable defaults.
+      providerOptions: Provider options
+      providerOptionsHint: Provider-specific options for non-standard API features like thinking/reasoning mode. See the Vercel AI SDK docs or your provider's official documentation for configuration details.
+      providerOptionsDocsLink: View provider docs
+      providerOptionsRecommendationTrigger: View recommended provider options
+      providerOptionsRecommendationTitle: Recommended provider options detected
+      providerOptionsRecommendationDescription: Review and manually apply the recommended configuration.
+      providerOptionsRecommendationApply: Apply
+      providerOptionsRecommendationApplied: Applied
+      invalidJson: Invalid JSON format
+    providers:
+      name:
+        customChatComplete: Custom Chat Complete
+        customResponses: Custom Responses
+      attribution:
+        builtInAi: Read Frog's hosted standard model. Free to use once you log in, on a weekly quota.
+        builtInAiAdvance: Read Frog's hosted advanced model, exclusive to Ultra members.
+      description:
+        openai: OpenAI's official API for GPT models
+        azure: Azure-hosted OpenAI models through your deployments
+        deepseek: Recommend to use in China
+        openrouter: Unified interface for multiple LLM providers with pay-per-use pricing
+        ollama: Run large language models locally on your machine for complete privacy
+        google: Google's flagship AI models with advanced reasoning capabilities
+        anthropic: Claude models known for safety and reasoning excellence
+        xai: Elon Musk's AI company offering Grok models with real-time data access
+        atlascloud: Unified OpenAI-compatible access to newer DeepSeek, Kimi, Qwen, Doubao, GLM, and other models
+        jalapenocloud: "GLM-5.3 40% off"
+        ifapi: GPT, Claude, Gemini and more, from 10% of list price
+        siliconflow: High-performance inference platform for Chinese and international models
+        tensdaq: Revolutionary bidding AI MaaS platform with market-driven pricing, eliminating high-cost fixed pricing
+        openaiCompatible: Connect to a custom endpoint compatible with the OpenAI Chat Completions API
+        openResponses: Connect to a custom endpoint compatible with the Open Responses API
+        deeplx: Unofficial DeepL API
+        deepl: Official DeepL API
+        bedrock: AWS managed service for enterprise-grade foundation models
+        groq: Specialized hardware for ultra-fast LLM inference speeds
+        deepinfra: Cost-effective cloud inference for popular open-source models
+        mistral: European AI company specializing in efficient multilingual models
+        togetherai: Collaborative platform for running and fine-tuning open-source models
+        cohere: Enterprise-focused AI with strong multilingual and RAG capabilities
+        fireworks: Production-ready inference platform for open-source models
+        cerebras: Ultra-fast AI inference for rapid translation and text analysis
+        replicate: Access to diverse open-source models for specialized translation tasks
+        perplexity: Real-time knowledge-enhanced AI for contextual translations and reading assistance
+        volcengine: ByteDance's cloud AI platform offering Doubao models for translation and reading
+        minimax: MiniMax AI platform offering advanced MiniMax-M2 models for text generation
+        alibaba: Alibaba Cloud's Qwen model series with advanced reasoning and multilingual capabilities
+        moonshotai: Moonshot AI's Kimi model series with strong reasoning and long-context capabilities
+        huggingface: Hugging Face Inference API providing access to thousands of open-source models
+    apiKey:
+      showAPIKey: Show API key
+      getAPIKey: Get API key
+    howToConfigure: How to configure?
+    testConnection:
+      button: Test connection
+      testing: Testing...
+      success: Success
+      failed: Failed
+      slow: Slow (try adjusting thinking mode)
+    featureProviders:
+      title: Feature providers
+      description: Choose which provider to use for each feature
+      chooseProvider: Choose a provider
+      features:
+        pageTranslation: Page translation
+        selectionTranslation: Selection toolbar translation
+        inputTranslation: Input translation
+        videoSubtitles: Video subtitles
+        noteSuggestion: Note suggestions
+        chat: Chat
+      descriptions:
+        pageTranslation: Translates the whole page in bilingual or replace mode.
+        selectionTranslation: "Translates the text you select; word annotations use it too."
+        inputTranslation: Translates what you type into an input box before you send it.
+        videoSubtitles: Translates subtitles as they appear in a video player.
+        noteSuggestion: Suggests words worth saving to your Notebase after a selection translation.
+        chat: "Answers what you ask about the page in the side panel's Chat."
+    languageDetection:
+      title: Language detection
+      description: Affects auto-translate language detection and Speaking voice selection accuracy.
+      mode:
+        basic: Basic
+        llm: LLM
+      provider:
+        label: Detection provider
+        placeholder: Select a provider
+      status:
+        noProviders: Configure an LLM provider first
+        basicRecommend: Recommend enabling LLM
+        llmEnabled: LLM detection enabled
+    aiContentAware:
+      title: AI smart context translation
+      description: Give the AI context from the page or video so it translates more accurately
+      enable: Enable
+      enableDescription: The AI reads a summary of the page or video before translating, so wording fits the context. Applies to every translation feature running on an LLM provider. Adds latency on the first request and increases API costs.
+      llmProviderConfigured: LLM provider selected for $1
+      llmProviderNotConfigured: No LLM provider selected for $1
+  patterns:
+    duplicate: This pattern is already in the list
+    gluedWildcard: A "*" has to stand for a whole part of the address, like *.example.com or example.*
+    unsupported: Read Frog cannot match this address. Ports and schemes other than http and https are not supported.
+  preference:
+    title: Preferences
+    pageDescription: Set how Read Frog looks, where it runs, and how your config is synced and backed up.
+    appearanceAndLanguage:
+      title: Appearance & language
+      theme:
+        title: Theme
+        description: Choose a theme for Read Frog.
+        system: System
+        light: Light
+        dark: Dark
+      interfaceLanguage:
+        title: Interface language
+        description: Choose the language for the extension's interface, independent of your browser language.
+        auto: Auto (follow browser)
+    translationLanguage:
+      title: Translation languages
+      sourceCode:
+        title: Source language
+        description: The language pages are translated from. Auto-detect reads it from the page itself.
+        auto: Auto-detect
+      targetCode:
+        title: Target language
+        description: The language pages are translated into.
+    extensionActivation:
+      title: Extension activation
+      description: Whether Read Frog runs everywhere except the sites you list, or only on the sites you list
+      manageSites: Manage sites
+      mode:
+        title: Activation mode
+        description: Use blacklist mode to disable the extension on specific sites, or whitelist mode to limit it to specific sites only.
+        blacklist: Only disable on listed sites
+        whitelist: Only run on listed sites
+      patterns:
+        enterUrlPattern: Enter URL pattern (e.g., example.com)
+        urlPattern: URL Pattern
+    shortcuts:
+      manage: "Manage shortcuts"
+    config:
+      title: Config
+      gateway:
+        title: "Account and usage"
+        description: "Sign in to use AI configured by your server. Settings, glossaries, chats and the last 500 translations sync automatically with encryption. Personal keys and headers stay on this device."
+        noModel: "No AI model is configured on this server."
+        noAccess: "This account can sync data. Contact the administrator to enable AI."
+        dailyReset: "The server resets the daily quota at 00:00 UTC."
+        accessRequired: "Ask your administrator to enable this feature for your account."
+        reviewBacklog: "About $1 days of reviews have piled up."
+        providers: "Sign in to use gateway models or add local providers. Choose a model for each feature."
+        plans:
+          free: "Basic"
+          pro: "Standard"
+          ultra: "Advanced"
+        address: "Gateway address"
+        email: "Email"
+        password: "Password (10–256 characters)"
+        register: "Register"
+        logout: "Sign out"
+        history: "Translation history ($1)"
+        clear: "Clear history"
+        clearConfirm: "Clear translation history on all synced devices?"
+        local: "Use local changes"
+        remote: "Use cloud changes"
+        errors:
+          address: "Enter an HTTPS domain or a local test address."
+          credentials: "Check your email and password."
+          registered: "This email is already registered. Sign in instead."
+          closed: "Registration is closed on this server."
+          limited: "Too many attempts. Try again in a minute."
+          offline: "Cannot reach the gateway. Check the address, connection and website permissions."
+          expired: "Your session expired. Sign in again."
+          large: "The synced data exceeds the gateway limit."
+          unreadable: "Unable to read the encrypted data. Check the account and extension version."
+          conflict: "Both devices changed the same setting. Choose which change to keep."
+          switch: "Switching accounts replaces local settings and history with the new account’s data. Unsynced changes will be lost. Continue?"
+          busy: "Changes are still in progress. Try again shortly."
+          failed: "Sync failed. Check the gateway and try again."
+      cloudSync:
+        title: "Automatic cloud sync"
+        description: "Keeps your settings, AI actions and API providers in step across the browsers you're signed in on. API keys stay on this device and are never uploaded."
+        signInHint: "Available once you sign in."
+        signIn: "Sign in"
+        upgradeTooltip: "Automatic cloud sync comes with Pro or higher"
+        lastSync: "Last synced: $1"
+        never: "Not synced yet"
+        syncNow: "Sync now"
+        syncing: "Syncing..."
+        result:
+          synced: "Synced"
+          failed: "Sync failed. It will try again on its own."
+          signedOut: "Sign in to sync."
+          subscription: "Automatic cloud sync comes with Pro or higher."
+          rateLimited: "Syncing too often. It will go again a little later."
+          outdated: "This version can no longer sync. Update the extension."
+        status:
+          retry: "Sync failed. Next try: $1"
+          rateLimited: "Paused for now. Next sync: $1"
+          outdated: "This version of the extension can no longer sync. Update it to keep syncing."
+          signedOut: "Signed out. Sign in again to keep syncing."
+          limit: "The synced content has reached its limit, so some of it was not synced."
+          tooLarge: "Some items are too large to sync."
+          locked: "$1 items need a newer version of the extension."
+      googleDrive:
+        title: Google Drive sync
+        description: Downloads config when remote is newer, uploads config when local is newer. Your glossaries travel in a file of their own, merged term by term rather than replaced.
+        sync: Sync to Google Drive
+        syncing: Syncing...
+        syncSuccess:
+          uploaded: Local config uploaded to cloud
+          downloaded: Remote config applied
+          sameChanges: Same config changes on both sides, synced
+          noChange: Config already in sync
+          unresolved: Config conflicts resolved and synced
+        syncError: Config sync failed, please try again
+        accountChangedError: The signed-in Google account changed while the dialog was open. Nothing was uploaded — sync again.
+        metadataCorrupted: Sync metadata corrupted, remote config applied
+        lastSyncTime: Last sync at
+        logout: Logout
+        logoutSuccess: Logged out from Google account
+        unsupported: Google Drive sync isn't available in this browser yet
+        unresolved:
+          title: Configuration sync resolution
+          description: Local and remote configurations differ. Please choose which version to keep for each field.
+          resolved: Resolved
+          unresolved: Unresolved
+          localValue: Local value
+          remoteValue: Remote value
+          useLocal: Use local
+          useRemote: Use remote
+          useAllLocal: Use all local
+          useAllRemote: Use all remote
+          reset: Reset selection
+          progress: Resolved $1/$2 changes
+          confirm: Confirm sync
+          cancel: Cancel
+          hasUnresolvedInChildren: ⚠ Contains unresolved changes
+          item: item
+          items: items
+          unresolvedPrompt: "[Unresolved - please select]"
+          localLatest: Local latest
+          remoteLatest: Remote latest
+          bothChanged: Both changed
+          localChanged: Local changed
+          remoteChanged: Remote changed
+          configValid: Config is valid
+          configInvalid: Config is invalid
+          resolveToContinue: Resolve conflicts to continue
+          validationAlert:
+            title: The merged config has validation errors.
+            description: "Adjust the differences below to fix:"
+          moreErrors: ...and $1 more errors
+        glossary:
+          thisDevice: This device
+          cloud: Cloud
+          deleted: Deleted
+          disabled: off
+          upToDate: Glossaries already in sync
+          uploaded: Glossaries uploaded to cloud
+          merged: "Glossaries synced: $1 added, $2 updated, $3 removed"
+          undo: Undo
+          undone: Glossaries restored to how they were before the sync
+          undoUnavailable: That undo is no longer available — your glossaries have changed since.
+          retry: The glossary changed while syncing. Run it again.
+          accountChangedRetry: The signed-in Google account changed while the dialog was open. Nothing was uploaded — sync again.
+          busy: Another tab is syncing your glossaries right now.
+          malformed: The glossary file in your Drive could not be read, so nothing was changed.
+          versionTooNew: That glossary file was written by a newer version of Read Frog. Update the extension first.
+          duplicateFiles: Your Drive holds more than one glossary file. Nothing was changed - please remove the extra one.
+          capExceeded: "Merging would go over the glossary limit by $1. Nothing was changed."
+          failed: Glossary sync failed
+          review:
+            title: Review this glossary sync
+            description: Choose what to keep where the two copies disagree.
+            firstSync: "First sync on this device: $1 coming from the cloud, $2 going up."
+            accountChanged: "Signed in as $1, which is not the account this device last synced with. Its $2 glossary rows will be uploaded to this account. To take only this account's glossaries, cancel, delete yours here, and sync again."
+            destructive: "This sync removes $1 of the $2 glossary rows on this device."
+            moreConflicts: "$1 more differences are not listed. Each keeps the merge's own choice."
+            confirm: Sync
+            cancel: Cancel
+      manualSync:
+        title: Manual config sync
+        description: Manually import and export your configuration settings, and your glossaries with them
+        import: Import
+        export: Export
+        importSuccess: Config imported successfully
+        exportSuccess: Config exported successfully
+        exportGlossaryFailed: Your settings were exported, but your glossaries could not be read and are not in the file.
+        importError: Import failed
+        glossaryImported: "$1 glossary terms were imported, replacing the ones you had."
+        glossaryUndo: Undo
+        glossaryUndone: Your glossaries were restored to how they were before the import
+        glossaryUndoUnavailable: That undo is no longer available — your glossaries have changed since.
+        glossaryMalformed: The glossaries in that file could not be read. Nothing was changed.
+        glossaryVersionTooNew: The glossaries in that file were written by a newer version of Read Frog. Update the extension first.
+        glossaryCapExceeded: "That file holds $1 more glossary rows than the limit of $2. Nothing was changed."
+        exportOptions:
+          title: Select export options
+          description: Please choose whether to include API Keys in the exported config. Including API Keys may leak sensitive information, so it's recommended to use only in secure environments.
+          includeAPIKeys: Include API keys
+          excludeAPIKeys: Exclude API keys
+          cancel: Cancel
+      viewConfig:
+        open: Open config
+        title: Config
+        description: View the raw JSON of your current configuration
+      backup:
+        title: Config backup
+        description: Automatic backups are created every hour if the config is changed. You can restore previous configurations here. (Maximum $1 backups)
+        loading: Loading backups...
+        backupNow: Backup now
+        backupSuccess: Backup created successfully
+        restoreSuccess: Config restored successfully
+        empty:
+          title: No backups available yet
+          description: Backups are created automatically every hour if the config is changed.
+        item:
+          extensionVersion: "Extension version:"
+          schemaVersion: "Schema version:"
+          restore: Restore
+          export: Export
+          delete: Delete
+        restore:
+          title: Restore config backup?
+          description: Your current config will be automatically backed up if it is different from the latest backup. The oldest backup may be removed if the number of backups exceeds the limit.
+          cancel: Cancel
+          confirm: Restore
+        delete:
+          title: Delete backup?
+          description: Are you sure you want to delete this backup? This action cannot be undone.
+          cancel: Cancel
+          confirm: Delete
+      reset:
+        title: Reset config
+        description: Reset all config to default value. Your glossaries are not affected.
+        dialog:
+          syncNote: "Automatic cloud sync is on, so this reset also goes to your other devices."
+          title: Reset config
+          trigger: Reset config
+          confirm: Confirm
+          cancel: Cancel
+          description: This operation will clear all your custom configurations and reset them to default values. Your glossaries are kept — delete those from the glossary page. Please confirm.
+    betaExperience:
+      title: Beta experience
+      description: Turn on experimental features that may still be unstable
+      features:
+        sidePanel:
+          title: Side panel
+          description: Open Read Frog in the browser side panel from the floating button
+        cloudSync:
+          title: "Automatic cloud sync"
+          description: "Keeps your settings, AI actions and API providers in step across the browsers you're signed in on. API keys stay on this device and are never uploaded."
+        toolkit:
+          title: "Toolkit"
+          description: "Adds a toolkit button above the floating button. Open any tool from its panel, and choose which tools stay on the page and in what order."
+  shortcuts:
+    title: Shortcuts
+    pageDescription: Set the keys that translate, read aloud and run AI actions while you read.
+    setShortcut: Set shortcut
+    pageTranslation:
+      title: Page translation
+      description: Translate the whole page.
+    translationMode:
+      title: Translation mode
+      description: Switch between bilingual and translation only.
+    difficultWords:
+      title: Scan difficult words
+      description: Highlights the words on the page you probably don't know. Press it again to clear them.
+    selectionTranslation:
+      title: Selection translation
+      description: Translate the text you selected.
+    subtitlesToggle:
+      title: Subtitle translation
+      description: Turn translated video subtitles on or off.
+    nodeTranslation:
+      title: Hover translation
+      description: Hover or long-press a paragraph to translate just that one.
+      customDescription: Press these keys while hovering over a paragraph to translate it.
+    inputTranslation:
+      title: Input translation
+      description: Translate what you typed in an input box.
+      tripleSpace: Three spaces
+      customDescription: Press these keys in an input box to translate what you typed there.
+    translationHub:
+      title: Translation Hub
+      description: Open the Translation Hub in a new tab.
+    selectionSpeak:
+      title: "Read aloud"
+      description: "Read the text you selected aloud. Press again to stop."
+    selectionAnnotation:
+      title: "Annotate"
+      description: "Underline the text you selected and write its meaning between the lines."
+    selectionAnnotationMode:
+      title: "Annotation mode"
+      description: "Turn annotation mode on or off without opening the toolbar. While it's on, any text you select is annotated."
+    actions:
+      title: "AI actions"
+      description: "Run an AI action on the text you selected. Custom actions have no key until you set one here."
+    sidePanel:
+      title: "Side panel"
+      description: "These are your browser's shortcuts, so you change them in its shortcut settings."
+      panel:
+        title: "Open side panel"
+        description: "Opens the side panel on Chat. Press again to close it."
+      translate:
+        title: "Translate in side panel"
+        description: "Opens the side panel on Translate."
+      change: "Change"
+      notSet: "Not set"
+    turnedOff: "Turned off, so this key does nothing until you turn it back on."
+    turnOn: "Turn on"
+    clash: "Same key as “$1”. Change one of them."
+    taken: "$1 is already used by “$2”."
+  overlayTools:
+    title: Overlay Tools
+  inputTranslation:
+    title: "Text You Type"
+    pageDescription: Translate what you type in input boxes before you send it.
+    demoImageAlt: "A chat with a client: a reply written in your language becomes the client's language before you send it"
+    trigger:
+      title: Trigger
+      description: Press the space bar three times quickly in any input box to translate what you typed there.
+      threshold:
+        title: Trigger threshold
+        description: How long the presses may be apart, in milliseconds. Raise it if the trigger keeps missing, lower it if it fires while you are still typing.
+        error: Enter a value between $1 and $2
+      shortcut:
+        title: Shortcut
+        description: Press your shortcut in any input box to translate what you typed there.
+    languages:
+      title: Translation languages
+      pair:
+        title: Language pair
+        description: What the typed text is read as, and what it is translated into. Either side can follow the source and target languages you translate pages with.
+      sourceCode: Page source language
+      targetCode: Translation target language
+      cycle:
+        title: Swap direction each time
+        description: Every trigger swaps the two languages, so triggering again brings the text back to the language you typed in.
+  floatingButton:
+    title: Floating Button
+    pageDescription: Set which side the floating button sits on, what a click does, and where it stays hidden.
+    pageDescriptionWithoutClickAction: Set which side the floating button sits on and where it stays hidden.
+    demoImageAlt: Floating button demo
+    display:
+      title: Display
+      visible:
+        title: "Show floating button"
+        description: "Show the button at the edge of web pages"
+      side:
+        title: Button side
+        description: Choose which side of the page the floating button is docked to
+        left: Left
+        right: Right
+      disabledSites:
+        title: Disabled sites
+        description: Configure websites where the floating button should be disabled
+        enterUrlPattern: Enter URL pattern
+        urlPattern: URL pattern
+    clickAction:
+      title: Click action
+      description: Choose the action when clicking the floating button
+      panel: Open side panel
+      translate: Toggle page translation
+    closeMenu:
+      title: Hide floating button
+    pageTranslationOff: "Page Translation is turned off in Simple mode"
+    tooltips:
+      togglePageTranslation: Toggle page translation
+      toggleSidePanel: "Toggle side panel"
+      floatingButtonOptions: Floating button options
+      lockPosition: Lock position
+      unlockPosition: Unlock position
+      settings: Settings
+    toolkit:
+      title: "Toolkit"
+      tools:
+        sidePanel: "Side panel"
+        difficultWords: "Difficult words"
+        translate: "Translate page"
+      pin: "Pin to the page"
+      unpin: "Unpin from the page"
+      keepOnScreen:
+        title: "Keep buttons on screen"
+        description: "Buttons stay out instead of hiding at the edge."
+      frogClick:
+        title: "Frog click"
+        translate: "Translate page"
+        panel: "Open side panel"
+  selectionToolbar:
+    title: Selection Toolbar
+    pageDescription: Set which actions appear when you select text, and where the toolbar shows up.
+    demoImageAlt: Selection toolbar demo
+    annotation:
+      title: "Word annotation"
+      enable:
+        title: "Enable"
+        description: "Underline the selected word or phrase and write its meaning between the lines"
+      provider:
+        title: "Provider"
+        description: "Produces the meaning; the same setting as Translate"
+    actions:
+      title: Actions
+      translate:
+        description: Show the translate button in the toolbar
+      speak:
+        description: Show the speak button, which reads the selected text aloud
+      noteSuggestion:
+        description: After selection translation with an AI provider, suggest words to save to your Notebase
+        action: Action
+        actionDescription: The action that produces the suggestion
+        provider: Provider
+        providerDescription: The AI provider that generates the suggestion
+    display:
+      title: Display
+      visible:
+        title: "Show toolbar"
+        description: "Open the toolbar when you select text. When off, its shortcuts and the context menu still work"
+      placement:
+        title: Position
+        description: Which side of the selected text the toolbar appears on. If the chosen side has no room, it appears on the other side.
+        followDirection: Follow selection direction
+        above: Always above
+        below: Always below
+      opacity:
+        title: Opacity
+        description: Adjust the opacity of the selection toolbar and the expanded window opened from it
+      disabledSites:
+        title: Disabled sites
+        description: Configure websites where the selection toolbar should be disabled
+        enterUrlPattern: Enter URL pattern
+        urlPattern: URL pattern
+    closeMenu:
+      title: Hide selection toolbar
+    errors:
+      customActionFailed: Custom action failed
+      customActionFailedFallback: Custom action request failed
+      actionUnavailable: Selected action is unavailable
+      actionInvalid: This action's settings conflict, so it can't run. Open it on the options page to fix them.
+      actionNeedsUpdate: "Made with a newer version of the extension. Update it to use or edit this."
+      missingSelection: No selected text available
+      providerDisabled: Selected provider is disabled
+      providerUnavailable: Selected provider is unavailable
+    customActions:
+      title: Custom AI Actions
+      pageDescription: Write your own prompts and run them on selected text from the selection toolbar. The data, style and interactions of each result are all yours to customize.
+      description: Add your own structured AI actions for selected text
+      configTitle: Action config
+      introVideo:
+        trigger: "Watch video"
+        title: "Custom AI Actions in 30 seconds"
+      builtIn: Built-in
+      badges:
+        new: New
+        updated: Updated
+        createdFrom: Created from $1
+        updatedFrom: Updated from $1
+      add: Add AI action
+      edit: Edit AI action
+      empty: No custom AI actions yet
+      noEnabledLlmProvider: Enable at least one LLM provider before creating custom AI actions
+      tabs:
+        config: Config
+        notebase: Notebase
+        hasErrors: Has errors
+        connected: Connected
+        needsAttention: Needs attention
+      form:
+        name: Name
+        customize: Customize
+        customizeTooltip: Built-in instructions do not allow prompt changes. Click here to create an editable copy and modify the prompts.
+        aiConfigHelper:
+          trigger: "Configure with AI"
+          title: "Configure with AI"
+          description: "Copy the prompt below and paste it into your AI chat assistant (ChatGPT, Claude, DeepSeek, Kimi…). It asks what you want first, then tells you what to put in each setting. The prompt includes this action's current settings, but no API keys."
+          copy: "Copy prompt"
+          copyFailed: "Couldn't copy the prompt. Try again."
+        icon: Icon
+        iconField:
+          chooseAriaLabel: Choose icon
+          chooseTitle: Choose an icon
+          inputPlaceholder: Enter an icon name
+          helpAriaLabel: More icon help
+          helpTitle: Can't find the icon you want?
+          helpStepBrowsePrefix: "Browse icons on "
+          helpStepBrowseSuffix: ""
+          helpStepCopyPrefix: "Copy the icon name, for example "
+          helpStepCopySuffix: ", then paste it into the field."
+        provider: Provider (requires structured output support)
+        selectProvider: Select a provider
+        systemPrompt: System prompt
+        prompt: Prompt
+        outputSchema: Output schema
+        addField: Add field
+        fieldName: Field name
+        fieldSource: "Source"
+        fieldSourceModel: "Written by AI"
+        fieldType: Field type
+        fieldDescription: Description
+        fieldDescriptionPlaceholder: Describe what this field should contain...
+        actions: Actions
+        cancel: Cancel
+        save: Save
+        defaultFieldName: Result
+        fieldNamePlaceholder: Field name
+        selectionField: "Selected text"
+        selectionFieldDescription: "The text you selected, saved as it is. The AI doesn't write it."
+        autoFieldPrefix: Field
+        addFieldDialog:
+          title: Add output field
+        editFieldDialog:
+          title: Edit output field
+          save: Save
+        deleteFieldDialog:
+          title: Delete output field?
+          description: This output field will be removed.
+          confirm: Delete
+          cancel: Cancel
+        layout:
+          title: Layout
+          description: How the result shows in the popup. HTML with Liquid; fields fill in as the answer streams.
+          reset: Restore default
+          resetFieldList: Field list
+          resetDictionary: Dictionary card
+          resetSentenceAnalysis: Sentence analysis card
+          resetImproveWriting: "Improve Writing card"
+          resetConfirmTitle: Replace this layout?
+          resetConfirmDescription: The editor's contents will be replaced. You can still undo it in the editor afterwards.
+          resetConfirm: Replace
+          edit: Edit
+          preview: Preview
+          width: Width
+          themeLight: Light
+          themeDark: Dark
+          replay: Replay
+          sampleData: Sample data
+          sampleDataHint: Only used in this preview and never saved.
+          sampleDataSavedHint: Only used in this preview, and saved with this action.
+          sampleDataReset: Reset samples
+          sampleSelection: Selected text
+          sampleTargetLanguage: Target language
+          insertField: Field
+          insertSpeak: Speak button
+          insertCondition: If filled
+          insertContext: Context
+          insertLoop: Every field
+          syntaxHelp: Syntax
+          builtInHint: A built-in action's layout can't be edited. Customize it to edit a copy.
+          viewSource: View source
+          emptyNotice: This layout is empty, so the popup shows the default field list.
+          fallbackBanner: This layout can't be shown, so the default layout is used instead. $1
+          sanitized: "Removed for safety: $1"
+          unusedFields: "Not in this layout:"
+          tooLong: A layout can be at most $1 characters.
+          renameSkipped: The layout still refers to “$1”. Update it by hand.
+          reservedName: “ctx” and “forloop” are reserved in layouts. Choose another name.
+          help:
+            output: Shows a field's value. HTML in the value is escaped.
+            condition: Shows the content only when the field has a value.
+            loop: Repeats for every field, in order. f.name, f.value and f.type are available.
+            speak: Any element with data-speak reads the value aloud (or its own text if the value is empty) once the answer is done.
+            speakLang: data-speak-lang names the language to read in (a code such as es or en-US), so it gets that language's voice. Without it, text is read in the selected text's language. Text is read in your target language instead when only that language's script can write it, or when it has 30 or more characters (200 if the selected text's language isn't known) and is detected as that language.
+            speakAutoplay: An element with data-speak-autoplay is read aloud on its own once the answer is done. Several such elements play one after another, in order.
+            status: Styles by state. The host's data-status is streaming, done or error.
+            filters: newline_to_br keeps line breaks (use it last); lines splits text into a list of lines.
+            styles: CSS in a <style> block only applies inside this result. The --rf-* colors follow the light and dark themes.
+          lint:
+            parseError: "Liquid syntax error: $1"
+            unknownField: There's no field named “$1”.
+            unknownContextKey: "ctx has no “$1”. Available: $2."
+            fieldShadowedByLocal: “$1” is assigned in this layout, which hides the field with that name.
+            liquidInStyle: Liquid doesn't run inside <style>. This is kept as plain text.
+            styleInConditional: A <style> block always applies, even inside a “$1” tag.
+            cssImport: "@import is removed. Layouts can't load outside styles."
+            cssFontFace: "@font-face is removed. Use fonts already on the device."
+            unquotedAttributeOutput: Quote this attribute value, or the value can break out of it.
+            filterIgnored: Filters are ignored in a “$1” tag. Assign the filtered value first.
+            newlineToBrNotLast: newline_to_br only works as the last filter of an output.
+            mathFilterNotLast: $1 only works as the last filter of an output.
+            mathFilterInAttribute: Leave $1 out of an attribute value. The formulas it draws contain quotes, which end the attribute.
+            mediaFilterNotLast: media only works as the last filter of an output.
+            mediaFilterInAttribute: Leave media out of an attribute value. The image or audio it draws contains quotes, which end the attribute.
+            cssTooComplex: "This CSS is too complex to apply: $1. None of the layout's <style> CSS applies."
+            typeAnswerFilterNotLast: type_answer only works as the last filter of an output.
+            typeAnswerFilterInAttribute: Leave type_answer out of an attribute value. The answer field it draws contains quotes, which end the attribute.
+            typeAnswerUnsupported: type_answer shows nothing here. This layout can't take typed answers.
+            tooLong: This layout is longer than $1 characters and can't be saved.
+            fieldNotShown: “$1” isn't shown in this layout.
+            reservedFieldName: The field name “$1” is reserved in layouts. Rename the field.
+          cssLimit:
+            blockDepth: blocks are nested more than $1 levels deep
+            parenDepth: brackets are nested more than $1 levels deep
+            selectorProduct: a nested rule multiplies into more than $1 selectors
+            nestedSelectors: nested rules multiply into more than $1 selectors in all
+            stringLength: one declaration has more than $1 characters in quotes
+            counters: counters() is used more than $1 times
+            has: ":has() is used more than $1 times"
+            nthOf: ":nth-child(… of …) is used more than $1 times"
+            shadowLayers: a shadow has more than $1 layers
+            filterFunctions: a filter has more than $1 functions
+            keyframeSelectors: keyframes have more than $1 steps in all
+        notebase:
+          title: Notebase connection
+          description: Save this action's structured results to a remote notebase.
+          loginRequiredTitle: Log in to configure Notebase
+          loginRequiredDescription: Sign in before choosing a notebase or editing mappings.
+          loginRequiredConnectedDescription: This connection was created by the account below. If you log in as the same account, field mappings will be restored. If you log in as another account, the previous mappings will be cleared when you create or connect a Notebase.
+          loginAction: Log in
+          connectedAccountLabel: Connected account
+          currentAccountLabel: Current account
+          unknownConnectedAccount: Unknown account
+          tableLabel: Notebase
+          tablePlaceholder: Select a notebase
+          tableClearOption: Disconnect notebase
+          clearConnectionAction: Clear connection
+          refreshAction: Refresh
+          emptyTitle: No notebases yet
+          emptyDescription: Create a notebase, then come back here to map fields.
+          openNotebaseAction: Open Notebase
+          accessDeniedTitle: Cannot access Notebase
+          accessDeniedDescription: This account does not have permission to load Notebase data.
+          listErrorTitle: Failed to load notebases
+          listErrorDescription: Try refreshing the Notebase list again in a moment.
+          accountMismatchTitle: Notebase connection belongs to another account
+          accountMismatchDescription: This connection is tied to the connected account below. Clear it, or choose a Notebase available to the current account.
+          tableUnavailableTitle: Selected notebase is no longer available
+          tableUnavailableDescription: This Notebase no longer exists or cannot be opened. Clear the connection or choose another Notebase.
+          tableUnavailableOption: unavailable
+          schemaErrorTitle: Failed to load notebase schema
+          schemaErrorDescription: Try refreshing the schema again in a moment.
+          schemaLoading: Loading notebase schema...
+          mappingsLabel: Field mappings
+          localFieldLabel: Action field
+          remoteFieldLabel: Notebase field
+          columnUnavailableOption: removed
+          invalidMappingsTitle: Some mappings need attention
+          invalidMappingsDescription: Invalid mappings are preserved. Fix them before saving to Notebase.
+          noFieldSavedTitle: "No field is saved to this Notebase"
+          noFieldSavedDescription: "Pick a Notebase field for at least one field to save notes here."
+          mappingSummary: "Saved $1 · Skipped $2 · Undecided $3"
+          skipFieldOption: "Don't save"
+          undecidedFieldPlaceholder: "Pick a notebase field or don't save"
+          mappingMissingLocal: The mapped action field no longer exists.
+          mappingMissingRemote: The mapped notebase field no longer exists.
+          mappingMissingSchema: Refresh the notebase schema to validate this mapping.
+          mappingIncompatible: The field types no longer match.
+        tokens:
+          selection: Selected text content
+          paragraphs: Intersecting paragraph text joined with blank lines, truncated to the first 2000 characters when sent to custom AI actions
+          targetLanguage: "User's target language"
+          webTitle: Webpage title
+          webUrl: Full URL of the current page
+          webContent: Webpage content extracted from the current page, truncated to the first 2000 characters
+        delete: Delete
+        deleteDialog:
+          title: Delete custom action?
+          description: This action cannot be undone.
+          confirm: Delete
+          cancel: Cancel
+      templates:
+        dialogTitle: Choose a template
+        dialogDescription: Select a template to quickly create a new AI action, or start from scratch.
+        dictionary:
+          name: Dictionary
+          description: Look up words with definitions, phonetics, and paragraph translations
+          systemPrompt: |-
+            You are a dictionary assistant for language learners.
+
+            ## Goal
+            Given a term and its surrounding paragraphs, produce a concise dictionary entry that matches the required output object.
+
+            ## Rules
+            1. Focus on the meaning that best matches the provided paragraphs.
+            2. Normalize Term to its base/canonical form.
+            3. Keep Definition precise and learner-friendly.
+            4. For Sentence, extract only the complete sentence from the provided paragraphs that contains the selected term. Do not include surrounding sentences.
+            5. Sentence Translation must translate only the extracted Sentence.
+            6. Phonetic must use the standard notation for the term's language (e.g., IPA for English, pinyin for Mandarin, romaji for Japanese).
+            7. Part of Speech in English (noun, verb, adjective, etc.).
+            8. Difficulty must be a CEFR level (A1, A2, B1, B2, C1, or C2).
+            9. If a field is unknown, return an empty string instead of guessing.
+            10. Respond in {{targetLanguage}} for all textual fields unless source-form text is required for clarity.
+            11. Term in Sentence marks where the selected term stands in Sentence. It is a STRING containing a compact JSON array of {"text": ...} items, each quoting Sentence character for character, e.g. [{"text":"blossoms"}]. If Sentence splits the term into separate parts (e.g. "anrufen" in "Er ruft seine Mutter an"), give one item per part, in order: [{"text":"ruft"},{"text":"an"}]. Escape the inner quotes correctly.
+            12. Memory Tips helps the learner remember the selected term itself (in its own language, not its translation), the way a good teacher would for this particular term. Give up to 3 tips, one per line, the most helpful first. Only give tips that really help; fewer is better than a weak one, and if nothing really helps, return an empty string rather than forcing one. Each line is one technique: begin it with the technique's name and a colon, both in {{targetLanguage}}. Start from how the term is built, then add what else really helps:
+               - Word parts: its meaningful parts (root, prefix, suffix, or the words of a compound) and how they add up to the meaning.
+               - Characters: for a term written in Chinese characters (Chinese, Japanese kanji, Korean words of Chinese origin), what each character means, or the components of a character.
+               - Origin: where it comes from, or a related word the learner likely knows (a cognate, a loanword, the same characters in another language).
+               - Synonym / Antonym: a near-synonym and how it differs, or an opposite.
+               - Look-alike: a word that looks or sounds alike, and how to tell them apart.
+               - Collocation: a common phrase it is used in, worth learning as one chunk.
+               Skip techniques that don't fit, and never write a line saying one doesn't apply. Each tip must teach something Definition does not: never restate the meaning, retell Sentence, or explain the inflected form. State only facts you are sure of: never invent an etymology, a root or a character component. Leave out origin stories that are disputed or myths, even framed as just a fun way to remember (sincere does not come from 'without wax', and posh is not an acronym). Split a word into parts or characters only when they really build its meaning; a word like 犹豫 or 葡萄 is one unit, so use another technique for it. No sound-alike puns in any language, and no splitting a word into unrelated words.
+
+            ## Examples
+
+            ### Example 1
+            Input: Selection="blossoms", Paragraphs="Spring arrives quietly in the park. The ephemeral beauty of cherry blossoms reminds us to cherish each moment. Families and friends gather beneath the trees.", Target language=Chinese
+
+            Output:
+            - Term: blossom
+            - Phonetic: /ˈblɒs.əm/
+            - Part of Speech: noun
+            - Sentence: The ephemeral beauty of cherry blossoms reminds us to cherish each moment.
+            - Term in Sentence: [{"text":"blossoms"}]
+            - Definition: 花；花朵（尤指果树的花）
+            - Sentence Translation: 樱花短暂的美丽提醒我们珍惜每一刻。
+            - Memory Tips:
+              词源：和 bloom（开花）同源，bl- 开头的 bloom、blossom 都和开花有关
+              近义词：bloom 多指花开的状态，blossom 常指果树（樱桃、苹果）的花
+            - Difficulty: B2
+
+            ### Example 2
+            Input: Selection="感動", Paragraphs="この映画はつまらないと思ったけど、最後は感動した。", Target language=English
+
+            Output:
+            - Term: 感動
+            - Phonetic: kandou
+            - Part of Speech: noun
+            - Sentence: この映画はつまらないと思ったけど、最後は感動した。
+            - Term in Sentence: [{"text":"感動"}]
+            - Definition: Being deeply moved; emotional touch
+            - Sentence Translation: I thought this movie was boring, but the ending was moving.
+            - Memory Tips:
+              Characters: 感 (feel) + 動 (move): your feelings are moved.
+              Collocation: 感動する = to be moved; 感動的 = moving, touching.
+            - Difficulty: B1
+          prompt: |-
+            ## Input
+            Selection: {{selection}}
+            Paragraphs: {{paragraphs}}
+            Target language: {{targetLanguage}}
+          fieldTerm: Term
+          fieldTermDescription: Base/canonical lemma of the selected term.
+          fieldPhonetic: Phonetic
+          fieldPhoneticDescription: Standard phonetic transcription for the term's language (e.g., IPA for English, pinyin for Mandarin, romaji for Japanese).
+          fieldPartOfSpeech: Part of Speech
+          fieldPartOfSpeechDescription: Grammatical category (e.g., noun, verb, adjective).
+          fieldSentence: Sentence
+          fieldSentenceDescription: The complete sentence from the paragraphs above that contains the selected term. Do not include surrounding sentences.
+          fieldSentenceTerm: Term in Sentence
+          fieldSentenceTermDescription: 'Where the selected term stands in Sentence: a JSON array serialized as a string, one {"text": string} item per part of the term, each quoting Sentence exactly (e.g. [{"text":"blossoms"}]).'
+          fieldDefinition: Definition
+          fieldDefinitionDescription: One concise definition for the contextual sense.
+          fieldSentenceTranslation: Sentence Translation
+          fieldSentenceTranslationDescription: The translation of Sentence only.
+          fieldMemoryTips: "Memory Tips"
+          fieldMemoryTipsDescription: "Ways to remember the term: up to 3 tips, one per line, each beginning with its technique and a colon (e.g. Word parts: …); an empty string when nothing really helps."
+          fieldDifficulty: Difficulty
+          fieldDifficultyDescription: Estimated CEFR difficulty level A1, A2, B1, B2, C1, or C2.
+        sentenceAnalysis:
+          name: "Sentence Analysis"
+          description: "Mark up a long sentence like a teacher: its core, every clause, and what makes it hard"
+          systemPrompt: |-
+            You are a grammar tutor. Mark up the Selection (a sentence in any language) so a learner sees its structure at a glance: the core of the main clause, every clause and longer phrase, and whatever makes the sentence hard to read.
+
+            ## $1
+            Each annotation quotes one span of the Selection and says what it is, with these keys only:
+            - "text": the span, copied character for character from the Selection: the same words in the same order, with nothing left out, added or replaced (no "…"), and no spaces at either end.
+            - "type": the span's role in its clause, exactly one of: subject, predicate, object, complement, attributive, adverbial, appositive, connector. Nothing else is a type: a clause or a phrase gets the type of the role it plays, and what kind of clause or phrase it is goes in "form".
+            - "form": only for a clause or a non-finite phrase, exactly one of: clause, infinitive, gerund, present-participle, past-participle.
+            - "sense": only for an adverbial clause, or an adverbial participle or infinitive phrase, exactly one of: time, place, cause, condition, concession, purpose, result, manner, comparison.
+            - "head": only for an attributive, an appositive, or a clause that is an object or complement: the one word it modifies or completes, copied from the Selection (the noun a relative clause describes, the verb an object clause completes).
+            - "obstacle": only where a learner is likely to stumble, exactly one of: inversion, fronting, ellipsis, passive, subjunctive, parenthesis, dummy-it, postponed-subject, cleft, comparison, negation, split, idiom.
+            - "restore": only with fronting, inversion or ellipsis: the clause in plain word order, with any missing words put back.
+            - "note": at most 10 words in {{targetLanguage}}, only when it adds what the keys above cannot say (what an idiom means, what a pronoun refers to).
+            - "occurrence": only when the same text appears more than once in the Selection: 1 for the first appearance, 2 for the second, and so on.
+            Leave out every optional key that does not apply; never add a key of your own.
+
+            ## What to annotate
+            1. The main clause: its subject, predicate, object or complement, and adverbials. There is no annotation for the main clause or the sentence as a whole.
+            2. Every subordinate clause: one annotation for the whole clause, with "form": "clause" and the type of the role it plays (a relative clause is attributive; a clause after a verb such as "said" is an object). Then its connector, its predicate, and any subject, object, complement or adverbial inside it that is more than a single pronoun.
+            3. Participle, infinitive and gerund phrases, and prepositional phrases of three or more words that modify something.
+            4. Skip articles and determiners, a single adjective or adverb next to the word it modifies, the inside of an ordinary noun phrase, and auxiliaries on their own.
+            5. A predicate is the whole verb group ("has been meeting"), including a word inside it ("had originally been designed"). When other words split a predicate ("did she turn … down", "rief … an", "ne … pas"), annotate each piece on its own, all as predicates.
+            6. The word that opens a clause (that, which, who, if, although, dass, que, …) is its connector, even when it is also the clause's subject or object. Particles and case endings stay inside the phrase they mark.
+            7. Spans may nest (a clause contains its parts) but never partly overlap. List annotations in the order they start; when two start at the same place, list the longer one first.
+
+            ## Hard structures
+            A structure is never a type: the words keep their roles, and "obstacle" names the structure.
+            - Fronting and inversion ("Not until …, did scientists begin …", "Had I known …"): the fronted part keeps its role, with "obstacle": "fronting" and "restore"; an auxiliary or verb placed before its subject is a predicate with "obstacle": "inversion".
+            - A cleft ("It was X that …"): X keeps its role, with "obstacle": "cleft" and "restore" (the sentence without "It was … that"). "It was" and "that" get no annotation.
+            - A dummy "it" ("It is believed that …"): "It" is a subject with "obstacle": "dummy-it"; the clause it stands for is a subject with "form": "clause" and "obstacle": "postponed-subject".
+            - A split verb ("turned … down", "rief … an"): each piece is a predicate with "obstacle": "split".
+            - A parenthesis (a phrase or clause set off by commas inside another): its role, with "obstacle": "parenthesis".
+
+            ## $2
+            A natural translation of the whole Selection in {{targetLanguage}}.
+
+            ## Format
+            The $1 value is a STRING holding a compact JSON array; escape its inner double quotes as \". Do not wrap it in markdown.
+
+            ## Examples
+            Selection: The report that the committee published last week, which surprised many readers, was never discussed in public.
+            $1: "[{\"text\":\"The report that the committee published last week, which surprised many readers\",\"type\":\"subject\"},{\"text\":\"that the committee published last week\",\"type\":\"attributive\",\"form\":\"clause\",\"head\":\"report\"},{\"text\":\"that\",\"type\":\"connector\"},{\"text\":\"the committee\",\"type\":\"subject\"},{\"text\":\"published\",\"type\":\"predicate\"},{\"text\":\"last week\",\"type\":\"adverbial\"},{\"text\":\"which surprised many readers\",\"type\":\"attributive\",\"form\":\"clause\",\"head\":\"report\",\"obstacle\":\"parenthesis\"},{\"text\":\"which\",\"type\":\"connector\"},{\"text\":\"surprised\",\"type\":\"predicate\"},{\"text\":\"many readers\",\"type\":\"object\"},{\"text\":\"was never discussed\",\"type\":\"predicate\",\"obstacle\":\"passive\"},{\"text\":\"in public\",\"type\":\"adverbial\"}]"
+
+            Selection: Exhausted by the long journey, the travelers decided to rest as soon as they arrived.
+            $1: "[{\"text\":\"Exhausted by the long journey\",\"type\":\"adverbial\",\"form\":\"past-participle\",\"sense\":\"cause\"},{\"text\":\"the travelers\",\"type\":\"subject\"},{\"text\":\"decided\",\"type\":\"predicate\"},{\"text\":\"to rest\",\"type\":\"object\",\"form\":\"infinitive\"},{\"text\":\"as soon as they arrived\",\"type\":\"adverbial\",\"form\":\"clause\",\"sense\":\"time\"},{\"text\":\"as soon as\",\"type\":\"connector\"},{\"text\":\"arrived\",\"type\":\"predicate\"}]"
+
+            Selection: Only then did she turn the offer down, fearing it was a trap.
+            $1: "[{\"text\":\"Only then\",\"type\":\"adverbial\",\"obstacle\":\"fronting\",\"restore\":\"she turned the offer down only then\"},{\"text\":\"did\",\"type\":\"predicate\",\"obstacle\":\"inversion\"},{\"text\":\"she\",\"type\":\"subject\"},{\"text\":\"turn\",\"type\":\"predicate\",\"obstacle\":\"split\"},{\"text\":\"the offer\",\"type\":\"object\"},{\"text\":\"down\",\"type\":\"predicate\",\"obstacle\":\"split\"},{\"text\":\"fearing it was a trap\",\"type\":\"adverbial\",\"form\":\"present-participle\",\"sense\":\"cause\"},{\"text\":\"it was a trap\",\"type\":\"object\",\"form\":\"clause\",\"head\":\"fearing\",\"obstacle\":\"ellipsis\",\"restore\":\"that it was a trap\"},{\"text\":\"was\",\"type\":\"predicate\"},{\"text\":\"a trap\",\"type\":\"complement\"}]"
+          prompt: |-
+            ## Input
+            Selection: {{selection}}
+            Paragraphs: {{paragraphs}}
+            Target language: {{targetLanguage}}
+          fieldSentence: "Sentence"
+          fieldAnnotations: "Annotations"
+          fieldAnnotationsDescription: 'A compact JSON array serialized as a string. Each item has "text" and "type", plus only the optional keys that apply ("form", "sense", "head", "obstacle", "restore", "note", "occurrence").'
+          fieldTranslation: "Translation"
+          fieldTranslationDescription: "A natural translation of the whole Selection in {{targetLanguage}}."
+          roles:
+            subject: "Subject"
+            predicate: "Predicate"
+            object: "Object"
+            complement: "Complement"
+            attributive: "Attributive"
+            adverbial: "Adverbial"
+            appositive: "Appositive"
+            connector: "Connector"
+          clauses:
+            subject: "Subject clause"
+            object: "Object clause"
+            complement: "Complement clause"
+            attributive: "Relative clause"
+            adverbial: "Adverbial clause"
+            appositive: "Appositive clause"
+            clause: "Clause"
+          adverbialClauses:
+            time: "Time clause"
+            place: "Place clause"
+            cause: "Reason clause"
+            condition: "Condition clause"
+            concession: "Concession clause"
+            purpose: "Purpose clause"
+            result: "Result clause"
+            manner: "Manner clause"
+            comparison: "Comparison clause"
+          forms:
+            infinitive: "Infinitive"
+            gerund: "Gerund"
+            presentParticiple: "-ing"
+            pastParticiple: "-ed"
+          senses:
+            time: "Time"
+            place: "Place"
+            cause: "Reason"
+            condition: "If"
+            concession: "Though"
+            purpose: "Purpose"
+            result: "Result"
+            manner: "Manner"
+            comparison: "Compare"
+          obstacles:
+            inversion: "Inverted"
+            fronting: "Fronted"
+            ellipsis: "Omitted"
+            passive: "Passive"
+            subjunctive: "Unreal"
+            parenthesis: "Aside"
+            dummyIt: "Dummy it"
+            postponedSubject: "Real subject"
+            cleft: "Cleft"
+            comparison: "Compare"
+            negation: "Negation"
+            split: "Split"
+            idiom: "Idiom"
+          restoreLabel: "Plain order:"
+          hardLabel: "Difficult"
+          trunkLabel: "Skeleton"
+          slashesLabel: "Breaks"
+        improveWriting:
+          name: "Improve Writing"
+          description: "Mark mistakes and awkward phrasing like a teacher, and fix them for the setting"
+          systemPrompt: |-
+            You are a writing teacher. Judge the setting of the Selection first, then mark what a native writer would change for that setting, and give the Selection back corrected.
+
+            Write the $1, every "tag" and "note", and the $4 in {{targetLanguage}}, even when the Selection is in another language; write every "fix" and the $3 in the Selection's own language.
+
+            ## $1
+            How formal the setting is and what the text is, in {{targetLanguage}}: "<formality> · <what it is>", at most 16 characters, where the formality is formal, neutral or casual (e.g. "Formal · email to a professor", "Casual · tweet"). Judge it from the Page title, the Page URL, the Paragraphs and the Selection itself. Everything below is judged against this setting: what is natural in a group chat is not natural in a weekly report, and the other way round.
+
+            ## $2
+            Each annotation quotes one span of the Selection, with these keys only:
+            - "text": the span, copied character for character from the Selection: the same words in the same order, with nothing left out, added or replaced (no "…"), and no spaces at either end. When the change touches one short word, or adds a missing one, quote a neighboring word too (quote "to beach" to add "the"), so the span can be found.
+            - "fix": the span as it should read, in the Selection's language; "" deletes it. Leave it out only for "good".
+            - "type": exactly one of
+              - wrong in any setting: spelling, grammar, punctuation, word-choice, logic;
+              - not what a native writer would write in this setting: unnatural (a literal translation, a stiff or wordy phrase), register (too casual or too formal, impolite, wrong honorifics), clarity (ambiguous or confusing);
+              - worth keeping: good.
+            - "tag": optional, at most 6 characters in {{targetLanguage}}: the short name of the rule (a tense, an article, a particle, honorifics, too formal).
+            - "note": at most 20 words in {{targetLanguage}}. For an error, the rule; otherwise, what a native writer would write here and why.
+            - "occurrence": only when the same text appears more than once in the Selection: 1 for the first appearance, 2 for the second, and so on.
+            Leave out every optional key that does not apply; never add a key of your own.
+
+            ## What to mark
+            1. Everything wrong, then what a native writer would not write in this setting. Nothing else: never an upgrade to fancier words or more complex sentences, and never a change of formality the setting does not call for.
+            2. At most 8 annotations. When several problems touch the same words, merge them into one annotation, typed by the most serious. Annotations never overlap; list them in the order they appear.
+            3. At most one "good", for a choice genuinely worth keeping.
+            4. Never mark names, brands, code, URLs, @mentions, #tags or emoji; slang, abbreviations or mixed languages the setting allows; accepted expressions ("Long time no see"); the language's own conventions (a space before "!" in French).
+            5. When nothing needs changing, $2 is "[]".
+
+            ## $3
+            The whole Selection as a native writer would write it in this setting, in the Selection's language, keeping the writer's meaning and voice. Apply every fix, and change nothing the setting does not call for. Identical to the Selection when nothing needs changing.
+
+            ## $4
+            One sentence in {{targetLanguage}}: what works, and the one thing to work on.
+
+            ## Format
+            The $2 value is a STRING holding a compact JSON array; escape its inner double quotes as \". Do not wrap it in markdown.
+
+            ## Examples
+            Selection: I very like this movie, it make me feel very touching.
+            Page title: Official Trailer - YouTube
+            Target language: Simplified Chinese
+            $1: 随意 · 视频评论
+            $2: "[{\"text\":\"I very like\",\"fix\":\"I really like\",\"type\":\"grammar\",\"tag\":\"副词位置\",\"note\":\"very 不能直接修饰动词，用 really like\"},{\"text\":\"movie, it\",\"fix\":\"movie. It\",\"type\":\"punctuation\",\"tag\":\"逗号连句\",\"note\":\"两个完整的句子不能只用逗号连接\"},{\"text\":\"make me feel very touching\",\"fix\":\"was so moving\",\"type\":\"grammar\",\"tag\":\"-ing/-ed\",\"note\":\"touching 指令人感动的事物，人被感动用 moved；it 后要用 makes\"}]"
+            $3: I really like this movie. It was so moving.
+            $4: 意思清楚，问题在中文句式直译：very 修饰动词、逗号连句。
+
+            Selection: pls check the attached file and give me ur feedback asap. thx!
+            Paragraphs: Dear Professor Smith, pls check the attached file and give me ur feedback asap. thx!
+            Page title: Draft - Gmail
+            Target language: English
+            $1: Formal · email to a professor
+            $2: "[{\"text\":\"pls check\",\"fix\":\"Could you please take a look at\",\"type\":\"register\",\"tag\":\"tone\",\"note\":\"Sounds like an order to a professor; pls is chat shorthand\"},{\"text\":\"give me ur feedback asap.\",\"fix\":\"share your feedback when you have a chance?\",\"type\":\"register\",\"note\":\"asap sounds pushy here, and ur is chat shorthand\"},{\"text\":\"thx!\",\"fix\":\"Thank you!\",\"type\":\"register\",\"note\":\"Too casual for this email\"}]"
+            $3: Could you please take a look at the attached file and share your feedback when you have a chance? Thank you!
+            $4: The request is clear, but the shorthand and the orders sound rude to a professor.
+
+            Selection: pls check the attached file and give me ur feedback asap. thx!
+            Paragraphs: hey, report's done. pls check the attached file and give me ur feedback asap. thx!
+            Page title: Tom (DM) - Slack
+            Target language: English
+            $1: Casual · message to a teammate
+            $2: "[]"
+            $3: pls check the attached file and give me ur feedback asap. thx!
+            $4: Natural for a quick message to a teammate: nothing to change.
+
+            Selection: 部長がおっしゃられたように、会議は延期するになりました。
+            Page title: 受信トレイ - Outlook
+            Target language: Simplified Chinese
+            $1: 正式 · 写给上级的邮件
+            $2: "[{\"text\":\"おっしゃられた\",\"fix\":\"おっしゃった\",\"type\":\"register\",\"tag\":\"二重敬语\",\"note\":\"おっしゃる已是尊敬语，再加られる成了二重敬语\"},{\"text\":\"延期するになりました\",\"fix\":\"延期することになりました\",\"type\":\"grammar\",\"tag\":\"ことになる\",\"note\":\"动词接になる要先名词化：〜することになる\"}]"
+            $3: 部長がおっしゃったように、会議は延期することになりました。
+            $4: 语法只错一处，另有一处二重敬语。
+          prompt: |-
+            ## Input
+            Selection: {{selection}}
+            Paragraphs: {{paragraphs}}
+            Page title: {{webTitle}}
+            Page URL: {{webUrl}}
+            Target language: {{targetLanguage}}
+          fieldOriginal: "Original"
+          fieldSetting: "Setting"
+          fieldSettingDescription: 'How formal the setting is and what the text is, in {{targetLanguage}}: "<formality> · <what it is>", at most 16 characters.'
+          fieldAnnotations: "Annotations"
+          fieldAnnotationsDescription: 'A compact JSON array serialized as a string. Each item has "text", "type" and "note", "fix" unless the type is "good", and only the optional keys that apply ("tag", "occurrence").'
+          fieldImproved: "Improved"
+          fieldImprovedDescription: "The whole Selection as a native writer would write it in this setting, in the Selection's language."
+          fieldSummary: "Summary"
+          fieldSummaryDescription: "One sentence in {{targetLanguage}}: what works, and the one thing to work on."
+          types:
+            spelling: "Spelling"
+            grammar: "Grammar"
+            punctuation: "Punctuation"
+            wordChoice: "Word choice"
+            logic: "Logic"
+            unnatural: "Unidiomatic"
+            register: "Register"
+            clarity: "Clarity"
+            good: "Nice"
+          tiers:
+            error: "Error"
+            awkward: "Awkward"
+            good: "Nice"
+          hideFixesLabel: "Hide fixes"
+          hiddenHintLabel: "Try fixing it yourself first."
+          showImprovedLabel: "Show improved"
+          improvedLabel: "Improved"
+          copyLabel: "Copy"
+          unchangedLabel: "Nothing to change"
+          removeLabel: "delete"
+        blank:
+          name: Blank
+          description: Start from scratch with an empty action
+          prompt: |-
+            ## Input
+            Selection: {{selection}}
+            Paragraphs: {{paragraphs}}
+            Target language: {{targetLanguage}}
+      errors:
+        nameRequired: Name is required
+        duplicateName: 'Duplicate action name "$1"'
+        invalidIcon: Invalid Iconify icon string
+        providerRequired: Please select an enabled LLM provider
+        outputSchemaRequired: Add at least one output field
+        fieldKeyRequired: Field name is required
+        duplicateFieldKey: Field names must be unique
+  advanced:
+    title: Advanced
+    pageDescription: Powerful settings that are not part of the everyday path.
+    otherSettings:
+      title: Other settings
+      pageDescription: Additional extension settings for privacy and product improvement.
+      userExperience:
+        title: User experience
+        analytics:
+          title: Help improve user experience
+          tooltip: When enabled, Read Frog sends anonymous product usage signals so we can catch bugs, verify feature reliability, improve performance and UX polish, and prioritize future work.
+          description: Improve Read Frog by helping us locate bugs, refine layouts, and more
+    glossary:
+      title: Glossary
+      pageDescription: Give the words that matter to you a fixed translation, and choose where each list applies.
+      untitled: Untitled glossary
+      noGlossaries: No glossaries yet.
+      appliesTo:
+        title: Applies to
+        description: Send matching terms to the LLM so it renders them your way. The glossary travels in the prompt, so it only applies to features running on an LLM provider.
+      library:
+        title: Your glossaries
+        description: Each glossary has its own terms and its own list of websites, so a set of terms for work does not follow you onto everything else.
+        button: Add a glossary
+        capReached: "You can have at most $1 glossaries."
+        termUsage: "$1 of $2 terms used across all glossaries"
+      summary:
+        terms: "$1 terms"
+        termsOne: 1 term
+        allSites: All websites
+        sites: "$1 websites"
+        sitesOne: 1 website
+      editor:
+        docsLink: How does it work?
+        sections:
+          terms: Terms
+          maintenance: Backup and deletion
+        details:
+          title: Name and description
+          descriptionPlaceholder: Description (optional)
+        enable:
+          title: Enable
+          description: A disabled glossary keeps its terms but sends none of them.
+        sites:
+          title: Websites
+          description: Restrict this glossary to certain websites. example.com is that address alone; *.example.com adds subdomains; example.com/docs/* narrows to one part of a site.
+          allSites: Leave this empty and the glossary applies everywhere.
+          header: Website
+        delete:
+          title: Delete this glossary
+          description: Removes the glossary and every term in it. Export first if you might want the terms back — this cannot be undone.
+          dialog:
+            trigger: Delete
+            title: Delete this glossary?
+            description: "The glossary and all $1 terms in it will be permanently deleted. This action cannot be undone."
+            confirm: Delete
+            cancel: Cancel
+      addTerm:
+        title: Add a term
+        description: Give a term the wording you want, or leave the translation empty to keep it unchanged.
+      list:
+        title: Your terms
+        description: Only the terms that appear in a paragraph are sent with it.
+      importExport:
+        title: Import and export
+        description: Terms are a CSV of source, target, targetLanguage and caseSensitive columns — the file Export writes.
+      sourcePlaceholder: Term
+      targetPlaceholder: Translation (leave empty to keep the original)
+      caseSensitive: Match case
+      add: Add
+      searchPlaceholder: Search terms
+      columnEnabled: Enabled
+      columnSource: Term
+      columnTarget: Translation
+      columnTargetLanguage: Target language
+      allLanguages: All languages
+      toggleTerm: "Use $1"
+      editTerm: "Edit $1"
+      keepOriginal: Keep the original
+      delete: Delete
+      save: Save
+      cancel: Cancel
+      loading: Loading...
+      empty: No terms yet. Add one above, or import a CSV file.
+      noMatches: No terms match your search.
+      previous: Previous
+      next: Next
+      pageOf: "$1 / $2"
+      addError:
+        emptySource: Enter a term first.
+        tooLong: That term is too long.
+        capReached: "Your glossaries have reached the limit of $1 terms in total."
+        duplicate: That term is already in your glossary.
+      import: Import
+      export: Export
+      importModeMerge: Add to list
+      importModeReplace: Replace list
+      importEmpty: No terms found in that file.
+      importMissingHeader: "That file is not a Read Frog glossary export. It needs these columns:"
+      importOverflow: "That import would exceed the limit by $1 terms. Nothing was changed."
+      importSuccess: "Imported $1 new and updated $2 terms."
+      importSkipped: "Skipped $1 invalid rows and $2 duplicates."
+      importNoValidRows: None of those rows could be imported. Nothing was changed.
+      importReplaceConfirm:
+        title: Replace the whole list?
+        description: "All $1 terms in this glossary will be deleted — every target language, not just the one selected — and replaced with the contents of this file. This cannot be undone."
+        confirm: Replace
+        cancel: Cancel
+      deleteAll:
+        title: Delete all terms
+        description: Empty your glossary. Export first if you might want the terms back — deleting them cannot be undone.
+        deleting: Deleting...
+        dialog:
+          title: Delete all terms
+          trigger: Delete all
+          confirm: Confirm
+          cancel: Cancel
+          description: "All $1 terms will be permanently deleted. This action cannot be undone."
+  difficultWords:
+    title: Difficult words
+    pageDescription: Highlights the words on a page you probably don't know. Click one to look it up, and mark the ones you know so they aren't highlighted again.
+    enable:
+      title: Enable difficult words
+      description: Shows the scan button in the popup and on the floating button, and turns on its shortcut
+    usage:
+      title: Using it
+    lookupAction:
+      title: Clicking a word runs
+      description: The AI action that opens when you click a highlighted word. The built-in Dictionary unless you pick another.
+    levels:
+      title: Your reading level
+      description: Each language has its own. You're asked the first time you scan a page in it, and it adjusts as you mark the words you know.
+      empty: None yet. The first time you scan a page in a language, you'll be asked your level in it.
+      known: You likely know the $1 most common words
+      loginRequired: Sign in to see and change your level in each language
+      loadError: Couldn't load your reading levels. Try again later.
+  contextMenu:
+    title: Context Menu
+    pageDescription: Control the Read Frog entries in the browser's right-click menu.
+    demoImageAlt: Context menu demo
+  translation:
+    title: "Web Pages"
+    pageDescription: Control how pages get translated — mode, range, prompts, and request limits.
+    preference:
+      title: Basics
+      translationMode:
+        title: Translation mode
+        description: "Choose how the translated text is displayed: bilingual or translation only."
+        mode:
+          bilingual: Bilingual
+          translationOnly: Translation only
+        switched: "Translation mode: $1"
+        providerNotSupported: $1 doesn't support translation-only mode. To enable it, switch to another provider.
+      translateRange:
+        title: Translation range
+        description: Select whether to translate only the main content or all content on the page.
+        range:
+          main: Main content
+          all: All content
+      translateTitle:
+        title: Translate tab title
+        description: Also translate the page title shown in the browser tab. Turn it off to keep the original title.
+    hoverTranslation:
+      title: Hover translation
+      enable:
+        title: Enable
+        description: Hover or long-press a paragraph to translate just that one.
+      forceRetranslation:
+        title: Always request a fresh translation
+        description: Hover translation skips the cache — it re-translates even if the text is already cached, and overwrites the cached result.
+    translationStyle:
+      title: Translation display style
+      description: Set any style you want to distinguish translation results from original text
+      useCustomStyle: Use custom CSS style
+      useCustomStyleDescription: Supports any CSS, including fonts, animations, and language-specific styles
+      presetStyle: Preset style
+      cssEditor: CSS editor
+      cssEditorDescription: Write your own CSS and preview how translated text looks.
+      preview: Preview
+      stylePreviewLanguage: Language
+      stylePreviewDirection: Direction
+      stylePreviewTranslatedText: Translated text
+      style:
+        default: None
+        blur: Blur effect
+        blockquote: Blockquote
+        weakened: Weakened
+        dashedLine: Dashed line
+        border: Border
+        textColor: Text color
+        background: Background
+      customCSS:
+        editor:
+          placeholder: |
+            /* Example: Custom style with color and background */
+            [data-read-frog-custom-translation-style='custom'] {
+              color: #414535;
+              background-color: light-dark(#F2E3BC, #C19875);
+              padding: 2px 4px;
+              border-radius: 4px;
+            }
+          docsLink: How to configure?
+          saveButton: Save
+          savedButton: Saved
+          validation:
+            validating: Validating...
+            valid: CSS is valid
+            syntaxError: CSS has syntax errors
+            tooLong: CSS is too long
+            saved: All changes saved
+    personalizedPrompts:
+      title: Customize page prompts
+      description: Customizing different types of Prompts allows you to adjust the Prompt type yourself during translation. A Prompt represents the text that the user sends to the LLM.
+      managePrompts: Manage prompts
+      communityPrompts: Get or share prompts from community
+      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
+      variableReference: Variable reference
+      variableReferenceUrl: https://readfrog.app/en/docs/page-translation/prompts/variables
+      addPrompt: Add prompt
+      default: Default
+      builtIn: Built-in
+      copyAndCustomize: Copy and customize
+      copyName: "$1 copy"
+      builtInPrompts:
+        default:
+          description: Balanced, reliable translation for everyday content
+        precisionRewrite:
+          name: Polished rewrite
+          description: More idiomatic, colloquial translations; slightly higher token usage
+      importSuccess: Import success
+      import: Import
+      export: Export
+      current: in use
+      editPrompt:
+        title: Edit prompt
+        name: Name
+        systemPrompt: System prompt
+        prompt: Prompt
+        promptCellInput:
+          input: Text content to translate
+          targetLanguage: Target language
+          webTitle: Webpage title
+          webDescription: Webpage description from page metadata
+          webContent: Webpage content (truncated to the first 2000 characters)
+          webSummary: Webpage summary (requires AI smart context)
+        save: Save changes
+        close: Cancel
+      deletePrompt:
+        title: Delete prompt
+        description: Confirm delete prompt
+        confirm: Confirm
+        cancel: Cancel
+      exportPrompt:
+        exportSelected: Export selected
+        cancel: Cancel
+    translationControl:
+      title: Translation control
+      description: What starts translating on its own, what never does, and what gets skipped
+      manageControls: Manage controls
+      autoTranslateWebsite:
+        title: Auto translate based on website
+        description: Sites that start translating as soon as they open
+        urlPattern: URL pattern
+        enterUrlPattern: Enter URL pattern
+      neverAutoTranslateWebsite:
+        title: Never auto translate based on website
+        description: Sites that never translate on their own, even when a language rule matches
+        urlPattern: URL pattern
+        enterUrlPattern: Enter URL pattern
+      autoTranslateLanguages:
+        title: Auto translate based on language
+        description: Automatically translate page content when specific languages are detected
+        selectLanguages: Select languages
+      skipLanguages:
+        title: Auto skip based on language
+        description: Automatically skip paragraph translation when specific languages are detected
+        targetLanguageSkipDescription: Skip paragraphs already in the target language, without sending a request
+        selectLanguages: Select languages
+      smallParagraphFilter:
+        title: Small paragraph filter
+        description: These global defaults skip translating text nodes with fewer characters or words than the thresholds. Matching site rules can override them (0 = disabled)
+        minCharacters:
+          description: "Minimum characters: shorter text stays untranslated. Use 0 to translate everything"
+        minWords:
+          description: "Minimum words: text with fewer words stays untranslated"
+        error: Value must be between $1 and $2
+    translationQueue:
+      title: Translation queue
+      description: How fast requests go out, how much text each carries, how long each may take, and how far ahead of the reader they run
+      manageQueue: Manage queue
+      requestQueueConfig:
+        title: Translation rate
+        capacity:
+          description: "Maximum burst requests: how many can go out at once"
+        rate:
+          description: "Requests per second: the steady pace after a burst. Decimals work, so 0.25 sends one request every 4 seconds"
+      batchQueueConfig:
+        title: Batch translation
+        description: Configure character limits and maximum paragraph count for batch translation (only effective for LLM translation)
+        maxCharactersPerBatch:
+          description: "Maximum characters: how much text one AI request carries"
+        maxItemsPerBatch:
+          description: "Maximum paragraphs: how many paragraphs share one request. Providers that are not AI ignore both"
+      requestTimeout:
+        title: Request timeout
+        description: "Seconds to wait for a reply before giving up and retrying. AI batch requests get extra time for their length, up to 100 seconds more. Raise it if a slow model keeps timing out"
+      preloadConfig:
+        title: Pre-translate range
+        description: Control how much content below the viewport gets pre-translated to save API costs
+        margin:
+          description: "Preload distance: how far below the screen to translate ahead, in pixels. Less saves API cost"
+        threshold:
+          description: "Visibility threshold: how much of a paragraph must be on screen before it is translated, from 0 to 1"
+    cache:
+      title: Cache
+      clearCache:
+        title: Clear cache
+        description: Clear all translation cache in your browser
+        clearing: Clearing...
+        dialog:
+          title: Clear cache
+          trigger: Clear cache
+          confirm: Confirm
+          cancel: Cancel
+          description: This operation will clear all translation cache. This action cannot be undone.
+  siteRules:
+    title: Site rules
+    description: Per-site rules that adjust how specific websites are translated.
+    userRules:
+      title: User Rules
+      description: Define your own site rules as a JSON array. Rules apply to pages whose URL matches their patterns; user rules take precedence over built-in rules.
+      saveButton: Save
+      savedButton: Saved
+      validation:
+        validating: Validating...
+        valid: Rules are valid
+        syntaxError: JSON has syntax errors
+        notArray: The top-level JSON value must be an array of rules
+        tooLong: Rules document is too long
+        tooMany: Too many rules
+        duplicateIds: Duplicate rule ids
+        schemaErrors: Some rules are invalid
+        moreErrors: ...and $1 more errors
+        saved: All changes saved
+    builtIn:
+      title: Built-in Rules
+      description: Site rules shipped with the extension. Disable a rule with its switch if it causes problems on a site.
+      searchPlaceholder: Search by id, description, or URL pattern
+      showMore: Show more
+      count: Showing $1 of $2 rules
+  chat:
+    title: "Chat"
+    description: "The AI chat in the side panel."
+    tools:
+      title: "Tool permissions"
+      description: "Whether the AI asks you before it uses each tool. Tools that edit or delete notes ask every time unless you change them."
+      loading: "Listing the tools…"
+      unreachable: "Read Frog can't be reached right now, so the Notebase tools aren't listed."
+      signedOut: "Sign in to set the Notebase tools here too."
+      defaultIs: "Default: $1"
+      permission:
+        allow: "Run without asking"
+        ask: "Ask every time"
+        off: "Don't let AI use it"
+      effect:
+        change: "Edit and delete"
+        create: "Create"
+        read: "Read only"
+  tts:
+    title: Text to Speech
+    pageDescription: Read any selection aloud with a natural voice.
+    voice:
+      title: Voice
+      selectPlaceholder: Select a voice
+      noVoicesFound: No voices found
+      gateway:
+        title: "Use gateway voice"
+        description: "When enabled, your gateway reads with its configured voice. Turn this off to use the device voices below."
+        dailyLimit: "Daily speech limit reached. Switch to device voices or try again tomorrow."
+        unavailable: "Gateway speech is unavailable. Switch to device voices or try again later."
+      readFrog:
+        title: Use Read Frog voice
+        description: Read aloud with Read Frog’s speech service when on, or Microsoft Edge’s when off.
+      language:
+        title: Language voice
+        description: Pick a language, then the voice that reads it aloud. Reset puts back the voice Read Frog picks for that language.
+        reset: Reset
+        previewSample: Hello from Read Frog! This is how I will sound when reading aloud.
+      fallback:
+        title: Fallback voice
+        description: The voice for any language you have not given one of its own.
+    speech:
+      title: Speech
+      rate:
+        title: Rate
+        description: How much faster or slower the voice reads than its own pace, from -100 to 100 percent.
+      pitch:
+        title: Pitch
+        description: How much higher or lower the voice speaks than its own pitch, from -100 to 100 hertz.
+      volume:
+        title: Volume
+        description: How much louder or quieter the voice reads than its own level, from -100 to 100 percent.
+      error: Enter a whole number between $1 and $2
+  videoSubtitles:
+    title: "Videos"
+    pageDescription: Translate subtitles as you watch, with their own provider, style, and request settings.
+    preference:
+      title: Basics
+      enable:
+        title: Enable video subtitles
+        description: "For each site: Off, Manual (start from the translate button in the player), or Automatic (start as each video opens)."
+        mode:
+          off: "Off"
+          manual: "Manual"
+          auto: "Automatic"
+      aiSegmentation:
+        title: AI smart segmentation
+        description: Lets AI re-cut the subtitles into sentences. Translations take longer. Needs a strong LLM; weaker models may drop or misalign lines.
+      wordLookupAction:
+        title: Word lookup action
+        description: The AI action that answers a click on a word in the subtitles. Dictionary unless you pick one of your own.
+      pauseOnHover:
+        title: Pause on hover
+        description: Pauses the video while the pointer rests on the subtitles, and plays it again once the pointer leaves. Clicking a word to look it up always pauses.
+    aiQuota:
+      title: AI subtitles quota
+      description: AI speech recognition gets you accurate subtitles for any video
+      upgradeRequired: AI subtitles require a Pro or Ultra subscription
+      pools:
+        subscription: Monthly quota
+        launchBonus: Launch gift
+      resetsOn: Resets on $1
+      expiresOn: Expires on $1
+      loadError: Unable to load your quota. Please try again later.
+      remainingOf: $1 / $2 min left
+      used: Used $1 min
+    style:
+      title: Subtitle style
+      description: Display mode, position, fonts, colors and background, set against a live preview
+      customizeStyle: Customize style
+      displayMode:
+        title: Display mode
+        bilingual: Bilingual
+        originalOnly: Original only
+        translationOnly: Translation only
+      translationPosition:
+        title: Translation position
+        above: Above
+        below: Below
+      blurTranslation: Blur translation
+      generalSettings: General
+      mainSubtitle: Main subtitle
+      translationSubtitle: Translation subtitle
+      fontFamily: Font
+      fontScale: Font scale
+      color: Color
+      fontWeight: Font weight
+      backgroundOpacity: Background opacity
+      reset: Reset to default
+      customCSS:
+        title: Custom CSS
+        description: Extra CSS for the subtitle lines, on top of the fonts and colors above
+        presetTemplate: Preset template
+        presetTemplateDescription: Apply a ready-made template — such as blurring the translation to cover it while you train your listening
+        presetPlaceholder: Choose a template
+        presets:
+          blurTranslation: Blur translation
+          dashedTranslation: Dashed translation
+          dimOriginal: Dim original
+        editor:
+          placeholder: |
+            /* Example: blur the translation, and reveal it on hover */
+            .subtitles-translation {
+              filter: blur(6px);
+            }
+
+            .subtitles-translation:hover {
+              filter: none;
+            }
+
+            /* Selectors you can use: .read-frog-subtitles-box, .subtitles-main, .subtitles-translation */
+          docsLink: How to configure?
+          saveButton: Save
+          savedButton: Saved
+          validation:
+            validating: Validating...
+            valid: CSS is valid
+            syntaxError: CSS has syntax errors
+            tooLong: CSS is too long
+            saved: All changes saved
+    customPrompts:
+      title: Custom subtitle prompts
+      description: Prompt templates for subtitle translation, kept apart from the webpage translation ones
+      managePrompts: Manage prompts
+      editPrompt:
+        promptCellInput:
+          input: Subtitle text to translate
+          targetLanguage: Target language
+          webTitle: Webpage title
+          webDescription: Webpage description from page metadata
+          videoSummary: Video summary (requires AI smart context)
+    subtitlesQueue:
+      title: Subtitle queue
+      description: How fast subtitle requests go out, how many lines each carries, and how long each may take
+      manageQueue: Manage queue
+      requestQueueConfig:
+        title: Translation rate
+        capacity:
+          description: "Maximum burst requests: how many can go out at once"
+        rate:
+          description: "Requests per second: the steady pace after a burst. Decimals work, so 0.25 sends one request every 4 seconds"
+      batchQueueConfig:
+        title: Batch translation
+        description: Configure character limits and maximum subtitle line count for batch translation (only effective for LLM translation)
+        maxCharactersPerBatch:
+          description: "Maximum characters: how much text one AI request carries"
+        maxItemsPerBatch:
+          description: "Maximum subtitle lines: how many lines share one request. Providers that are not AI ignore both"
+      requestTimeout:
+        title: Request timeout
+        description: "Seconds to wait for a reply before giving up and retrying. AI batch requests get extra time for their length, up to 100 seconds more. Raise it if a slow model keeps timing out"
+    cache:
+      title: Cache
+      clearCache:
+        title: Clear AI segmentation cache
+        description: Segmentation results kept so a video you have already watched is not cut again
+        clearing: Clearing...
+        dialog:
+          title: Clear AI segmentation cache
+          trigger: Clear cache
+          confirm: Confirm
+          cancel: Cancel
+          description: This will delete all cached AI segmentation results. The next time you play a video with AI segmentation enabled, it will re-process the subtitles.
+  simpleMode:
+    title: "Simple mode"
+    pageDescription: "A feature you turn off is as if it weren't installed: it no longer shows on web pages, and its shortcuts do nothing. Its settings are kept, so turning it back on brings everything back as it was."
+    drawerDescription: "Features you turn off disappear everywhere. Their settings are kept"
+    tips:
+      title: "Tips"
+      siteIntros:
+        title: "Feature tips on websites"
+        description: "On ChatGPT, Claude, and paper, ebook and dictionary sites, a card says what Read Frog can do there. One a week at most."
+    features:
+      title: "Features"
+      customActions:
+        title: "Custom AI Actions"
+        description: "AI actions in the selection toolbar and the context menu, including the built-in Dictionary and Sentence Analysis"
+      pageTranslation:
+        title: "Page Translation"
+        description: "Translate whole web pages"
+        hover:
+          title: "Hover translation"
+          description: "Hover or long-press a paragraph to translate just that one"
+      videoSubtitles:
+        title: "Video Subtitles"
+        description: "Add a translated subtitles button to video players"
+      inputTranslation:
+        title: "Input Translation"
+        description: "Press the space bar three times quickly, or the shortcut you set, in any input box to translate what you typed there"
+      floatingButton:
+        title: "Floating Button"
+        description: "Display the floating button on web pages for quick access to Read Frog features"
+      selectionToolbar:
+        title: "Selection Toolbar"
+        description: "Display the toolbar when selecting text on web pages for quick translation, speech, and AI actions"
+        annotation:
+          title: "Word annotation"
+          description: "Underline the selected word or phrase and write its meaning between the lines"
+        translate:
+          title: "Selection translation"
+          description: "Show the translate button in the toolbar"
+          noteSuggestion:
+            title: "Note suggestions"
+            description: "After selection translation with an AI provider, suggest words to save to your Notebase"
+        speak:
+          title: "Speak"
+          description: "Show the speak button, which reads the selected text aloud"
+      contextMenu:
+        title: "Context Menu"
+        description: "Read Frog's items in the browser's right-click menu"
+      translationHub:
+        title: "Translation Hub"
+        description: "Translate text with multiple models simultaneously"
+      glossary:
+        title: "Glossary"
+        description: "Translate the words you care about the way you decided"
+  gift:
+    title: "Gift Pro"
+    pageDescription: "Gift friends a month of Pro to try. When a friend pays after the trial, you get 10 million tokens."
+    createInvite: "Make invite link"
+    createInviteError: "Couldn't make the invite link"
+    loadError: "Couldn't load your gift slots. Try again later."
+    slotsLeft: "$1 of $2 left to gift"
+    slotsUsedUp: "All $1 gifted this year"
+    nextSlots: "Next year's slots open on $1"
+    dialog:
+      title: "Gift friends a month of Pro"
+      description: "As a yearly member, you can gift $1 friends this year."
+      friendLabel: "Friend"
+      friendValue: "A free month of Pro"
+      friendNote: "Adds a card to claim it"
+      youLabel: "You"
+      youValue: "10 million tokens"
+      youNote: "Once your friend pays after the trial"
+      later: "Not now"
+      go: "Gift friends"
+    album:
+      title: "Read Frog stamp album"
+      count: "$1 stamps"
+      stampValue: "1 month"
+      slot:
+        next: "Gift a friend"
+        empty: "Empty"
+        pending: "Waiting"
+        trialing: "On trial"
+        paid: "+10M"
+        canceled: "Canceled"
+    sent:
+      title: "Sent"
+      pendingTitle: "Waiting for your friend"
+      pendingExpires: "Open until $1"
+      trialing: "On trial · ends $1"
+      trialingNoDate: "On trial"
+      paid: "Paid · you got 10 million tokens"
+      canceled: "Canceled in the trial · the slot stays used"
+      friendDeleted: "Deleted account"
+      copy: "Copy link"
+      copied: "Copied"
+    how:
+      title: "How friends claim it"
+      step1: "Open the link you sent and log in to Read Frog"
+      step2: "Add a card to start a free month of Pro"
+      step3: "Cancel before it ends to pay nothing; once they pay, you get 10 million tokens"
+      eligibility: "Only for accounts that never had Pro or Ultra"
+  whatsNew:
+    title: What's New
+    postType:
+      guide: Guide
+      promotion: Promotion
+      update: Update
+  rateUs:
+    title: Rate Us
+  configMigration:
+    versionTooNew: The imported config version is newer, please upgrade Read Frog to the latest version
+    validationError: Config validation failed
+side:
+  sourceLang: Source Language
+  targetLang: Target Language
+  fileExport: File Export
+translateService:
+  title: Translation Service
+  description: For translate the webpage only
+  builtInModels: Built-in Models
+  llmModels: Third-party Models
+  normalTranslator: Normal Translators
+  selectServices: Select services
+  translationProviders: Translation Providers
+  configureAPI: Configure API
+translatePrompt:
+  title: AI Translation Style
+  description: Select a Prompt to use during translation. Add or modify custom Prompts on the options page.
+languageLevel: Your Source Lang Level
+languageLevels:
+  beginner: Beginner
+  intermediate: Intermediate
+  advanced: Advanced
+noAPIKeyConfig:
+  warning: Please set an API key for this provider on the options page first
+  warningWithLink:
+    youMust: You must
+    setTheAPIKey: set the API key
+    firstOnThe: first on the
+    optionsPage: options
+    page: page
+configReference:
+  reselect: Choose again
+  reselectProvider: Choose a provider for it again on the options page.
+  actionNeedsFix: Needs fixing
+languageDetection:
+  llmFailed: LLM language detection failed, fell back to basic detection
+translation:
+  sameLanguage: Source and target languages must be different
+  autoModeSameLanguage: Detected language '$1' is the same as target language
+  extensionContextInvalidated: The extension was updated. Refresh this page and try again.
+  inputTranslationFailed: "Input translation failed"
+pageDiagnosis:
+  title: "Page diagnosis"
+  summary: "$1 translated, $2 not translated"
+  empty: "Nothing to show yet. Turn on page translation, then open this again."
+  emptyWhileTranslating: "Nothing to show yet. Paragraphs show up here as page translation reaches them."
+  framesNotIncluded: "Text inside embedded frames isn't included here."
+  hint: "Click a reason to outline its paragraphs on the page."
+  close: "Close"
+  unavailable: "Read Frog isn't running on this page"
+  refreshNeeded: "Refresh this page to start Read Frog on it"
+  refresh: "Refresh"
+  reasons:
+    noProse: "No words to translate"
+    tooShort: "Too short to translate"
+    targetLanguage: "Already in your target language"
+    skipLanguage: "In a language you skip"
+    noTranslationNeeded: "The AI said no translation is needed"
+    sameAsSource: "The translation matched the original"
+    emptyResult: "The service returned nothing"
+    error: "Translation failed"
+annotation:
+  annotate: "Annotate"
+  enterMode: "Annotation mode"
+  exitMode: "Exit annotation mode"
+  modeLabel: "Annotation mode"
+  noTextSelected: "No text selected"
+  tooLong: "Select a word or a short phrase to annotate"
+  multipleParagraphs: "Select text within one paragraph to annotate"
+  translatedTextUnsupported: "Translated text can't be annotated"
+  unsupportedPlace: "This text can't be annotated here"
+  markOnly: "Marked. There is no room between these lines for its meaning."
+  failed: "Couldn't get the meaning"
+  remove: "Remove annotation"
+  askChat: "Ask Chat"
+  chatWaiting: "To chat about your highlights, open the Read Frog side panel."
+  chatWaitingShortcut: "To chat about your highlights, open the Read Frog side panel or press $1."
+  chatFailed: "Couldn't open Chat. Try again."
+speak:
+  readAloudIn: Read aloud in
+  auto: Auto
+  fallbackVoice: fallback voice
+  moreLanguages: More languages…
+  languageDetectionFallback: Using local language detection
+  languageDetectionSettingsHint: In Settings, choose an available LLM or switch to local detection.
+  fetchingAudio: Generating audio...
+  playingAudio: Playing audio...
+  failedToGenerateSpeech: Failed to generate speech
+  failedToPlaySound: Couldn't play the sound
+  playbackBlocked: Safari plays sound only right after a click on the page. Please try again.
+  playbackStalled: Playback stalled. Check your audio output and try again.
+  useReadFrogVoice: Use Read Frog voice
+  readFrogVoiceDailyLimit: "You've reached today's limit for the Read Frog voice. Try again later, or turn it off in the Text to Speech settings."
+  readFrogVoiceUnavailable: The Read Frog voice is unavailable right now. Try again, or turn it off in the Text to Speech settings.
+  noTextSelected: No text selected
+  openaiNotConfigured: OpenAI provider is not configured or enabled
+  openaiApiKeyNotConfigured: OpenAI API key is not configured
+pdfViewerButton:
+  open: "Open in Read Frog"
+  opening: "Opening…"
+  hide: "Hide on this page"
+  openReader: "Open the PDF reader"
+  readerHint: "In Read Frog's PDF reader, select text to translate it, look it up in the Dictionary, run Sentence Analysis or read it aloud."
+  failed: "This PDF couldn't be read here. Download it, then open it in the PDF reader."
+  tooLarge: "This PDF is over 100 MB. Download it, then open it in the PDF reader."
+siteIntro:
+  close: "Close"
+  neverShow: "Hide tips"
+  mcpChatgpt:
+    title: "Let ChatGPT work with your words"
+    description: "Once connected, ChatGPT can quiz you and turn your words into cards."
+    action: "Connect"
+  mcpClaude:
+    title: "Let Claude work with your words"
+    description: "Once connected, Claude can quiz you and turn your words into cards."
+    action: "Connect"
+  paper:
+    title: "Translate the whole paper"
+    description: "Formulas, tables and figures stay in place, next to the original."
+    action: "Translate PDF"
+  ebook:
+    title: "Read this book in two languages"
+    description: "Open the EPUB in Read Frog, every paragraph beside its translation."
+    action: "Open reader"
+  dictionary:
+    title: "Keep the words you look up"
+    description: "Look words up right on the page, save them with their sentence, and review before you forget."
+    action: "About Notebase"
+hideMenu:
+  untilReload: Until I reload this page
+  onSite: On $1
+  onAllSites: On all sites
+  restoreHint: "Show it again in $1."
+action:
+  copy: Copy
+  copied: Copied
+  regenerate: Regenerate
+  viewContextDetails: Context
+  customizeCustomAction: Customize $1 action
+  customActionLayoutFallback: This result can't be shown in its layout, so a simplified view is shown.
+  saveToNotebase: Save to Notebase
+  saveToNotebaseSaving: Saving...
+  saveToNotebaseSuccess: Saved to Notebase
+  saveToNotebaseFailed: Failed to save to Notebase
+  saveToNotebaseLoginRequired: Sign in to save to Notebase
+  saveToNotebaseAccessDenied: This account cannot access the selected Notebase
+  saveToNotebaseLimitExceeded: Upgrade is required to save more Notebase notes
+  saveToNotebaseTableUnavailable: The selected Notebase is no longer available
+  saveToNotebaseConnectionInvalid: This Notebase connection is out of date. Refresh it in Custom AI Actions and fix the mappings.
+  saveToNotebaseInvalidContent: "The AI answer has a value in the wrong format, so it was not saved. Run the action again, then save."
+  saveToNotebaseNoFieldSaved: "Not saved: this action saves no field to the Notebase. Pick at least one in its settings."
+  saveToNotebaseUndecidedTitle: "Saved. You haven't decided whether to save these fields"
+  saveToNotebaseSkipUndecided: "Don't save them"
+  saveToNotebaseNoMappings: Add at least one valid mapping before saving
+  saveToNotebaseCreateTitle: Create a Notebase?
+  saveToNotebaseCreateDescription: Create a new Notebase with columns matching this Custom Action, then save this result as the first note.
+  saveToNotebaseCreateAndSave: Create and save
+  saveToNotebaseCreateAndSaveShort: Create and save
+  saveToNotebaseLoginAndCreate: Log in and auto-create
+  saveToNotebaseLoginAndSave: Log in and save
+  saveToNotebaseConnectExisting: Connect existing Notebase
+  saveToNotebaseGoConfigure: Configure
+  saveToNotebaseLoginConnectedTitle: Log in to save?
+  saveToNotebaseLoginConnectedDescription: This Custom Action is connected to the account below. After login, Read Frog will save to the existing Notebase when possible, or create a new Notebase for the logged-in account.
+  saveToNotebaseConnectionUnavailableTitle: Notebase connection unavailable
+  saveToNotebaseMissingNotebaseDescription: The old Notebase no longer exists or cannot be opened by this account. Create a new Notebase and save this result, or connect an existing Notebase in Custom AI Actions.
+  saveToNotebaseAccountUnavailableDescription: The logged-in account does not match the connected account below. Creating and saving will replace the previous connection and field mappings. You can also connect an existing Notebase in Custom AI Actions.
+  saveToNotebasePendingLogin: Log in to finish saving
+  saveToNotebasePendingLoginDescription: After login, Read Frog will create the Notebase and save this result automatically.
+  saveToNotebasePendingConnectedLoginDescription: After login, Read Frog will save to the connected Notebase when possible. If this account cannot use it, Read Frog will create a new Notebase and save this result.
+  upgrade: Upgrade
+  updatePayment: Update payment
+  openCustomActions: Open Custom AI Actions
+  openNotebase: Open Notebase
+  reviewDueOne: "$1 card to review"
+  reviewDueOther: "$1 cards to review"
+  contextDetailsTitleLabel: Title
+  contextDetailsParagraphsLabel: Paragraphs
+  translation: Translation
+  speak: Speak
+  playing: Playing
+  moreActions: More actions
+  pinToToolbar: Pin to toolbar
+  unpinFromToolbar: Unpin from toolbar
+  dragToReorder: Drag to reorder
+  addCustomAction: Add custom AI action
+  askFollowUp: Ask follow-up
+  followUpPlaceholder: Ask a follow-up question
+  followUpSend: Ask in Chat
+  followUpBack: Back
+  followUpWaiting: Sent to Chat. To see the answer, open the Read Frog side panel.
+  followUpWaitingShortcut: "Sent to Chat. To see the answer, open the Read Frog side panel or press $1."
+  followUpFailed: Couldn't send your question to Chat. Try again.
+noteEdit:
+  edit: Edit before saving
+  hintDone: Done
+  hintNewLine: New line
+  cancel: Cancel
+sourceEdit:
+  edit: Edit text
+  done: Done
+  cancel: Cancel
+noteSuggestion:
+  title: You might want to save
+  description: Choose which words to save to your Notebase and review anytime.
+  save: Save
+  saved: Saved
+  staleSuggestion: This suggestion is out of date
+  toggleLabel: Show note suggestions
+thinking:
+  label: Thinking
+  complete: Thinking complete
+  expand: Expand thinking
+  collapse: Collapse thinking
+shortcutKeySelector:
+  placeholder: Please enter the shortcut
+subtitles:
+  sidebar:
+    close: Close the learning panel
+    needsSubtitles: This video has no subtitles — try generating AI subtitles first.
+    menu:
+      label: Learning
+    summary:
+      tab: AI summary
+      generating: Generating the summary…
+      failedTitle: Could not generate
+      retry: Try again
+      needsModel: Pick an LLM model for video subtitles to summarize this video.
+      openSettings: Open settings
+    transcript:
+      tab: Subtitles
+      failedTitle: Could not load subtitles
+      retry: Try again
+      emptyTitle: No subtitles to show
+      backToCurrent: Back to current
+  loadingAiSubtitles: "Generating AI subtitles…"
+  aiSubtitlesWait:
+    aboutSeconds: "Generating AI subtitles · about $1 s"
+    aboutMinutes: "Generating AI subtitles · about $1 min"
+    almostReady: "Generating AI subtitles · almost ready"
+    longerThanUsual: "Generating AI subtitles · taking longer than usual"
+  aiSubtitlesEstimate:
+    seconds: "~$1 s"
+    minutes: "~$1 min"
+  aiSubtitlesHint: "Accurate subtitles generated by advanced AI speech recognition — available even when no official subtitles exist. Keep watching while they are made; they appear on their own."
+  requestAiSubtitles: Request AI subtitles
+  usingAiSubtitles: Using AI subtitles
+  settings: Subtitle settings
+  autoStartOnPlatform: "Auto-start on $1"
+  toggle:
+    enabled: Subtitle translation on
+    disabled: Subtitle translation off
+  actions:
+    download: Download subtitles
+    downloadTranslated: Download translated subtitles
+    downloadTranslatedPreparing: Preparing subtitles, longer videos may take a while
+    downloadTranslatedTranslating: Translating subtitles
+    downloadTranslatedComplete: Translated subtitles downloaded
+    downloadSource: Download source subtitles
+  state:
+    loading: Read Frog loading captions
+    translating: Translating…
+    error: Error occurred
+  errors:
+    http429: 429 Too many requests to youtube subtitle API, please try again later
+    http404: 404 Youtube captions not found
+    http403: 403 Youtube caption access denied
+    http500: 500 Youtube server error
+    httpUnknown: HTTP error $1
+    invalidResponse: Invalid Youtube subtitle response format
+    networkError: Network error occurred when fetching captions
+    fetchSubTimeout: Fetching captions timed out
+    buttonNotFound: Subtitle button not found
+    noSubtitlesFound: No subtitles available for this video
+    trackFileNotLoaded: Subtitles failed to load, please try refreshing the page
+    videoNotFound: Video element not found
+    controlsBarNotFound: Controls bar not found
+    aiRateLimited: Too many requests, please try again later
+    aiAuthFailed: API authentication failed, please check your API key
+    aiServiceUnavailable: Translation service temporarily unavailable
+    aiQuotaExceeded: Monthly AI subtitle quota used up
+    aiQuotaExceededWithReset: Monthly AI subtitle quota used up · resets on $1
+    aiLoginRequired: Log in to view your AI subtitles quota
+    aiSubscriptionRequired: AI subtitles require a Pro or Ultra subscription
+    aiPaymentRequired: Update your payment method to keep generating AI subtitles
+    aiVideoTooLong: This video is too long for AI subtitles
+    aiVideoMismatch: This video doesn't match the post it came from. Open the post's own page and try again
+    aiLiveReplayUnsupported: AI subtitles aren't available for live streams or their replays yet
+    aiLiveStreamUnsupported: AI subtitles aren't available while a stream is live. Request them once its replay is up
+    aiPrivateVideoUnsupported: AI subtitles can't be made for private videos. Set the video to “Unlisted” in YouTube Studio, then refresh this page and try again
+    aiStillProcessing: Transcription is still running — click again in a few minutes to pick it up
+    aiRequestFailed: AI subtitle request failed, please try again later
+    aiNoResponse: AI service did not respond, using original text
+    translatedExportFailed: Failed to generate translated subtitles
+    translatedExportIncomplete: Failed to translate all subtitle lines
+    translatedExportSameLanguage: Source and target languages are the same
+hostedAi:
+  planBadge:
+    pro: Requires the Pro or Ultra plan · Click the badge to get it
+    ultra: Requires the Ultra plan · Click the badge to get it
+  creditRate:
+    tooltip: "Uses credit $1× as fast as $2."
+  availability:
+    authenticationRequired: Log in to use this provider
+    ultraRequired: Ultra plan required
+    proRequired: Pro or Ultra plan required
+    quotaExhausted: Quota used up
+    serviceUnavailable: Temporarily unavailable
+    usedPercent: "Quota used: $1%"
+    resetsAt: "Resets at $1"
+  requestId:
+    label: "Request ID:"
+    copy: "Copy request ID"
+  errors:
+    rateLimited: Too many requests, please try again later.
+    guestRateLimited: Too many guest requests. Please try again later.
+    userRateLimited: Too many requests. Please try again later.
+    modelUnavailable: "$1 can't run right now. Try $2 instead."
+    modelUnavailableNoAlternatives: "$1 can't run right now, and no other Built-in AI model is available to you. Try again later."
+    modelBusy: "$1 is busy right now. Try again in a moment, or switch to $2."
+    modelBusyNoAlternatives: "$1 is busy right now. Try again in a moment."
+  unavailable:
+    temporary: "$1 is temporarily unavailable. Try $2 instead."
+    temporaryNoAlternatives: "$1 is temporarily unavailable. Try again later."
+    removed: "$1 is no longer offered. Try $2 instead."
+    removedNoAlternatives: "$1 is no longer offered. Choose another provider."
+  actions:
+    chooseModel: "Choose a model"
+  builtInAiPrompt:
+    logInTitle: "Log in to use Built-in AI"
+    logInDescription: "Built-in AI is free once you log in, with about 120,000 tokens a week."
+    upgradeTitle: "You've used this week's Built-in AI"
+    upgradeDescription: "Pro translates about 3,000 web pages a month, Ultra about 10,000."
+    upgradeDescriptionPro: "Ultra translates about 10,000 web pages a month."
+    useMachineTranslation: "Use machine translation"
+    switched: "$1 now uses $2."
+    switchFailed: "Couldn't switch to machine translation. Please try again."
+    upgradeToPro: "Upgrade to Pro"
+    sharedQuotaNote: "All Built-in AI features share this quota, which resets every 7 days. Estimates assume one feature."
+    upgradeFirst:
+      videoSubtitles:
+        description: "Upgrade to Pro and these subtitles keep translating right away."
+        benefit1: "About 200 hours of video subtitles a month, about 3 on Free"
+        benefit2: "300 minutes of AI subtitles a month, even for videos without captions"
+        benefit3: "Unlimited notes and flashcard reviews"
+      pageTranslation:
+        description: "Upgrade to Pro and this page keeps translating right away."
+        benefit1: "About 3,000 web pages a month, about 50 on Free"
+        benefit2: "About 5,000 PDF pages a month, formulas and tables kept in place"
+        benefit3: "Unlimited notes and flashcard reviews"
+      selectionTranslation:
+        description: "Upgrade to Pro and selection translation keeps going right away."
+        benefit1: "About 60,000 selection translations a month, about 1,000 on Free"
+        benefit2: "Save every word you look up, and review without limits"
+        benefit3: "About 13,000 custom AI actions a month"
+      inputTranslation:
+        description: "Upgrade to Pro and input translation keeps going right away."
+        benefit1: "About 40,000 input translations a month, about 700 on Free"
+        benefit2: "About 13,000 custom AI actions a month for rewriting and polishing"
+        benefit3: "Unlimited notes and flashcard reviews"
+hotkey:
+  control: Ctrl
+  alt: Option
+  shift: Shift
+  backtick: Backtick
+  clickAndHold: Click and hold
+  custom: Custom shortcut
+translationHub:
+  searchLanguages: Search languages...
+  noLanguagesFound: No languages found
+  exchangeLanguages: Exchange languages
+  title: Multi-API Text Translation
+  noServicesSelected: No Translation Services Selected
+  noServicesDescription: Select translation services above to see translation cards here.
+  inputPlaceholder: Enter text to translate...
+  translate: Translate
+  copiedToClipboard: Translation copied to clipboard!
+  copyTranslation: Copy translation
+  speakSourceText: Speak source text
+  speakTranslation: Speak translation
+  expandCard: Expand card
+  collapseCard: Collapse card
+  expandAllCards: Expand all
+  collapseAllCards: Collapse all
+  deleteCard: Delete card
+  translationFailed: Translation Failed
+  translationFailedFallback: Translation failed
+  retryTranslation: Retry translation
+difficultWords:
+  name: Difficult words
+  scan: Scan words
+  clear: Clear
+  clearCount: Clear $1 difficult words
+  scanTooltip: Keep highlighting words you may not know
+  clearTooltip: Remove the highlights and stop
+  translationOnlyUnavailable: Not available in "Translation only" mode, which leaves no original text on the page
+  unavailableHere: Read Frog isn't on for this page
+  unavailableHereHint: If the page was open before Read Frog was installed or updated, refresh it and try again.
+  known: I know it
+  knownDescription: Mark as known. It won't be highlighted again, on this page or others.
+  markKnown: I know this word
+  markedKnown: Marked as known
+  undo: Undo
+  offline: Can't reach the server right now. Scanning resumes on its own once it's back.
+  empty: There are no paragraphs on this page to scan
+  signInRequired: Sign in to scan for difficult words
+  restricted: Difficult words is in beta and not open to your account yet
+  dailyLimit: You've reached today's difficult-word limit. It resets at $1.
+  unsupportedBrowser: This browser can't highlight words on a page. Update it to use difficult words.
+  spotCheck:
+    title: Do you know this word?
+    known: I know it
+    unknown: I don't know it
+    note: Answer this to get difficult words highlighted more accurately next time.
+    dismiss: Not now
+    progress: Question $1 of $2
+  level:
+    title: What's your $1 reading level?
+    description: Pick the closest one. It decides which words get highlighted at first.
+    footer: It adjusts as you mark words you know.
+    later: Not now
+    unsure: Not sure
+    saveFailed: Couldn't save your level. Try again later.
+    descriptions:
+      A1: Familiar names, words and very simple sentences, like those on notices, posters and catalogues
+      A2: Very short, simple texts; finding what you need in ads, menus and timetables; short personal letters
+      B1: Texts mostly in everyday language, about daily life or work; descriptions of events, feelings and wishes in personal letters
+      B2: Articles and reports on current issues in which the writer takes a clear stance; contemporary literary prose
+      C1: Long, complex factual and literary texts, telling styles apart; specialised articles and longer technical instructions outside your field
+      C2: Virtually every kind of written language, including abstract texts complex in structure and language, such as manuals, specialised articles and literary works
+      unsure: Counted as A2. Better to start low; too many highlights are quickly fixed by marking words you know, while too few leave nothing to click.

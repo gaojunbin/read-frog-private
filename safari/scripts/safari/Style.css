@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light dark;
+  font: -apple-system-body;
+  text-align: center;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+main {
+  max-width: 28em;
+  padding: 1em 2em;
+}
+h1 {
+  margin: 0;
+  font-size: 1.65em;
+  letter-spacing: -0.035em;
+}
+p {
+  margin: 0.75em 0 1em;
+  line-height: 1.45;
+  color: -apple-system-secondary-label;
+}
+button {
+  font: inherit;
+  font-weight: 500;
+  border: 0;
+  padding: 0.55em 1.3em;
+  border-radius: 0.65em;
+  background: #2c6b3a;
+  color: white;
+  cursor: pointer;
+}
+button:active {
+  background: #1d522a;
+}
