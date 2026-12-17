@@ -20,7 +20,7 @@ nano .env
 ```dotenv
 AI_PROVIDER=My AI
 AI_BASE_URL=https://ai.example.com/v1
-AI_MODEL=your-model-id
+AI_MODELS=your-fast-model,your-quality-model
 AI_API_KEY='replace-with-your-provider-key'
 AI_DAILY_LIMIT=500
 AI_SUPPORTS_TOOLS=true
@@ -83,7 +83,15 @@ GOOGLE_SYNC_KEY=上一步生成的64位十六进制密钥
 
 - **已有账号**先用原邮箱和密码登录，点「绑定 Google 账号」，选择 Google 身份，核对邮箱后用原网关密码确认。绑定可在关闭注册后进行。两个邮箱可以不同。即使邮箱相同，也需要这次主动绑定。每个账号只能绑定一个 Google 身份。之后可用密码或 Google 登录同一账号。
 - **新账号**只填网关地址，点「使用 Google 登录」。初次登录按 `ALLOW_REGISTRATION` 和 `REGISTRATION_EMAILS` 自动注册，后续通过 Google 的稳定账号标识登录。这类账号使用 Google 重新登录，未设置本地密码。
-- **换机和备份**。绑定时网关用原密码派生已有同步密钥，纯 Google 账号使用随机同步密钥。网关用 `GOOGLE_SYNC_KEY` 加密保存这些同步密钥。Google 登录时 Safari 通过 HTTPS 取回密钥并导入为不可导出的本机密钥。持有数据库和 `GOOGLE_SYNC_KEY` 的人可以解密这些账号的同步快照。将该密钥与数据卷分开备份，迁移或重建时沿用原值。丢失密钥会使原有 Google 登录无法恢复快照，绑定过的密码账号仍可用原密码恢复。
+- **换机和备份**。绑定时网关用当前密码取回已有同步密钥，纯 Google 账号使用随机同步密钥。网关用 `GOOGLE_SYNC_KEY` 加密保存这些同步密钥。Google 登录时 Safari 通过 HTTPS 取回密钥并导入为不可导出的本机密钥。持有数据库和 `GOOGLE_SYNC_KEY` 的人可以解密这些账号的同步快照。将该密钥与数据卷分开备份，迁移或重建时沿用原值。丢失密钥会使原有 Google 登录无法恢复快照，绑定过的密码账号仍可用当前密码恢复。
+
+## 修改密码与头像
+
+先把网关和各台设备的扩展更新到 1.70.0 配套版本或更高。在各设备完成同步后，到「账号与用量 → 修改密码」输入当前密码和两次新密码。当前浏览器继续登录，其他浏览器需要重新登录。修改后使用密码登录需要支持密钥解封的新版扩展，旧版会收到 HTTP 426。只用 Google 注册的账号通过 Google 管理登录凭据。
+
+改密时，网关用新密码派生的密钥加密保存原同步密钥，旧快照、头像和 Google 绑定继续使用同一把同步密钥。已关闭注册的账号也能改密。改密请求包含新旧两个密码，JSON 上限为 2 MiB，新密码须能放进 1 MiB 的登录请求。
+
+在同一页点「更换头像」选择不超过 5 MB 的 JPEG、PNG 或 WebP。扩展在本机居中裁剪为 192 × 192 像素的 JPEG 并加密。网关只存储该账号的头像密文。其他设备下次读取账号资料时会更新头像。点「移除头像」可恢复默认显示。
 
 ## 账号、模型与额度
 
@@ -94,12 +102,27 @@ GOOGLE_SYNC_KEY=上一步生成的64位十六进制密钥
 | `SESSION_DAYS` | 默认 30 天，可设 1 至 365。已登录浏览器数量不限。会话到期自动失效，也可在设备列表远程退出。 |
 | `TRUST_PROXY` | 默认 `false`。只有在可信代理覆盖 X-Real-IP 且网关仅允许该代理连接时才开启。用于注册、登录限流。 |
 | `DEFAULT_PLAN` | 默认 `ultra`。扩展显示的「基础」「标准」「高级」分别对应 `free`、`pro`、`ultra` 三个接口标识。网关将默认等级用于所有没有单独指定等级的账号。 |
-| `AI_MODEL` | 留空关闭托管 AI。配置后，标准和高级账号可使用标准模型。首次接入会选为网页、划词、输入框、字幕、Chat 和工具的默认模型，之后可自行调整。 |
-| `AI_ADVANCED_MODEL` | 选填。仅高级账号可用，需要先设置标准模型。可独立设置 `AI_ADVANCED_PROVIDER`、`AI_ADVANCED_BASE_URL` 和 `AI_ADVANCED_API_KEY`。仅当地址相同时才沿用标准模型的密钥。 |
+| `AI_MODELS`、`AI_MODEL` | 标准和高级账号可用。优先读取逗号分隔的 `AI_MODELS`，留空时读取旧版单模型 `AI_MODEL`。两个都留空且未配置高级模型时关闭托管 AI。 |
+| `AI_ADVANCED_MODELS`、`AI_ADVANCED_MODEL` | 选填。仅高级账号可用，需要先设置标准模型。列表优先于单模型。可独立设置 `AI_ADVANCED_PROVIDER`、`AI_ADVANCED_BASE_URL` 和 `AI_ADVANCED_API_KEY`。仅当地址相同时才沿用标准模型的密钥。 |
 | `AI_DAILY_LIMIT` | 每个账号按 UTC 日计算，0 表示不限。AI 请求、网关朗读和搜索共用次数。翻译长网页可能触发多次调用。 |
 | `AI_MAX_OUTPUT_TOKENS` | 每次输出上限，默认 4096。 |
 | `AI_SUPPORTS_TOOLS`、`AI_SUPPORTS_IMAGES` | 分别默认 `true`、`false`。根据模型是否支持工具和图片设置。 |
 | `AI_SUPPORTS_JSON_SCHEMA` | 默认 `false`，结构化操作使用 JSON 对象。供应商支持严格的 JSON Schema 时设为 `true`，可约束笔记建议及自定义操作的字段。两档模型共用这些能力开关。 |
+
+### 同一组 API Key 和 Base URL 配置多个模型
+
+保留原来的 `AI_PROVIDER`、`AI_BASE_URL` 和 `AI_API_KEY`。例如，供应商允许使用以下三个模型，且希望第三个仅供高级账号使用，可以在 `.env` 中填写：
+
+```dotenv
+AI_MODELS=gpt-4.1-mini,gpt-4.1
+AI_ADVANCED_MODELS=o3-mini
+```
+
+每个名称要与供应商接受的模型 ID 一致。同一列表内的名称须唯一，避免留空项或末尾逗号。要让三个模型都对标准账号开放，可全部写进 `AI_MODELS` 并清空两个高级模型配置。服务商密钥由网关保管。
+
+运行 `docker compose up -d --build --wait`，在扩展点「立即同步」。首次接入时各功能默认使用标准列表第一项。可在「API 提供商」为网页、划词、输入框、字幕、Chat 和工具分别指定模型。重新排序保留已选模型，移除已选模型时会优先回退到同档首项，再回退到标准首项。完整弹窗的「提供商」可以修改各项选择，超简洁模式只修改网页翻译模型。
+
+### 管理账号权限
 
 基础账号可同步和使用笔记复习。标准和高级账号还可使用难词标记和已配置的可选服务。管理员可对已注册账号单独授权，时间用带时区的未来日期，过期自动降到基础等级。最后一条命令撤销单独配置，重新跟随默认等级。改完后在扩展点「立即同步」刷新。
 
@@ -118,7 +141,7 @@ docker compose exec -T gateway node src/plan.js reader@example.com default
 
 ## 从上一版同步网关升级
 
-**已部署 v2** 的用户先同步并备份卷，沿用原 Compose 项目名、数据卷和 `.env`。更新网关代码后执行 `docker compose up -d --build --wait`，再更新 Safari 扩展。网关会自动创建 Google 绑定表。核对原账号的数据后按需绑定。仅取消设备和密码长度限制时，四项 Google 配置可以全部留空。
+**已部署 v2** 的用户先同步并备份卷，沿用原 Compose 项目名、数据卷和 `.env`。更新网关代码后执行 `docker compose up -d --build --wait`，再更新各台设备的 Safari 扩展。首次启动会自动补齐 Google 绑定表、密码密钥和头像字段。核对原账号的数据后再修改密码。未启用 Google 时，四项 Google 配置可以全部留空。
 
 **从 v1 升级**请按以下步骤操作。
 
@@ -131,7 +154,7 @@ docker compose exec -T gateway node src/plan.js reader@example.com default
 ## 数据与运维
 
 - `/data/gateway.sqlite` 和 WAL 存在命名卷。用户密码以随机盐和 scrypt 验证值保存。每台设备使用独立会话，数据库保存令牌摘要。身份验证走 HTTPS。
-- 密码登录时，插件由密码和账号 ID 经 PBKDF2-SHA256（600,000 次）派生 AES-256-GCM 密钥。配置、最近 500 条翻译历史、Chat 及图片、术语表以加密快照保存。压缩加密后按 Base64 大小分别限制为 4、8、32、12 MiB。仅使用密码的账号遗失密码后，数据库备份本身无法解密这些内容。Google 账号的恢复方式见上文。
+- 首次设置密码时，插件由密码和账号 ID 经 PBKDF2-SHA256（600,000 次）派生 AES-256-GCM 同步密钥。改密后由当前密码派生解封密钥，再取回原同步密钥。配置、最近 500 条翻译历史、Chat 及图片、术语表以加密快照保存。压缩加密后按 Base64 大小分别限制为 4、8、32、12 MiB。仅使用密码的账号遗失密码后，数据库备份本身无法解密这些内容。Google 账号的恢复方式见上文。
 - 网关按账号存储可供查询的笔记、复习、词汇、字幕任务及用量。这些表没有快照层加密。AI、语音、搜索及转写按启用的功能处理提交内容并转发给所配置的服务。请保护服务器、卷和备份。
 - `docker compose ps` 查看健康状态，`docker compose logs --tail 100 gateway` 查看日志，`docker compose restart gateway` 重启。更新代码后运行 `docker compose up -d --build --wait`。Git 包克隆的 origin 指向本地文件，后续可改成自己的 Git 远端。
 

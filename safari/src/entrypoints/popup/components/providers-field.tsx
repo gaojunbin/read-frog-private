@@ -96,9 +96,7 @@ function ProviderAvatarSummary({ slots }: { slots: SelectedProviderSlot[] }) {
         // quota or waiting for a guest to sign in. Otherwise these logos say
         // "five features configured" to an account that can run none of them.
         const unusable = isProviderIdPlanWalled(provider.id, capability, status)
-        // A Built-in AI model shows its vendor's logo, as in the menus, but
-        // without the frog badge: the next avatar would cover it. A model whose
-        // vendor is unknown keeps the frog.
+        // The next avatar would cover the managed model badge.
         const logo =
           (isSystemProviderSelectorItem(provider)
             ? getModelVendorLogo(provider.vendor, theme)

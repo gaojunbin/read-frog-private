@@ -245,6 +245,8 @@ sidePanel:
     title: "侧边栏太窄了"
     description: "拖动它的边缘，把它拉宽一些。"
 popup:
+  compactView: "超简洁模式"
+  fullView: "完整模式"
   theme: 主题
   autoLang: 自动检测
   sourceLang: 来源语言
@@ -805,6 +807,16 @@ options:
         googleLinked: "已绑定 Google 账号 $1"
         googleWaiting: "正在等待 Google 授权…"
         googleConfirm: "将 $1 绑定到当前账号？请用原网关密码确认。绑定后，网关会加密保存同步密钥，方便你在新设备上用 Google 恢复数据。"
+        changePassword: "修改密码"
+        currentPassword: "当前密码"
+        newPassword: "新密码"
+        confirmPassword: "确认新密码"
+        passwordNote: "修改后会保留已同步的数据，其他浏览器需要重新登录。"
+        passwordChanged: "密码已修改。"
+        passwordMismatch: "两次输入的新密码不一致。"
+        changeAvatar: "更换头像"
+        removeAvatar: "移除头像"
+        invalidAvatar: "请选择不超过 5 MB 的 JPEG、PNG 或 WebP 图片。"
         register: "注册"
         logout: "退出登录"
         history: "翻译历史（$1 条）"
@@ -820,6 +832,7 @@ options:
           googleConflict: "该 Google 账号或网关账号已有绑定，请检查所选账号。"
           googleFailed: "Google 授权失败或已过期，请重试。"
           googlePassword: "网关密码有误，请重新绑定。"
+          currentPassword: "当前密码有误。"
           googleKey: "网关无法解密同步密钥，请检查服务器的 GOOGLE_SYNC_KEY。"
           registered: "此邮箱已注册，请直接登录。"
           closed: "服务器已关闭注册。"

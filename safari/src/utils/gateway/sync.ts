@@ -1,10 +1,11 @@
 import type { GatewayBase, GatewayDevice, GatewaySyncKey, DocumentName } from "./types"
 import { dequal } from "dequal"
 import { db } from "@/utils/db/dexie/db"
+import { readStoredHostedAiModels } from "@/utils/hosted-ai/models"
 import { download, upload } from "./client"
 import { decryptSnapshot, serialize } from "./documents"
 import { seal } from "./encryption"
-import { applySnapshot, normalize, readSnapshot } from "./local"
+import { applySnapshot, normalize, readDeviceKey, readSnapshot } from "./local"
 import { mergeSnapshots } from "./merge"
 import {
   portableConfig,
@@ -70,7 +71,12 @@ async function syncOnce(
       : normalize(mergeSnapshots(previous, local, remote, !base.revision, prefer))
   next.managed = received.managed || !!device.managed
   if (device.managed) {
-    next.config = selectGatewayModels(next.config, !received.managed, !!device.advanced)
+    next.config = selectGatewayModels(
+      next.config,
+      !received.managed,
+      !!device.advanced,
+      await readStoredHostedAiModels(),
+    )
   }
 
   const documents: Partial<Record<DocumentName, string>> = {}
@@ -93,13 +99,10 @@ async function syncOnce(
 export async function syncDevice(device: GatewayDevice, prefer?: "local" | "remote") {
   const { session } = device
   if (!session || session.expiresAt <= Date.now()) throw new GatewayError("expired")
-  const saved = await db.gatewaySyncKey.get("sync")
-  if (!saved || saved.accountId !== device.accountId || saved.origin !== device.origin) {
-    throw new GatewayError("expired")
-  }
+  const key = await readDeviceKey(device)
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await syncOnce(device, session.token, saved.key, prefer)
+      await syncOnce(device, session.token, key, prefer)
       return
     } catch (error) {
       if (!(error instanceof RevisionChanged)) throw error

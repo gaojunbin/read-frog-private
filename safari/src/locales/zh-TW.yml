@@ -245,6 +245,8 @@ sidePanel:
     title: "側邊欄太窄了"
     description: "拖曳它的邊緣，把它拉寬一些。"
 popup:
+  compactView: "極簡模式"
+  fullView: "完整模式"
   theme: 主題
   autoLang: 自動偵測
   sourceLang: 來源語言
@@ -805,6 +807,16 @@ options:
         googleLinked: "已綁定 Google 帳號 $1"
         googleWaiting: "正在等待 Google 授權…"
         googleConfirm: "要將 $1 綁定到目前帳號嗎？請用原閘道密碼確認。綁定後，閘道會加密儲存同步金鑰，方便你在新裝置上用 Google 還原資料。"
+        changePassword: "變更密碼"
+        currentPassword: "目前密碼"
+        newPassword: "新密碼"
+        confirmPassword: "確認新密碼"
+        passwordNote: "變更後會保留已同步的資料，其他瀏覽器需要重新登入。"
+        passwordChanged: "已變更密碼。"
+        passwordMismatch: "兩次輸入的新密碼不一致。"
+        changeAvatar: "更換頭像"
+        removeAvatar: "移除頭像"
+        invalidAvatar: "請選擇不超過 5 MB 的 JPEG、PNG 或 WebP 圖片。"
         register: "註冊"
         logout: "登出"
         history: "翻譯歷史（$1 筆）"
@@ -820,6 +832,7 @@ options:
           googleConflict: "此 Google 帳號或閘道帳號已有綁定，請檢查所選帳號。"
           googleFailed: "Google 授權失敗或已過期，請重試。"
           googlePassword: "閘道密碼有誤，請重新綁定。"
+          currentPassword: "目前密碼有誤。"
           googleKey: "閘道無法解密同步金鑰，請檢查伺服器的 GOOGLE_SYNC_KEY。"
           registered: "此信箱已註冊，請直接登入。"
           closed: "伺服器已關閉註冊。"

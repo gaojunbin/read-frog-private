@@ -245,6 +245,8 @@ sidePanel:
     title: "Panel çok dar"
     description: "Genişletmek için kenarını sürükle."
 popup:
+  compactView: "Kompakt görünüm"
+  fullView: "Tam görünüm"
   theme: Tema
   autoLang: Otomatik
   sourceLang: Kaynak
@@ -804,6 +806,16 @@ options:
         googleLinked: "Bağlı Google hesabı · $1"
         googleWaiting: "Google onayı bekleniyor…"
         googleConfirm: "$1 bu hesaba bağlansın mı? Ağ geçidi parolanızla onaylayın. Ağ geçidi, verilerinizi yeni cihazlarda Google ile geri yükleyebilmeniz için eşitleme anahtarınızı şifreleyip saklar."
+        changePassword: "Parolayı değiştir"
+        currentPassword: "Mevcut parola"
+        newPassword: "Yeni parola"
+        confirmPassword: "Yeni parolayı doğrula"
+        passwordNote: "Eşitlenmiş veriler korunur. Diğer tarayıcılardaki oturumlar kapatılır."
+        passwordChanged: "Parola değiştirildi."
+        passwordMismatch: "Yeni parolalar eşleşmiyor."
+        changeAvatar: "Avatarı değiştir"
+        removeAvatar: "Avatarı kaldır"
+        invalidAvatar: "En fazla 5 MB boyutunda bir JPEG, PNG veya WebP resmi seçin."
         register: "Kaydol"
         logout: "Çıkış yap"
         history: "Çeviri geçmişi ($1)"
@@ -819,6 +831,7 @@ options:
           googleConflict: "Google veya ağ geçidi hesabı zaten bağlı. Seçilen hesabı kontrol edin."
           googleFailed: "Google yetkilendirmesi başarısız oldu veya süresi doldu. Tekrar deneyin."
           googlePassword: "Ağ geçidi parolası yanlış. Bağlamayı tekrar deneyin."
+          currentPassword: "Mevcut parola yanlış."
           googleKey: "Eşitleme anahtarının şifresi çözülemedi. Sunucuda GOOGLE_SYNC_KEY değerini kontrol edin."
           registered: "Bu adres zaten kayıtlı. Oturum açın."
           closed: "Sunucuda kayıt kapalı."

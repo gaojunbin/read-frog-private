@@ -31,6 +31,7 @@ const loginResponse = z.object({
   token: z.string().regex(/^[\w-]{43}$/),
   expiresAt: z.number().int().positive(),
   syncKey: z.string().optional(),
+  passwordKey: z.string().optional(),
 })
 
 const snapshot = z.object({
@@ -88,6 +89,10 @@ export async function request(
     if (response.status === 404) throw new GatewayError("googleDisabled")
     if (response.status === 400) throw new GatewayError("googleFailed")
   }
+  if (response.status === 401 && path === "identity/change-password") {
+    const body = await response.json().catch(() => null)
+    if (body?.error === "invalid_credentials") throw new GatewayError("currentPassword")
+  }
   if (response.status === 401) throw new GatewayError(token ? "expired" : "credentials")
   const registration = path === "identity/sign-up/email"
   if (response.status === 403 && registration) throw new GatewayError("closed")
@@ -112,7 +117,7 @@ export async function authenticate(action: Extract<GatewayAction, { email: strin
   const body =
     action.type === "google"
       ? { grant: action.grant, accountId: action.accountId }
-      : { email, password: action.password }
+      : { email, password: action.password, passwordKeyVersion: 1 }
   const result = loginResponse.parse(
     await request(action.origin, paths[action.type], "POST", { data: body }),
   )
@@ -134,6 +139,17 @@ export async function linkGoogle(
     token,
     data: { grant: action.grant, password: action.password },
   })
+}
+
+export async function changePassword(
+  action: Extract<GatewayAction, { type: "changePassword" }>,
+  token: string,
+) {
+  const result = await request(action.origin, "identity/change-password", "POST", {
+    token,
+    data: { password: action.password, newPassword: action.newPassword },
+  })
+  z.object({ success: z.literal(true) }).parse(result)
 }
 
 export function revoke(origin: string, token: string) {

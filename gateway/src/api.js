@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server"
 import { ORPC_PREFIX } from "@read-frog/definitions"
 import { createRpc } from "./rpc.js"
 import { settings } from "./settings.js"
-import { createAuth } from "./auth.js"
+import { createAuth, loginBodyLimit } from "./auth.js"
 import { createGoogle } from "./google.js"
 import { HttpError, requireValue } from "./errors.js"
 import { openStore } from "./store.js"
@@ -84,7 +84,16 @@ export function createGateway({
         return { status: "ok", protocol: 2, version: 2 }
       case "POST /api/identity/sign-up/email":
       case "POST /api/identity/sign-in/email":
-        return auth.signIn(req, await readJson(req, MiB), url.pathname === "/api/identity/sign-up/email")
+        return auth.signIn(req, await readJson(req, loginBodyLimit), url.pathname === "/api/identity/sign-up/email")
+      case "POST /api/identity/change-password":
+        return auth.changePassword(req, bearer(req), await readJson(req, 2 * loginBodyLimit))
+      case "POST /api/identity/avatar": {
+        const { avatar } = await readJson(req, 128 * 1024)
+        const { id } = store.authenticate(bearer(req))
+        requireValue(avatar === null || (typeof avatar === "string" && avatar.length >= 40 &&
+          avatar.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(avatar)), 400, "invalid_avatar")
+        return store.setAvatar(id, avatar)
+      }
       case "GET /api/identity/google/status":
         return { enabled: !!google, origin: config.google?.origin }
       case "POST /api/identity/google/verify":
@@ -101,6 +110,7 @@ export function createGateway({
         const { id, email, sessionId, expiresAt, createdAt, signedInAt, lastSeen } = account
         return {
           user: { id, email, name: email.split("@")[0], image: null, emailVerified: false,
+            hasPassword: !!account.hasPassword, avatar: store.avatar(id),
             createdAt: new Date(createdAt), updatedAt: new Date(signedInAt),
             google: google ? { email: store.googleEmail(id) ?? null } : undefined,
             services: account.plan === "free" ? [] : Object.keys(config.services).filter(key => config.services[key]) },

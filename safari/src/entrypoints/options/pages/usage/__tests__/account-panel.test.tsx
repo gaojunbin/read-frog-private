@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   email: "reader@example.com",
   id: crypto.randomUUID(),
   signedIn: false,
+  hasPassword: true,
   linked: false,
   action: vi.fn<(action: GatewayAction) => Promise<GatewayIssue | null>>(),
   authorize: vi.fn<typeof authorizeGoogle>(),
@@ -35,7 +36,12 @@ vi.mock("@/utils/auth/auth-client", () => ({ authClient: { $store: { notify: sta
 vi.mock("@/components/user-account-menu/shared", () => ({
   useUserAccountMenu: () => ({
     user: state.signedIn
-      ? { id: state.id, email: state.email, google: { email: state.linked ? state.email : null } }
+      ? {
+          id: state.id,
+          email: state.email,
+          hasPassword: state.hasPassword,
+          google: { email: state.linked ? state.email : null },
+        }
       : null,
   }),
 }))
@@ -57,12 +63,63 @@ function show() {
 beforeEach(() => {
   vi.clearAllMocks()
   state.signedIn = false
+  state.hasPassword = true
   state.linked = false
   state.action.mockResolvedValue(null)
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+it("rejects unsupported profile images before upload", async () => {
+  state.signedIn = true
+  show()
+  const input = await screen.findByLabelText(/changeAvatar$/)
+  const file = new File(["text"], "avatar.svg", { type: "image/svg+xml" })
+  fireEvent.change(input, { target: { files: [file] } })
+  await screen.findByText(/invalidAvatar$/)
+  expect(state.action).not.toHaveBeenCalled()
+})
+
+it("only offers password changes to accounts with a password", async () => {
+  state.signedIn = true
+  state.hasPassword = false
+  state.linked = true
+  show()
+  await screen.findByText(state.email)
+  expect(screen.queryByRole("button", { name: /changePassword$/ })).not.toBeInTheDocument()
+})
+
+it("confirms the new password locally and only dismisses the form on success", async () => {
+  state.signedIn = true
+  show()
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: /changePassword$/ }))
+  await screen.findByRole("button", { name: /changePassword$/ })
+  submit()
+  const fill = (name: RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(name), { target: { value } })
+  fill(/currentPassword$/, "old")
+  fill(/newPassword$/, " ")
+  fill(/confirmPassword$/, "x")
+  submit()
+  expect(screen.getByRole("alert")).toHaveTextContent("passwordMismatch")
+  expect(state.action).not.toHaveBeenCalled()
+  fill(/confirmPassword$/, " ")
+  state.action.mockResolvedValueOnce("currentPassword")
+  submit()
+  await screen.findByText(/errors.currentPassword$/)
+  fill(/currentPassword$/, "right")
+  submit()
+  await screen.findByText(/passwordChanged$/)
+  expect(state.action).toHaveBeenLastCalledWith({
+    type: "changePassword",
+    origin: state.origin,
+    accountId: state.id,
+    password: "right",
+    newPassword: " ",
+  })
+  expect(screen.queryByLabelText(/currentPassword$/)).not.toBeInTheDocument()
 })
 
 it("requires a password for email registration without character limits", async () => {

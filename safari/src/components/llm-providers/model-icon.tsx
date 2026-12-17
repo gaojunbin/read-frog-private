@@ -13,11 +13,7 @@ import { cn } from "@/utils/styles/utils"
 
 type ModelIconSize = "sm" | "base"
 
-/**
- * The frog that marks a vendor's logo as Read Frog's Built-in AI, sized so its
- * centre sits on the circle's edge the way the 12px badge did before it shrank.
- */
-const FROG_BADGE_CLASS: Record<ModelIconSize, string> = {
+const MODEL_BADGE_CLASS: Record<ModelIconSize, string> = {
   sm: "size-2.5",
   base: "size-3",
 }
@@ -30,12 +26,7 @@ export function getModelVendorLogo(vendor: string | null | undefined, theme: The
   return PROVIDER_ITEMS[vendor as keyof typeof PROVIDER_ITEMS].logo(theme)
 }
 
-/**
- * A Built-in AI model: its vendor's logo with Read Frog's frog on the corner,
- * so GPT-6 Luna reads as OpenAI's model served by Read Frog rather than as an
- * OpenAI key of the user's own. A model whose vendor is unknown shows the frog
- * alone.
- */
+/** The badge distinguishes managed models from the user's own provider keys. */
 export function ModelIcon({
   vendor,
   theme,
@@ -61,7 +52,7 @@ export function ModelIcon({
           alt=""
           aria-hidden
           data-slot="model-icon-badge"
-          className={cn("absolute -right-[3px] -bottom-[3px]", FROG_BADGE_CLASS[size])}
+          className={cn("absolute -right-[3px] -bottom-[3px]", MODEL_BADGE_CLASS[size])}
         />
       }
       {...props}

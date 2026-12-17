@@ -245,6 +245,8 @@ sidePanel:
     title: "Panel çox dardır"
     description: "Genişləndirmək üçün kənarını dartın."
 popup:
+  compactView: "Yığcam görünüş"
+  fullView: "Tam görünüş"
   theme: Mövzu
   autoLang: Avtomatik
   sourceLang: Mənbə
@@ -805,6 +807,16 @@ options:
         googleLinked: "Əlaqələndirilmiş Google hesabı · $1"
         googleWaiting: "Google təsdiqi gözlənilir…"
         googleConfirm: "$1 bu hesabla əlaqələndirilsin? Şlüz parolunuzla təsdiqləyin. Şlüz sinxronizasiya açarını şifrələyib saxlayacaq ki, yeni cihazda Google ilə məlumatları bərpa edə biləsiniz."
+        changePassword: "Parolu dəyiş"
+        currentPassword: "Cari parol"
+        newPassword: "Yeni parol"
+        confirmPassword: "Yeni parolu təsdiqlə"
+        passwordNote: "Sinxronlaşdırılmış məlumatlar saxlanılır. Digər brauzerlərdə sessiyalar bağlanacaq."
+        passwordChanged: "Parol dəyişdirildi."
+        passwordMismatch: "Yeni parollar uyğun gəlmir."
+        changeAvatar: "Avatarı dəyiş"
+        removeAvatar: "Avatarı sil"
+        invalidAvatar: "Ölçüsü 5 MB-dan çox olmayan JPEG, PNG və ya WebP şəkli seçin."
         register: "Qeydiyyat"
         logout: "Çıxış"
         history: "Tərcümə tarixçəsi ($1)"
@@ -820,6 +832,7 @@ options:
           googleConflict: "Google və ya şlüz hesabı artıq əlaqələndirilib. Seçilmiş hesabı yoxlayın."
           googleFailed: "Google təsdiqi alınmadı və ya vaxtı bitdi. Yenidən cəhd edin."
           googlePassword: "Şlüz parolu yanlışdır. Yenidən əlaqələndirin."
+          currentPassword: "Cari parol yanlışdır."
           googleKey: "Sinxronizasiya açarının şifrəsi açıla bilmədi. Serverdə GOOGLE_SYNC_KEY dəyərini yoxlayın."
           registered: "Bu ünvan qeydiyyatdan keçib. Daxil olun."
           closed: "Server qeydiyyatı bağlayıb."

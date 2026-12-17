@@ -6,11 +6,27 @@ Download the **macOS-universal-beta.zip** application archive for Apple silicon 
 
 **Updates** are manual. Open ReadFrog to see your version and choose **View releases**. Download the new app, save your gateway address, and confirm that **Sync now** completes. Quit Safari and ReadFrog, drag the new app to the same location and choose **Replace**. Reopen ReadFrog, check the version and Safari permissions, and reload your tabs. If prompted, sign in to your original gateway to restore synced data.
 
+**If the Extensions list stays empty** after allowing unsigned extensions, launch ReadFrog from Applications and click **Open Safari Settings**. If the extension is still missing and the app is installed in the system Applications folder, run these commands in Terminal to register the installed extension and check its version and path. Then check your profile in Safari Settings → Extensions. You may need to enter your gateway address and sign in again.
+
+```sh
+pluginkit -a "/Applications/ReadFrog.app/Contents/PlugIns/ReadFrog Extension.appex"
+pluginkit -m -A -D -v -i com.gaojunbin.readfrog.Extension
+```
+
 Deploy or update the [private gateway](../gateway/README.md) as described in the release notes. Enable ReadFrog in Safari Settings → Extensions on Mac or Settings → Apps → Safari → Extensions on iPhone and iPad. Allow access to your gateway and the sites you translate. Enter the gateway address under Account and usage. Existing users can sign in with their password and choose **Link Google account**. New users can choose **Sign in with Google** if the gateway allows registration.
 
 **Maintainers** need a Mac with Xcode, Node.js 24 and pnpm. Run `pnpm install --frozen-lockfile` in `safari`. Increase the package version for each release and keep the bundle identifiers and signing team stable. Run `pnpm package:macos` and attach the resulting archive in `.output` to the GitHub release for the same commit. The default is an ad hoc beta ZIP. Set both `READFROG_DEVELOPER_ID` (full Developer ID Application identity) and `READFROG_NOTARY_PROFILE` (notarytool keychain profile) to sign, notarize, staple and validate a distribution DMG. Test the downloaded package in Safari and Finder.
 
 For a standalone Xcode project, run `pnpm package:safari`. Open `.output/apple/ReadFrog/ReadFrog.xcodeproj`, select the macOS or iOS scheme, configure signing for the app and extension, and run it.
+
+### Profile and translation controls
+
+- Update the gateway and all devices before changing a password. Sync each device first. In **Account and usage**, enter your current password and confirm the new one. Your current browser stays signed in. Other browsers need to sign in again with the updated extension. Synced data and linked Google access remain available. Google-only accounts manage sign-in through Google.
+- Choose **Change avatar** to upload a JPEG, PNG or WebP up to 5 MB. Safari crops and encrypts the image locally. **Remove avatar** restores the default initials.
+- The gateway accepts comma-separated model IDs in `AI_MODELS` and optionally `AI_ADVANCED_MODELS`. Choose **Sync now** after updating the gateway. Assign a model per feature in **API providers**. Use **Translation Hub** to compare translations of the same text.
+- Choose **Compact view** in the popup footer to show the languages, page translation model, display mode and translation button. The expand button next to the model restores the full popup. Each device remembers its own view. Enable page translation in **Simple mode** to access compact view.
+
+To change the logo, replace `assets/read-frog-original.png` with a square 1024 × 1024 PNG, run `xcrun swift scripts/safari/icons.swift assets/read-frog-original.png` from `safari`, then rebuild. The same image supplies the extension icons, provider badges and Apple app icons.
 
 <div align="center"><a name="readme-top"></a>
 

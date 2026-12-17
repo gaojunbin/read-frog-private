@@ -1,15 +1,19 @@
-import { IconSettings } from "@tabler/icons-react"
+import { IconArrowsMinimize, IconSettings } from "@tabler/icons-react"
 import { useState } from "react"
+import { storage } from "#imports"
 import { ConfigSyncNotices, ConfigSyncOnOpen } from "@/components/config-sync/config-sync-notices"
 import { UserAccountMenuPopup } from "@/components/user-account-menu"
 import { PRIVATE_GATEWAY } from "@/env/private"
 import { useFeatureOn } from "@/hooks/use-feature-on"
 import { authClient } from "@/utils/auth/auth-client"
+import { COMPACT_POPUP_KEY } from "@/utils/constants/storage-keys"
 import { i18n } from "@/utils/i18n"
+import { createLogger } from "@/utils/logging/logger"
 import { openOptionsPage } from "@/utils/navigation"
 import { version } from "../../../package.json"
 import { AISmartContext } from "./components/ai-smart-context"
 import { AlwaysTranslate } from "./components/always-translate"
+import { CompactPopup } from "./components/compact-popup"
 import { DifficultWordsButton } from "./components/difficult-words-button"
 import LanguageOptionsSelector from "./components/language-options-selector"
 import { MoreMenu } from "./components/more-menu"
@@ -24,6 +28,8 @@ import { TranslationHubButton } from "./components/translation-hub-button"
 import TranslationModeSelector from "./components/translation-mode-selector"
 import { UsageRing } from "./components/usage-ring"
 
+const log = createLogger("popup")
+
 /**
  * Whether the session has been read at least once. A signed-out session goes back to pending
  * whenever it is fetched again, but by then the header has its final shape, so this stays true.
@@ -35,8 +41,31 @@ function useSessionReadOnce() {
   return read
 }
 
-function App() {
+function App({ initialCompact = false }: { initialCompact?: boolean }) {
+  const [compact, setCompact] = useState(initialCompact)
   const pageTranslationOn = useFeatureOn("pageTranslation")
+
+  function changeView(next: boolean) {
+    setCompact(next)
+    void storage.setItem(COMPACT_POPUP_KEY, next).catch((error) => {
+      log.warn("Could not remember the popup view", { error })
+    })
+  }
+
+  if (compact && pageTranslationOn) {
+    return <CompactPopup onExpand={() => changeView(false)} />
+  }
+
+  return <FullPopup pageTranslationOn={pageTranslationOn} onCompact={() => changeView(true)} />
+}
+
+function FullPopup({
+  pageTranslationOn,
+  onCompact,
+}: {
+  pageTranslationOn: boolean
+  onCompact: () => void
+}) {
   const translationHubOn = useFeatureOn("translationHub")
   // The usage ring mounts once the session is read, right of the hub. A hub already on screen
   // would then jump 36px left, under a click aimed at it, so it waits for the session too.
@@ -97,6 +126,20 @@ function App() {
           <IconSettings className="size-4" />
           <span className="text-[13px] font-medium">{i18n.t("popup.options")}</span>
         </button>
+        {pageTranslationOn && (
+          <div className="@container flex min-w-8 flex-1 justify-center">
+            <button
+              type="button"
+              className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[13px] font-medium hover:bg-neutral-300 dark:hover:bg-neutral-700"
+              aria-label={i18n.t("popup.compactView")}
+              title={i18n.t("popup.compactView")}
+              onClick={onCompact}
+            >
+              <IconArrowsMinimize className="size-4 shrink-0" />
+              <span className="hidden truncate @[104px]:inline">{i18n.t("popup.compactView")}</span>
+            </button>
+          </div>
+        )}
         <span className="text-sm text-neutral-500 dark:text-neutral-400">{version}</span>
         <MoreMenu />
       </div>

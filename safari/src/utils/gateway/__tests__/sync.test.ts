@@ -1,5 +1,5 @@
 import type { GatewayBase, GatewayDevice } from "../types"
-import { pbkdf2Sync } from "node:crypto"
+import { createCipheriv, pbkdf2Sync, randomBytes } from "node:crypto"
 import {
   DEFAULT_PROVIDER_CONFIG,
   getBuiltInAiProviderId,
@@ -23,12 +23,14 @@ import { getLocalConfig, setLocalConfig } from "@/utils/config/storage"
 import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 import { db } from "@/utils/db/dexie/db"
 import * as glossary from "@/utils/glossary/repository"
+import { storeHostedAiModels } from "@/utils/hosted-ai/models"
+import { saveAvatar, sessionWithAvatar } from "../avatar"
 import { download, gatewayOrigin } from "../client"
 import { emptySnapshot } from "../documents"
 import { deriveKey, importSyncKey, seal, unseal } from "../encryption"
 import { readGatewayStatus, recordTranslation } from "../local"
 import { mergeSnapshots } from "../merge"
-import { guestTranslators } from "../providers"
+import { guestTranslators, isGatewayModel } from "../providers"
 import { replaceAccount, syncDevice } from "../sync"
 import { CHAT_REVISION_KEY } from "../types"
 
@@ -64,6 +66,30 @@ describe("gateway addresses", () => {
   ])("rejects %s", (address) => {
     expect(() => gatewayOrigin(address)).toThrow("address")
   })
+})
+
+it("unwraps the original sync key with a changed password and rejects a bad envelope", async () => {
+  const id = crypto.randomUUID()
+  const password = crypto.randomUUID()
+  const original = await deriveKey(password, id)
+  const document = await seal(original, id, "history", 4, ["hello"])
+  const context = "readfrog-password-v1:" + id
+  const iv = randomBytes(12)
+  const secret = pbkdf2Sync("文", context, 600_000, 32, "sha256")
+  const cipher = createCipheriv("aes-256-gcm", secret, iv)
+  cipher.setAAD(Buffer.from(context))
+  const key = pbkdf2Sync(password, "readfrog-sync-v1:" + id, 600_000, 32, "sha256")
+  const wrapped = Buffer.concat([
+    iv,
+    cipher.update(key),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]).toString("base64")
+  const restored = await deriveKey("文", id, wrapped)
+  expect(restored.extractable).toBe(false)
+  expect(await unseal(restored, id, "history", document)).toEqual(["hello"])
+  await expect(deriveKey("文", id, wrapped.slice(1))).rejects.toThrow("unreadable")
+  await expect(deriveKey("文", "another", wrapped)).rejects.toThrow("unreadable")
 })
 
 it("binds each ciphertext to one account, collection and revision", async () => {
@@ -229,6 +255,29 @@ describe("device sync", () => {
       expect(url.searchParams.get("device")).toBe(hint)
     },
   )
+
+  it("sends only ciphertext for an avatar and restores it solely for the right user", async () => {
+    const image = "data:image/jpeg;base64,/9j/QUJD"
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ success: true }))
+    await saveAvatar(device, image)
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!
+    expect(url).toBe(device.origin + "/api/identity/avatar")
+    const { avatar } = JSON.parse(init!.body as string)
+    expect(avatar).not.toContain(image)
+    const session = (id: string, payload = avatar) =>
+      Response.json({ user: { id, avatar: payload } })
+    const data = await (await sessionWithAvatar(device, session(device.accountId))).json()
+    expect(data.user).toEqual({ id: device.accountId, image })
+    const damaged = await sessionWithAvatar(device, session(device.accountId, "bad"))
+    expect((await damaged.json()).user.image).toBeNull()
+    expect(await (await sessionWithAvatar(device, session("another"))).json()).toBeNull()
+    await expect(saveAvatar({ ...device, origin: "https://other.test" }, image)).rejects.toThrow(
+      "expired",
+    )
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ success: true }))
+    await saveAvatar(device, null)
+    expect(JSON.parse(vi.mocked(fetch).mock.calls[1]![1]!.body as string)).toEqual({ avatar: null })
+  })
 
   it("requires the matching device key before uploading to a new account or host", async () => {
     await expect(syncDevice({ ...device, accountId: crypto.randomUUID() })).rejects.toThrow(
@@ -407,6 +456,55 @@ describe("device sync", () => {
     expect((await db.chatImage.get("pic"))?.data).toEqual(new Uint8Array([1, 2, 3]))
     await syncDevice(device)
     expect(writes).toBe(1)
+  })
+
+  it("keeps per-feature choices through reordering, logout and a fresh device, falling back only when unavailable", async () => {
+    const model = (tier: "normal" | "advance", name: string) => ({
+      tier,
+      name,
+      id: "private-" + (tier === "normal" ? "standard-" : "advanced-") + name.repeat(24),
+      vendor: "test",
+      available: true,
+      reasoning: { levels: [], default: null },
+      inputs: ["text" as const],
+      modelRevision: name,
+    })
+    const one = model("normal", "a")
+    const two = model("normal", "b")
+    const three = model("advance", "c")
+    const first = getBuiltInAiProviderId(one.id)
+    const second = getBuiltInAiProviderId(two.id)
+    const third = getBuiltInAiProviderId(three.id)
+    expect(isGatewayModel(second)).toBe(true)
+    expect(isGatewayModel(third)).toBe(true)
+    expect(isGatewayModel(getBuiltInAiProviderId("other"))).toBe(false)
+    device.managed = true
+    device.advanced = true
+    await storeHostedAiModels([one, two, three])
+    await syncDevice(device)
+    const current = (await getLocalConfig())!
+    expect(current.pageTranslation.providerId).toBe(first)
+    current.pageTranslation.providerId = second
+    current.chat.providerId = third
+    await setLocalConfig(current)
+    await syncDevice(device)
+    await storeHostedAiModels([two, one, three])
+    await setLocalConfig(guestTranslators(current))
+    await syncDevice({ ...device, afterLogout: true })
+    expect((await getLocalConfig())?.selectionToolbar.features.translate.providerId).toBe(first)
+    expect((await getLocalConfig())?.pageTranslation.providerId).toBe(second)
+    await db.gatewayBase.clear()
+    await setLocalConfig(structuredClone(DEFAULT_CONFIG))
+    await syncDevice(device)
+    expect((await getLocalConfig())?.pageTranslation.providerId).toBe(second)
+    expect((await getLocalConfig())?.chat.providerId).toBe(third)
+    expect(writes).toBe(2)
+    await storeHostedAiModels([one, three])
+    await syncDevice(device)
+    expect((await getLocalConfig())?.pageTranslation.providerId).toBe(first)
+    expect((await getLocalConfig())?.chat.providerId).toBe(third)
+    await syncDevice({ ...device, advanced: false })
+    expect((await getLocalConfig())?.chat.providerId).toBe(first)
   })
 
   it("upgrades old encrypted settings, removing credentials and migrating feature choices only once", async () => {

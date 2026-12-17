@@ -245,6 +245,8 @@ sidePanel:
     title: "El panel es demasiado estrecho"
     description: "Arrastra su borde para ensancharlo."
 popup:
+  compactView: "Vista compacta"
+  fullView: "Vista completa"
   theme: Tema
   autoLang: Auto
   sourceLang: Origen
@@ -805,6 +807,16 @@ options:
         googleLinked: "Cuenta de Google vinculada · $1"
         googleWaiting: "Esperando a Google…"
         googleConfirm: "¿Vincular $1 a esta cuenta? Confirma con la contraseña de tu servidor. El servidor guardará una copia cifrada de la clave de sincronización para recuperar tus datos con Google en otros dispositivos."
+        changePassword: "Cambiar contraseña"
+        currentPassword: "Contraseña actual"
+        newPassword: "Nueva contraseña"
+        confirmPassword: "Confirma la nueva contraseña"
+        passwordNote: "Se conservan los datos sincronizados. Se cerrará la sesión en los demás navegadores."
+        passwordChanged: "Contraseña cambiada."
+        passwordMismatch: "Las nuevas contraseñas no coinciden."
+        changeAvatar: "Cambiar avatar"
+        removeAvatar: "Eliminar avatar"
+        invalidAvatar: "Elige una imagen JPEG, PNG o WebP de hasta 5 MB."
         register: "Registrarse"
         logout: "Cerrar sesión"
         history: "Historial de traducción ($1)"
@@ -820,6 +832,7 @@ options:
           googleConflict: "La cuenta de Google o del servidor ya está vinculada. Comprueba la cuenta seleccionada."
           googleFailed: "La autorización de Google falló o caducó. Inténtalo de nuevo."
           googlePassword: "Contraseña del servidor incorrecta. Repite la vinculación."
+          currentPassword: "La contraseña actual es incorrecta."
           googleKey: "No se pudo descifrar la clave de sincronización. Comprueba GOOGLE_SYNC_KEY en el servidor."
           registered: "El correo ya está registrado. Inicia sesión."
           closed: "El servidor ha cerrado el registro."

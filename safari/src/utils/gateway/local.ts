@@ -23,6 +23,14 @@ import { CHAT_REVISION_KEY, GatewayError, RevisionChanged } from "./types"
 
 const log = createLogger("gateway/local")
 
+export async function readDeviceKey({ accountId, origin }: GatewayDevice) {
+  const saved = await db.gatewaySyncKey.get("sync")
+  if (!saved || saved.accountId !== accountId || saved.origin !== origin) {
+    throw new GatewayError("expired")
+  }
+  return saved.key
+}
+
 export function readGatewayStatus(includeHistory: boolean): Promise<GatewayStatus> {
   return db.transaction("r", db.gatewayDevice, db.translationHistory, async () => {
     const device = await db.gatewayDevice.get("device")

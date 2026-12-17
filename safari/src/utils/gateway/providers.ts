@@ -1,16 +1,15 @@
-import type { ProviderConfig } from "@read-frog/providers"
+import type { HostedAiModel, ProviderConfig } from "@read-frog/providers"
 import type { Config } from "@/types/config/config"
 import {
   GOOGLE_TRANSLATE_PROVIDER_ID,
+  getBuiltInAiModelId,
   getBuiltInAiProviderId,
   isBuiltInAiProviderId,
 } from "@read-frog/providers"
 
-const standard = getBuiltInAiProviderId("private-standard")
-const advanced = getBuiltInAiProviderId("private-advanced")
-
 export function isGatewayModel(providerId: string) {
-  return providerId === standard || providerId === advanced
+  const id = getBuiltInAiModelId(providerId)
+  return id !== null && /^private-(?:standard|advanced)(?:-[a-f0-9]{24})?$/.test(id)
 }
 
 function portableEndpoint(value: string) {
@@ -93,7 +92,21 @@ export function guestTranslators(config: Config): Config {
   return copy
 }
 
-export function selectGatewayModels(config: Config, first: boolean, hasAdvanced: boolean): Config {
+export function selectGatewayModels(
+  config: Config,
+  first: boolean,
+  hasAdvanced: boolean,
+  models: readonly HostedAiModel[] | null,
+): Config {
+  const selectable = models?.filter(
+    (model) => model.available && (model.tier === "normal" || hasAdvanced),
+  )
+  const standard = selectable?.find((model) => model.tier === "normal")?.id
+  const advanced = selectable?.find((model) => model.tier === "advance")?.id
+  const ids = new Set(selectable?.map((model) => model.id))
+  // Without a current list, preserve existing choices until discovery succeeds.
+  if (!first && !standard) return config
+  const fallback = getBuiltInAiProviderId(standard ?? "private-standard")
   const copy = structuredClone(config)
   const toolbar = copy.selectionToolbar
   const translations = translationFeatures(copy)
@@ -105,13 +118,12 @@ export function selectGatewayModels(config: Config, first: boolean, hasAdvanced:
     ...Object.values(toolbar.builtInActions),
     ...toolbar.customActions,
   ]) {
-    if (
-      first ||
-      (isBuiltInAiProviderId(feature.providerId) &&
-        !(hasAdvanced && feature.providerId === advanced))
-    ) {
-      feature.providerId = standard
-    }
+    const id = getBuiltInAiModelId(feature.providerId)
+    if (!first && (id === null || ids.has(id))) continue
+    feature.providerId =
+      !first && advanced && id?.startsWith("private-advanced")
+        ? getBuiltInAiProviderId(advanced)
+        : fallback
   }
   return copy
 }

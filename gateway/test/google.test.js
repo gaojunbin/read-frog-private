@@ -125,6 +125,9 @@ test("Google registration follows the first-account and email policies and uses 
   assert.notEqual(again.sessionId, first.sessionId)
   const session = await (await api.call("/api/identity/get-session", first.token)).json()
   assert.equal(session.user.google.email, email)
+  assert.equal(session.user.hasPassword, false)
+  assert.equal((await api.call("/api/identity/change-password", first.token,
+    { password: "x", newPassword: "y" })).status, 401)
   assert.ok(!JSON.stringify(session).includes(first.syncKey))
   const password = await api.call("/api/identity/sign-in/email", null, { email, password: randomUUID() })
   assert.equal(password.status, 401)
@@ -176,6 +179,21 @@ test("linking needs a signed-in account, its password and explicit consent even 
   assert.equal((await denied.json()).error, "google_key")
   assert.equal(count(), before)
   assert.equal((await api.call("/api/identity/sign-in/email", null, user.credentials)).status, 200)
+})
+
+test("linking Google before or after a password change preserves the original snapshot key", async t => {
+  const api = await gateway(t)
+  const user = await api.register(email)
+  const { password } = user.credentials
+  const change = (password, newPassword) =>
+    api.call("/api/identity/change-password", user.token, { password, newPassword })
+  const expected = pbkdf2Sync(password, "readfrog-sync-v1:" + user.id, 600_000, 32, "sha256")
+  assert.equal((await change(password, "a")).status, 200)
+  const proof = await api.verify({}, "link")
+  assert.equal((await api.call(prefix + "link", user.token, { ...proof, password: "a" })).status, 200)
+  assert.ok(expected.equals(Buffer.from((await api.login()).syncKey, "base64")))
+  assert.equal((await change("a", "b")).status, 200)
+  assert.ok(expected.equals(Buffer.from((await api.login()).syncKey, "base64")))
 })
 
 test("cancelled, expired, cross-browser and replayed Google handoffs cannot start a session", async t => {

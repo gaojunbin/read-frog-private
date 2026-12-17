@@ -18,6 +18,7 @@ export interface GatewayBase {
 export type GatewayIssue =
   | "address"
   | "credentials"
+  | "currentPassword"
   | "googleDisabled"
   | "googleExisting"
   | "googleConflict"
@@ -53,6 +54,14 @@ export type GatewayAction =
       replace?: boolean
     }
   | { type: "linkGoogle"; origin: string; accountId: string; grant: string; password: string }
+  | { type: "avatar"; origin: string; accountId: string; image: string | null }
+  | {
+      type: "changePassword"
+      origin: string
+      accountId: string
+      password: string
+      newPassword: string
+    }
   | { type: "sync"; prefer?: "local" | "remote"; refresh?: boolean }
   | { type: "logout" }
   | { type: "clearHistory" }

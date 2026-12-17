@@ -1,9 +1,10 @@
 import type { Config } from "@/types/config/config"
 import type { ThemeMode } from "@/types/config/theme"
-import { browser } from "#imports"
+import { browser, storage } from "#imports"
 import { DEFAULT_THEME_MODE } from "@/types/config/theme"
 import { getLocalConfig } from "@/utils/config/storage"
 import { DEFAULT_CONFIG } from "@/utils/constants/config"
+import { COMPACT_POPUP_KEY } from "@/utils/constants/storage-keys"
 import { createLogger } from "@/utils/logging/logger"
 import { getPageTranslationEnabled } from "@/utils/page-translation-state"
 import { getLocalThemeMode } from "@/utils/theme"
@@ -14,6 +15,7 @@ import { isInSiteControlList } from "./atoms/site-control"
 const log = createLogger("popup/startup")
 
 export interface PopupStartupState {
+  compact: boolean
   config: Config
   themeMode: ThemeMode
   isPageTranslated: boolean
@@ -43,9 +45,10 @@ async function readOr<T>(name: string, read: () => Promise<T>, fallback: T): Pro
  * worker wakes up, or for as long as it is busy (tested).
  */
 export async function readPopupStartupState(): Promise<PopupStartupState> {
-  const [storedConfig, themeMode, activeTab] = await Promise.all([
+  const [storedConfig, themeMode, compact, activeTab] = await Promise.all([
     readOr("config", getLocalConfig, null),
     readOr("theme", getLocalThemeMode, DEFAULT_THEME_MODE),
+    readOr("popup view", () => storage.getItem<boolean>(COMPACT_POPUP_KEY), false),
     readOr(
       "active tab",
       async () => (await browser.tabs.query({ active: true, currentWindow: true }))[0],
@@ -65,6 +68,7 @@ export async function readPopupStartupState(): Promise<PopupStartupState> {
 
   const activeTabUrl = activeTab?.url || ""
   return {
+    compact: compact === true,
     config,
     themeMode,
     isPageTranslated,

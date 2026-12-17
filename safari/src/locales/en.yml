@@ -245,6 +245,8 @@ sidePanel:
     title: "The panel is too narrow"
     description: "Drag its edge to make it wider."
 popup:
+  compactView: "Compact view"
+  fullView: "Full view"
   theme: Theme
   autoLang: Auto
   sourceLang: Source
@@ -805,6 +807,16 @@ options:
         googleLinked: "Linked Google account · $1"
         googleWaiting: "Waiting for Google…"
         googleConfirm: "Link $1 to this account? Confirm with your gateway password. Your gateway will store an encrypted copy of your sync key so you can restore data with Google on new devices."
+        changePassword: "Change password"
+        currentPassword: "Current password"
+        newPassword: "New password"
+        confirmPassword: "Confirm new password"
+        passwordNote: "Your synced data stays available. Other browsers will be signed out."
+        passwordChanged: "Password changed."
+        passwordMismatch: "The new passwords do not match."
+        changeAvatar: "Change avatar"
+        removeAvatar: "Remove avatar"
+        invalidAvatar: "Choose a JPEG, PNG or WebP image up to 5 MB."
         register: "Register"
         logout: "Sign out"
         history: "Translation history ($1)"
@@ -820,6 +832,7 @@ options:
           googleConflict: "This Google or gateway account is already linked. Check the selected account."
           googleFailed: "Google authorization failed or expired. Try again."
           googlePassword: "Incorrect gateway password. Start linking again."
+          currentPassword: "Incorrect current password."
           googleKey: "The gateway could not decrypt the sync key. Check GOOGLE_SYNC_KEY on the server."
           registered: "This email is already registered. Sign in instead."
           closed: "Registration is closed on this server."

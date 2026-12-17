@@ -2,10 +2,12 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto"
 import { isIP } from "node:net"
 import { promisify } from "node:util"
 import { requireValue } from "./errors.js"
+import { rewrapKey } from "./sync-key.js"
 
 const derive = promisify(scrypt)
 const options = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
 const fallbackSalt = randomBytes(16)
+export const loginBodyLimit = 1024 * 1024
 
 function charge(buckets, key, limit) {
   const now = Date.now()
@@ -47,21 +49,21 @@ export function createAuth(store, { allowRegistration, trustProxy, registrationE
     return { firstOnly: allowRegistration === "first" }
   }
 
-  async function credentials(email, password, register = false) {
+  async function credentials(email, password, createVerifier = false) {
     requireValue(typeof password === "string" && password.length > 0, 400, "invalid_password")
     charge(buckets, "user:" + email, 12)
     requireValue(pending < 4, 429, "rate_limited")
 
-    // Use the same cost for unknown accounts. A new salt belongs to one registration only.
-    const account = register ? undefined : store.lookup(email)
-    const salt = register ? randomBytes(16) : account?.salt.length ? account.salt : fallbackSalt
+    // Use the same cost for unknown accounts. Each replacement gets a fresh salt.
+    const account = createVerifier ? undefined : store.lookup(email)
+    const salt = createVerifier ? randomBytes(16) : account?.salt.length ? account.salt : fallbackSalt
     pending++
     try {
       const verifier = await derive(password, salt, 64, options)
-      if (register) return { salt, verifier }
+      if (createVerifier) return { salt, verifier }
       requireValue(account?.verifier.length === verifier.length && timingSafeEqual(verifier, account.verifier),
         401, "invalid_credentials")
-      return { id: account.id }
+      return account
     } finally {
       pending--
     }
@@ -72,9 +74,27 @@ export function createAuth(store, { allowRegistration, trustProxy, registrationE
     const email = normalizeEmail(body.email)
     const policy = register ? registrationPolicy(email) : undefined
     const verified = await credentials(email, body.password, register)
-    return store.signIn(email, verified.id, register ? { ...verified, ...policy } : undefined,
-      req.headers["user-agent"]?.slice(0, 512))
+    // Older clients would derive a different sync key after the first change.
+    if (verified.passwordKey) requireValue(body.passwordKeyVersion === 1, 426, "upgrade_required")
+    const session = store.signIn(email, verified.id, register ? { ...verified, ...policy } : undefined,
+      req.headers["user-agent"]?.slice(0, 512), verified.salt)
+    if (verified.passwordKey) session.passwordKey = Buffer.from(verified.passwordKey).toString("base64")
+    return session
   }
 
-  return { signIn, rateLimit, registrationPolicy, credentials }
+  async function changePassword(req, token, { password, newPassword }) {
+    rateLimit(req)
+    const { email, id } = store.authenticate(token)
+    requireValue(typeof newPassword === "string" && newPassword.length > 0, 400, "invalid_password")
+    // This endpoint accepts two passwords. The next sign-in must still fit in one request.
+    const login = JSON.stringify({ email, password: newPassword, passwordKeyVersion: 1 })
+    requireValue(Buffer.byteLength(login) <= loginBodyLimit, 413, "too_large")
+    const account = await credentials(email, password)
+    requireValue(account.id === id, 401, "invalid_credentials")
+    const next = await credentials(email, newPassword, true)
+    const passwordKey = await rewrapKey(password, newPassword, account)
+    return store.changePassword(token, account, next, passwordKey)
+  }
+
+  return { signIn, changePassword, rateLimit, registrationPolicy, credentials }
 }

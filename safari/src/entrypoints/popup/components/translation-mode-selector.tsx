@@ -34,7 +34,7 @@ const MODE_TOOLTIP_KEY = {
   },
 } as const
 
-export default function TranslationModeSelector() {
+export default function TranslationModeSelector({ showLabel = false }: { showLabel?: boolean }) {
   const [translateConfig, setTranslateConfig] = useAtom(configFieldsAtomMap.pageTranslation)
   const config = useAtomValue(configAtom)
   const currentMode = translateConfig.mode
@@ -64,15 +64,23 @@ export default function TranslationModeSelector() {
           <Button
             type="button"
             variant="outline"
-            size="icon"
+            size={showLabel ? "default" : "icon"}
             aria-label={actionLabel}
             aria-disabled={nextModeBlocked || undefined}
-            className={cn(nextModeBlocked && "cursor-not-allowed opacity-50")}
+            className={cn(
+              showLabel && "max-w-1/2",
+              nextModeBlocked && "cursor-not-allowed opacity-50",
+            )}
             onClick={handleModeToggle}
           />
         }
       >
         {MODE_ICON[currentMode]}
+        {showLabel && (
+          <span className="truncate">
+            {i18n.t(`options.translation.preference.translationMode.mode.${currentMode}`)}
+          </span>
+        )}
       </TooltipTrigger>
       <TooltipContent className="has-data-[slot=kbd]:pr-3">
         {/* The blocked-reason line is much longer than the mode labels; let it

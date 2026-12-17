@@ -2,6 +2,7 @@ import type { GatewayDevice } from "./types"
 import { AUTH_BASE_PATH, ORPC_PREFIX } from "@read-frog/definitions"
 import { PRIVATE_API } from "@/env/private"
 import { db } from "@/utils/db/dexie/db"
+import { sessionWithAvatar } from "./avatar"
 import { gatewayOrigin } from "./client"
 
 const identityRoutes = new Set([
@@ -51,7 +52,7 @@ export async function gatewayFetch(
   }
   const url = new URL(request.url)
   const target = gatewayOrigin(device.origin) + path + url.search
-  const response = await fetch(target, {
+  let response = await fetch(target, {
     method: request.method,
     headers,
     body: request.body ? await request.arrayBuffer() : undefined,
@@ -60,6 +61,7 @@ export async function gatewayFetch(
     cache: "no-store",
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(rpc ? 185000 : 12000)]),
   })
+  if (readSession && response.ok) response = await sessionWithAvatar(device, response)
   if (response.status === 401 || (await currentDevice())?.session?.token !== device.session.token) {
     await response.body?.cancel()
     return signedOut()

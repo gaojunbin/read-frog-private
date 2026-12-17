@@ -1,28 +1,9 @@
-import { createCipheriv, createDecipheriv, pbkdf2, randomBytes, randomUUID } from "node:crypto"
-import { promisify } from "node:util"
-import { HttpError, requireValue } from "./errors.js"
+import { randomBytes, randomUUID } from "node:crypto"
+import { requireValue } from "./errors.js"
 import { createGoogleOAuth } from "./google-oauth.js"
+import { passwordSyncKey, wrapKey, unwrapKey } from "./sync-key.js"
 
-const derive = promisify(pbkdf2)
-const context = (id, subject) => Buffer.from("readfrog-google-v1:" + id + ":" + subject)
-
-function wrap(secret, key, id, subject) {
-  const iv = randomBytes(12)
-  const cipher = createCipheriv("aes-256-gcm", secret, iv)
-  cipher.setAAD(context(id, subject))
-  return Buffer.concat([iv, cipher.update(key), cipher.final(), cipher.getAuthTag()])
-}
-
-function unwrap(secret, { id, wrappedKey }, subject) {
-  try {
-    const cipher = createDecipheriv("aes-256-gcm", secret, wrappedKey.subarray(0, 12))
-    cipher.setAAD(context(id, subject))
-    cipher.setAuthTag(wrappedKey.subarray(-16))
-    return Buffer.concat([cipher.update(wrappedKey.subarray(12, -16)), cipher.final()])
-  } catch {
-    throw new HttpError(409, "google_key")
-  }
-}
+const context = (id, subject) => "readfrog-google-v1:" + id + ":" + subject
 
 export function createGoogle(store, auth, config, request) {
   const oauth = createGoogleOAuth(config, request)
@@ -47,13 +28,15 @@ export function createGoogle(store, auth, config, request) {
     const account = store.googleAccount(subject)
     requireValue((account?.id ?? null) === accountId, 409, "google_conflict")
     const id = account?.id ?? randomUUID()
-    const key = account ? unwrap(config.syncKey, account, subject) : randomBytes(32)
+    const key = account
+      ? unwrapKey(config.syncKey, account.wrappedKey, context(id, subject), "google_key")
+      : randomBytes(32)
     try {
       // Empty blobs disable password login on Google-only accounts in the existing NOT NULL schema.
       const registration = account ? undefined : {
         ...auth.registrationPolicy(email),
         salt: Buffer.alloc(0), verifier: Buffer.alloc(0),
-        google: { ...identity, wrappedKey: wrap(config.syncKey, key, id, subject) },
+        google: { ...identity, wrappedKey: wrapKey(config.syncKey, key, context(id, subject)) },
       }
       const session = store.signIn(account?.email ?? email, id, registration, req.headers["user-agent"]?.slice(0, 512))
       return { ...session, syncKey: key.toString("base64") }
@@ -68,11 +51,11 @@ export function createGoogle(store, auth, config, request) {
     auth.rateLimit(req)
     const verified = await auth.credentials(email, password)
     requireValue(verified.id === id, 401, "invalid_credentials")
-    // Match Safari's v1 key exactly so existing ciphertext and other devices stay usable.
-    const key = await derive(password, "readfrog-sync-v1:" + id, 600_000, 32, "sha256")
+    const key = await passwordSyncKey(password, verified)
     try {
       store.authenticate(token)
-      store.bindGoogle(id, { ...identity, wrappedKey: wrap(config.syncKey, key, id, identity.subject) })
+      store.bindGoogle(id, { ...identity, wrappedKey: wrapKey(config.syncKey, key, context(id, identity.subject)) },
+        verified.salt)
       return { email: identity.email }
     } finally {
       key.fill(0)

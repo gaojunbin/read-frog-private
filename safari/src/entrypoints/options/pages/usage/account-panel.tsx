@@ -18,11 +18,18 @@ import { serviceAvailable } from "@/utils/gateway/services"
 import { GatewayError } from "@/utils/gateway/types"
 import { i18n } from "@/utils/i18n"
 import { onMessage, sendMessage } from "@/utils/message"
+import { AccountProfile } from "./account-profile"
 import { SignedInBrowsersButton } from "./signed-in-browsers"
 
 const PREFIX = "options.preference.config.gateway"
 const CLOUD = "options.preference.config.cloudSync"
 const googleProfile = z.object({ google: z.object({ email: z.string().nullable() }) })
+const accountProfile = z.object({
+  id: z.string(),
+  email: z.string(),
+  hasPassword: z.boolean(),
+  image: z.string().nullish(),
+})
 type PendingLink = Omit<Extract<GatewayAction, { type: "linkGoogle" }>, "password"> & {
   email: string
 }
@@ -141,6 +148,8 @@ export function AccountPanel() {
   const busy = working || !!authorization
   const google =
     user && user.email === device?.email ? googleProfile.safeParse(user).data?.google : undefined
+  const profile =
+    user && user.email === device?.email ? accountProfile.safeParse(user).data : undefined
   useEffect(() => () => authorization?.abort(), [authorization])
   useEffect(
     () =>
@@ -150,12 +159,13 @@ export function AccountPanel() {
     [busy, refetch],
   )
 
-  async function run(action: GatewayAction) {
-    if (busy) return
+  async function run(action: GatewayAction): Promise<GatewayIssue | null | undefined> {
+    if (busy) return undefined
     setWorking(true)
     setIssue(null)
     try {
       const result = await sendMessage("gatewayAction", action)
+      if (action.type === "changePassword" || action.type === "avatar") return result
       if (result === "switch" && "email" in action) {
         if (window.confirm(i18n.t(`${PREFIX}.errors.switch`))) {
           setIssue(await sendMessage("gatewayAction", { ...action, replace: true }))
@@ -167,6 +177,7 @@ export function AccountPanel() {
         setIssue(result)
       }
     } catch {
+      if (action.type === "changePassword" || action.type === "avatar") return "failed"
       setIssue("failed")
     } finally {
       if (action.type === "logout") {
@@ -177,6 +188,7 @@ export function AccountPanel() {
       if (action.type !== "clearHistory") void queryClient.invalidateQueries()
       setWorking(false)
     }
+    return undefined
   }
 
   async function startGoogle(origin: string, mode: "link" | "login") {
@@ -233,6 +245,15 @@ export function AccountPanel() {
                   </Button>
                 </div>
               </div>
+              {profile && device.origin && (
+                <AccountProfile
+                  key={device.origin + profile.id}
+                  origin={device.origin}
+                  user={profile}
+                  busy={busy}
+                  run={run}
+                />
+              )}
               {user &&
                 google &&
                 device.origin &&

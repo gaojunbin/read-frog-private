@@ -85,6 +85,49 @@ test("all hosted translation paths, JSON actions and Chat use the server's own c
   assert.ok(requests.every(req => req.authorized))
 })
 
+test("one provider serves ordered model lists, including legacy defaults, without exposing credentials", async t => {
+  const longName = "custom/" + "m".repeat(80)
+  const { api, requests, key } = await fixture(t, {
+    AI_MODELS: " fast , vendor/second:v1, " + longName, AI_ADVANCED_MODELS: "reason,expert",
+  })
+  const status = HostedAiStatusOutputSchema.parse(await api.status({}))
+  const { models } = status
+  assert.deepEqual(models.map(item => item.name), ["fast", "vendor/second:v1", longName, "reason", "expert"])
+  assert.equal(new Set(models.map(item => item.id)).size, 5)
+  assert.ok(!JSON.stringify(status).includes(key))
+  assert.ok(!JSON.stringify(status).includes("127.0.0.1"))
+  for (const model of models) {
+    await collect(api.translate.streamText({ ...input, model: model.id }))
+    assert.equal(requests.at(-1).data.model, model.name)
+    assert.ok(requests.at(-1).authorized)
+  }
+  await collect(api.translate.streamText({ ...input, model: "private-standard" }))
+  await collect(api.translate.streamText({ ...input, model: "private-advanced" }))
+  await collect(api.translate.streamText({ ...input, modelTier: "normal" }))
+  assert.deepEqual(requests.slice(-3).map(item => item.data.model), ["fast", "reason", "fast"])
+  const reordered = settings({ AI_MODELS: "vendor/second:v1,fast", AI_BASE_URL: "http://localhost/v1" })
+  assert.equal(reordered.models[0].id, models[1].id)
+  assert.notEqual(reordered.models[0].revision, models[1].modelRevision)
+})
+
+test("list entries keep their tier restrictions and never inherit credentials across destinations", async t => {
+  const { api, requests } = await fixture(t, {
+    DEFAULT_PLAN: "pro", AI_MODELS: "one,two", AI_ADVANCED_MODELS: "three,four",
+  })
+  const { models } = await api.status({})
+  await assert.rejects(collect(api.translate.streamText({ ...input, model: models[3].id, modelTier: "normal" })),
+    { code: "HOSTED_AI_TIER_RESTRICTED" })
+  assert.equal(requests.length, 0)
+  const config = settings({
+    AI_MODELS: "one,two", AI_API_KEY: randomUUID(),
+    AI_ADVANCED_MODELS: "three,four", AI_ADVANCED_BASE_URL: "https://other.example/v1",
+  })
+  assert.ok(config.models.slice(2).every(item => item.apiKey === undefined))
+  for (const list of ["one,,two", "one, one", ","]) {
+    assert.throws(() => settings({ AI_MODELS: list }), /AI_MODELS/)
+  }
+})
+
 test("structured providers receive strict schemas for notes and custom actions only", async t => {
   const { api, requests } = await fixture(t, { AI_SUPPORTS_JSON_SCHEMA: "true" })
   await collect(api.noteSuggestion.streamStructuredObject(input))

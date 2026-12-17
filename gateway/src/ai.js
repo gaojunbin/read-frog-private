@@ -141,7 +141,14 @@ export function hostedAi(api, store, config) {
   function stream(procedure, kind = "text") {
     return procedure.handler(async function* ({ input, context, signal, errors }) {
       const account = context.account()
-      const model = config.models.find(item => input.model ? item.id === input.model : item.tier === input.modelTier)
+      // Pre-list clients send a fixed id for each tier, even after a gateway upgrade.
+      const requested = input.model
+      const model = config.models.find(item => {
+        if (!requested) return item.tier === input.modelTier
+        if (requested === "private-standard") return item.tier === "normal"
+        if (requested === "private-advanced") return item.tier === "advance"
+        return item.id === requested
+      })
       if (!model) {
         throw errors.HOSTED_AI_MODEL_UNAVAILABLE({
           data: { model: input.model ?? "private-standard", alternatives: config.models.map(item => item.id) },
