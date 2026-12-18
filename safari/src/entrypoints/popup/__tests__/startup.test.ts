@@ -35,6 +35,12 @@ beforeEach(async () => {
 })
 
 describe("readPopupStartupState", () => {
+  it("defaults to full view and reads the device preference before rendering", async () => {
+    expect((await readPopupStartupState()).compact).toBe(false)
+    await storage.setItem("local:compactPopup", true)
+    expect((await readPopupStartupState()).compact).toBe(true)
+  })
+
   it("reads the tab's state from storage, without a message the background would have to wake up for", async () => {
     await setPageTranslationEnabled(TAB.id!, true, TAB.url)
     const runtimeSend = vi.spyOn(fakeBrowser.runtime, "sendMessage")

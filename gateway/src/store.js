@@ -1,6 +1,5 @@
 import { DatabaseSync } from "node:sqlite"
 import { randomBytes, randomUUID, createHash } from "node:crypto"
-import { MAX_SIGNED_IN_SESSIONS } from "@read-frog/definitions"
 import { requireValue } from "./errors.js"
 
 const tokenHash = token => createHash("sha256").update(token).digest("hex")
@@ -34,6 +33,12 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       last_login_at INTEGER NOT NULL,
       revision INTEGER NOT NULL DEFAULT 0
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS google_identities (
+      subject TEXT PRIMARY KEY,
+      account_id TEXT UNIQUE NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      wrapped_key BLOB NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS sessions (
       digest TEXT PRIMARY KEY,
       account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -41,6 +46,7 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       expires_at INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account_id, expires_at);
     CREATE TABLE IF NOT EXISTS plans (
       account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
       plan TEXT NOT NULL CHECK(plan IN ('free', 'pro', 'ultra')),
@@ -62,6 +68,11 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
 
   // Version 1 stored only a token digest. Devices need a separate public id.
   transaction(db, () => {
+    const columns = db.prepare("PRAGMA table_info(accounts)").all().map(row => row.name)
+    if (!columns.includes("password_key")) {
+      db.exec("ALTER TABLE accounts ADD COLUMN password_key BLOB")
+    }
+    if (!columns.includes("avatar")) db.exec("ALTER TABLE accounts ADD COLUMN avatar TEXT")
     if (!db.prepare("PRAGMA table_info(sessions)").all().some(row => row.name === "public_id")) {
       db.exec(`
         ALTER TABLE sessions ADD COLUMN public_id TEXT;
@@ -72,11 +83,12 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       `)
     }
   })
-  const readAccount = db.prepare("SELECT id, salt, verifier FROM accounts WHERE email = ?")
+  const readAccount = db.prepare("SELECT id, salt, verifier, password_key AS passwordKey FROM accounts WHERE email = ?")
+  const currentPassword = db.prepare("SELECT 1 FROM accounts WHERE id = ? AND salt = ?")
   const accountByToken = db.prepare(`
     SELECT a.id, a.email, a.created_at AS createdAt, s.public_id AS sessionId,
       s.created_at AS signedInAt, s.last_seen AS lastSeen, s.expires_at AS expiresAt,
-      p.plan, p.until_ms AS planUntil
+      p.plan, p.until_ms AS planUntil, length(a.verifier) > 0 AS hasPassword
     FROM sessions s JOIN accounts a ON s.account_id = a.id
     LEFT JOIN plans p ON p.account_id = a.id
     WHERE s.digest = ? AND s.expires_at > ?
@@ -91,12 +103,46 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       revision = excluded.revision, payload = excluded.payload
   `)
 
+  function bindGoogle(id, { subject, email, wrappedKey }) {
+    const existing = readAccount.get(email)
+    requireValue(!existing || existing.id === id, 409, "google_conflict")
+    const result = db.prepare(`
+      INSERT INTO google_identities(subject, account_id, email, wrapped_key)
+      VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING
+    `).run(subject, id, email, wrappedKey)
+    requireValue(result.changes === 1, 409, "google_conflict")
+  }
+
   return {
     db,
     transaction: operation => transaction(db, operation),
     close: () => db.close(),
     health: () => db.prepare("SELECT 1 FROM accounts LIMIT 1").get(),
     lookup: email => readAccount.get(email),
+    avatar: id => db.prepare("SELECT avatar FROM accounts WHERE id = ?").get(id).avatar,
+    setAvatar(id, avatar) {
+      db.prepare("UPDATE accounts SET avatar = ? WHERE id = ?").run(avatar, id)
+      return { success: true }
+    },
+    googleAccount: subject => db.prepare(`
+      SELECT a.id, a.email, g.wrapped_key AS wrappedKey FROM google_identities g
+      JOIN accounts a ON a.id = g.account_id WHERE g.subject = ?
+    `).get(subject),
+    googleEmail: id => db.prepare("SELECT email FROM google_identities WHERE account_id = ?").get(id)?.email,
+    bindGoogle: (id, identity, salt) => transaction(db, () => {
+      requireValue(currentPassword.get(id, salt), 401, "invalid_credentials")
+      bindGoogle(id, identity)
+    }),
+    changePassword(token, previous, { salt, verifier }, passwordKey) {
+      return transaction(db, () => {
+        const session = this.authenticate(token)
+        const result = db.prepare(`
+          UPDATE accounts SET salt = ?, verifier = ?, password_key = ? WHERE id = ? AND salt = ?
+        `).run(salt, verifier, passwordKey, session.id, previous.salt)
+        requireValue(result.changes === 1, 401, "invalid_credentials")
+        return this.revokeDevices(session)
+      })
+    },
     authenticate(token) {
       const now = Date.now()
       const session = accountByToken.get(tokenHash(token), now)
@@ -107,6 +153,10 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
       session.plan ??= defaultPlan
       if (session.planUntil !== null && session.planUntil <= now) session.plan = "free"
       return session
+    },
+    identifyIPad(sessionId) {
+      db.prepare(`UPDATE sessions SET user_agent = replace(user_agent, 'Macintosh', 'iPad')
+        WHERE public_id = ? AND instr(user_agent, 'Macintosh') > 0`).run(sessionId)
     },
     devices(id) {
       return db.prepare(`SELECT public_id AS id, user_agent AS userAgent, created_at AS createdAt,
@@ -144,7 +194,7 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
     signOut(token) {
       db.prepare("DELETE FROM sessions WHERE digest = ?").run(tokenHash(token))
     },
-    signIn(email, accountId, registration, userAgent = null) {
+    signIn(email, accountId, registration, userAgent = null, verifiedSalt) {
       const id = accountId ?? randomUUID()
       const token = randomBytes(32).toString("base64url")
       const now = Date.now()
@@ -159,17 +209,16 @@ export function openStore(path, sessionDays = 30, defaultPlan = "ultra") {
             VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
           `).run(id, email, registration.salt, registration.verifier, now, now)
           requireValue(created.changes === 1, 409, "email_in_use")
+          if (registration.google) bindGoogle(id, registration.google)
         } else {
+          // A password change can complete while scrypt is running.
+          if (verifiedSalt) requireValue(currentPassword.get(id, verifiedSalt), 401, "invalid_credentials")
           db.prepare("UPDATE accounts SET last_login_at = ? WHERE id = ?").run(now, id)
         }
         db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now)
         const sessionId = randomUUID()
         db.prepare(`INSERT INTO sessions(digest, account_id, created_at, expires_at, public_id, user_agent, last_seen)
           VALUES (?, ?, ?, ?, ?, ?, ?)`).run(tokenHash(token), id, now, expiresAt, sessionId, userAgent, now)
-        db.prepare(`DELETE FROM sessions WHERE account_id = ? AND public_id IN (
-          SELECT public_id FROM sessions WHERE account_id = ? AND public_id != ?
-          ORDER BY last_seen DESC, rowid DESC LIMIT -1 OFFSET ?
-        )`).run(id, id, sessionId, MAX_SIGNED_IN_SESSIONS - 1)
         return { id, email, token, sessionId, expiresAt }
       })
     },

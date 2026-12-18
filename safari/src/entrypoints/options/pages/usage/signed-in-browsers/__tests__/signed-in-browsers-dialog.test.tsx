@@ -6,9 +6,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SignedInBrowsersButton } from "@/entrypoints/options/pages/usage/signed-in-browsers"
 
 const api = vi.hoisted(() => ({
+  privateGateway: false,
   list: vi.fn<() => Promise<SignedInBrowser[]>>(),
   signOut: vi.fn<(id: string) => Promise<void>>(),
   signOutOthers: vi.fn<() => Promise<void>>(),
+}))
+
+vi.mock("@/env/private", () => ({
+  get PRIVATE_GATEWAY() {
+    return api.privateGateway
+  },
 }))
 
 vi.mock("@/utils/auth/signed-in-browsers", () => ({
@@ -81,9 +88,26 @@ async function rowNames(dialog: HTMLElement) {
 describe("SignedInBrowsersButton", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    api.privateGateway = false
     api.list.mockResolvedValue([LAPTOP, CURRENT, UNKNOWN, PHONE])
     api.signOut.mockResolvedValue(undefined)
     api.signOutOthers.mockResolvedValue(undefined)
+  })
+
+  it("shows all ten private sessions without a denominator or an eviction notice", async () => {
+    api.privateGateway = true
+    api.list.mockResolvedValue([
+      CURRENT,
+      ...Array.from({ length: 9 }, (_, i) => ({ ...PHONE, id: String(i) })),
+    ])
+    renderButton()
+    fireEvent.click(await screen.findByRole("button", { name: `${T}.title 10` }))
+    const dialog = await screen.findByRole("dialog")
+    expect(await rowNames(dialog)).toHaveLength(10)
+    expect(within(dialog).getByText("10")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("options.preference.config.gateway.browsers"),
+    ).toBeInTheDocument()
   })
 
   it("lists the current browser first, then the most recently used", async () => {

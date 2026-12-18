@@ -2,7 +2,7 @@
  * What a session's user agent says about the browser that holds it: enough to
  * tell the reader's own browsers apart ("Chrome · macOS", "Safari · iPhone"),
  * nothing more. Chromium browsers that present themselves as Chrome (Brave,
- * Arc) read as Chrome, and an iPad asking for the desktop site reads as macOS.
+ * Arc) read as Chrome. The private gateway marks desktop-mode iPads on sync.
  *
  * Ported from the website's Settings › Profile list, which shows the same
  * sessions; keep the two in step.

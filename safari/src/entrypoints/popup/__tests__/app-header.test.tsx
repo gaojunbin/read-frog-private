@@ -1,9 +1,29 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { storage } from "#imports"
 import App from "../app"
 
-const state = vi.hoisted(() => ({ off: new Set<string>(), sessionPending: false }))
+const state = vi.hoisted(() => ({
+  off: new Set<string>(),
+  sessionPending: false,
+  choose: vi.fn<(id: string) => void>(),
+}))
+
+vi.mock("@/components/llm-providers/use-feature-providers", () => ({
+  useFeatureProvider: (feature: string) => ({
+    providers: [],
+    providerId: feature,
+    setProviderId: state.choose,
+  }),
+}))
+vi.mock("@/components/llm-providers/provider-selector", () => ({
+  default: ({ value, onChange }: { value: string; onChange: (id: string) => void }) => (
+    <button type="button" onClick={() => onChange("second-model")}>
+      {value}
+    </button>
+  ),
+}))
 
 vi.mock("@/hooks/use-feature-on", () => ({
   useFeatureOn: (id: string) => !state.off.has(id),
@@ -31,16 +51,16 @@ vi.mock("@/components/config-sync/config-sync-notices", () => ({
 }))
 vi.mock("../components/ai-smart-context", () => ({ AISmartContext: () => null }))
 vi.mock("../components/always-translate", () => ({ AlwaysTranslate: () => null }))
-vi.mock("../components/difficult-words-button", () => ({ DifficultWordsButton: () => null }))
-vi.mock("../components/language-options-selector", () => ({ default: () => null }))
+vi.mock("../components/difficult-words-button", () => ({ DifficultWordsButton: stub("words") }))
+vi.mock("../components/language-options-selector", () => ({ default: stub("languages") }))
 vi.mock("../components/more-menu", () => ({ MoreMenu: () => null }))
 vi.mock("../components/node-translation-hotkey-selector", () => ({ default: () => null }))
-vi.mock("../components/providers-field", () => ({ default: () => null }))
-vi.mock("../components/site-control-toggle", () => ({ SiteControlToggle: () => null }))
+vi.mock("../components/providers-field", () => ({ default: stub("all-providers") }))
+vi.mock("../components/site-control-toggle", () => ({ SiteControlToggle: stub("site") }))
 vi.mock("../components/store-review-prompt", () => ({ StoreReviewPrompt: () => null }))
-vi.mock("../components/translate-button", () => ({ default: () => null }))
-vi.mock("../components/translate-prompt-selector", () => ({ default: () => null }))
-vi.mock("../components/translation-mode-selector", () => ({ default: () => null }))
+vi.mock("../components/translate-button", () => ({ default: stub("translate") }))
+vi.mock("../components/translate-prompt-selector", () => ({ default: stub("style") }))
+vi.mock("../components/translation-mode-selector", () => ({ default: stub("mode") }))
 
 /** The header's right-hand buttons, left to right. */
 function headerButtons() {
@@ -55,6 +75,51 @@ beforeEach(() => {
 })
 
 describe("popup header", () => {
+  it("remembers the compact view and uses only the page translation provider", async () => {
+    const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole("button", { name: "popup.compactView" }))
+    expect(await storage.getItem("local:compactPopup")).toBe(true)
+    for (const id of ["languages", "mode", "translate"]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument()
+    }
+    for (const id of [
+      "account",
+      "simple-mode",
+      "all-providers",
+      "site",
+      "style",
+      "words",
+      "usage-ring",
+    ]) {
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument()
+    }
+    fireEvent.click(screen.getByRole("button", { name: "pageTranslation" }))
+    expect(state.choose).toHaveBeenCalledWith("second-model")
+    unmount()
+    render(<App initialCompact />)
+    fireEvent.click(screen.getByRole("button", { name: "popup.fullView" }))
+    expect(await storage.getItem("local:compactPopup")).toBe(false)
+    for (const id of [
+      "account",
+      "simple-mode",
+      "all-providers",
+      "site",
+      "style",
+      "words",
+      "usage-ring",
+    ]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument()
+    }
+  })
+
+  it("keeps the feature switches accessible when page translation is turned off", () => {
+    state.off.add("pageTranslation")
+    render(<App initialCompact />)
+    expect(screen.getByTestId("simple-mode")).toBeInTheDocument()
+    expect(screen.queryByTestId("translate")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "popup.compactView" })).not.toBeInTheDocument()
+  })
+
   it("has the Translation Hub button, then the usage ring and Simple mode", () => {
     render(<App />)
     expect(headerButtons()).toEqual(["translation-hub", "usage-ring", "simple-mode"])

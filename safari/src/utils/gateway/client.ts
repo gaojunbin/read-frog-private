@@ -30,6 +30,8 @@ const loginResponse = z.object({
   email: z.string().min(1).max(254),
   token: z.string().regex(/^[\w-]{43}$/),
   expiresAt: z.number().int().positive(),
+  syncKey: z.string().optional(),
+  passwordKey: z.string().optional(),
 })
 
 const snapshot = z.object({
@@ -43,13 +45,13 @@ const snapshot = z.object({
   ),
 })
 
-async function request(
+export async function request(
   origin: string,
   path: string,
   method: string,
-  token?: string,
-  data?: unknown,
+  { token, data, signal }: { token?: string; data?: unknown; signal?: AbortSignal } = {},
 ): Promise<unknown> {
+  const timeout = AbortSignal.timeout(25_000)
   let response
   try {
     response = await fetch(`${gatewayOrigin(origin)}/api/${path}`, {
@@ -62,10 +64,34 @@ async function request(
         ...(data !== undefined && { "Content-Type": "application/json" }),
       },
       body: data ? JSON.stringify(data) : undefined,
-      signal: AbortSignal.timeout(25_000),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
   } catch {
     throw new GatewayError("offline")
+  }
+  if (!response.ok && path.startsWith("identity/google/")) {
+    const body = await response.json().catch(() => null)
+    switch (body?.error) {
+      case "invalid_credentials":
+        throw new GatewayError("googlePassword")
+      case "email_in_use":
+      case "google_existing":
+        throw new GatewayError("googleExisting")
+      case "google_conflict":
+        throw new GatewayError("googleConflict")
+      case "google_key":
+        throw new GatewayError("googleKey")
+      case "registration_closed":
+        throw new GatewayError("closed")
+      default:
+        break
+    }
+    if (response.status === 404) throw new GatewayError("googleDisabled")
+    if (response.status === 400) throw new GatewayError("googleFailed")
+  }
+  if (response.status === 401 && path === "identity/change-password") {
+    const body = await response.json().catch(() => null)
+    if (body?.error === "invalid_credentials") throw new GatewayError("currentPassword")
   }
   if (response.status === 401) throw new GatewayError(token ? "expired" : "credentials")
   const registration = path === "identity/sign-up/email"
@@ -82,29 +108,62 @@ async function request(
 }
 
 export async function authenticate(action: Extract<GatewayAction, { email: string }>) {
-  const { origin, type, password } = action
   const email = action.email.trim().toLowerCase()
+  const paths = {
+    google: "identity/google/login",
+    register: "identity/sign-up/email",
+    login: "identity/sign-in/email",
+  }
+  const body =
+    action.type === "google"
+      ? { grant: action.grant, accountId: action.accountId }
+      : { email, password: action.password, passwordKeyVersion: 1 }
   const result = loginResponse.parse(
-    await request(
-      origin,
-      type === "register" ? "identity/sign-up/email" : "identity/sign-in/email",
-      "POST",
-      undefined,
-      { email, password },
-    ),
+    await request(action.origin, paths[action.type], "POST", { data: body }),
   )
-  if (result.email !== email) throw new GatewayError("failed")
+  if (
+    result.email !== email ||
+    (action.type === "google" && action.accountId && action.accountId !== result.id)
+  ) {
+    await revoke(action.origin, result.token).catch(() => {})
+    throw new GatewayError("failed")
+  }
   return result
 }
 
+export async function linkGoogle(
+  action: Extract<GatewayAction, { type: "linkGoogle" }>,
+  token: string,
+) {
+  await request(action.origin, "identity/google/link", "POST", {
+    token,
+    data: { grant: action.grant, password: action.password },
+  })
+}
+
+export async function changePassword(
+  action: Extract<GatewayAction, { type: "changePassword" }>,
+  token: string,
+) {
+  const result = await request(action.origin, "identity/change-password", "POST", {
+    token,
+    data: { password: action.password, newPassword: action.newPassword },
+  })
+  z.object({ success: z.literal(true) }).parse(result)
+}
+
 export function revoke(origin: string, token: string) {
-  return request(origin, "identity/sign-out", "POST", token)
+  return request(origin, "identity/sign-out", "POST", { token })
 }
 
 export async function download(origin: string, token: string, since: number) {
-  const data = snapshot.parse(
-    await request(origin, `account/snapshot?since=${since}`, "GET", token),
-  )
+  // Desktop-mode iPad Safari sends the Mac user agent. Sync also reaches sessions
+  // created before the extension could report the device.
+  const ipad =
+    navigator.platform === "iPad" ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  const path = `account/snapshot?since=${since}${ipad ? "&device=iPad" : ""}`
+  const data = snapshot.parse(await request(origin, path, "GET", { token }))
   const changes = Object.values(data.documents)
   if (
     data.revision < since ||
@@ -121,9 +180,9 @@ export async function upload(
   baseRevision: number,
   documents: Partial<Record<DocumentName, string>>,
 ) {
-  const response = await request(origin, "account/snapshot", "PUT", token, {
-    baseRevision,
-    documents,
+  const response = await request(origin, "account/snapshot", "PUT", {
+    token,
+    data: { baseRevision, documents },
   })
   z.object({ revision: z.literal(baseRevision + 1) }).parse(response)
 }

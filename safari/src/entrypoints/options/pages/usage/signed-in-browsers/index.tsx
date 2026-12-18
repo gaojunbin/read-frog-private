@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/base-ui/dialog"
 import { Skeleton } from "@/components/ui/base-ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/base-ui/tooltip"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { authClient } from "@/utils/auth/auth-client"
 import {
   listSignedInBrowsers,
@@ -27,13 +28,6 @@ import { formatDaysAgo, formatSignInDate } from "./format"
 
 const SIGNED_IN_BROWSERS_QUERY_KEY = ["auth", "signedInBrowsers"] as const
 
-/**
- * The header's count of browsers the account is signed in on, out of the
- * server's limit, which opens the list of them: the reader's own first, each
- * other one with a button to sign it out, and one to sign out all the others.
- * The same list as the website's Settings › Profile, where the extension and
- * the website in one browser count once, as they share one session.
- */
 export function SignedInBrowsersButton() {
   const { data: session } = authClient.useSession()
   const userId = session?.user.id
@@ -68,7 +62,8 @@ export function SignedInBrowsersButton() {
 
   const sessions = sessionsQuery.data ? sortSessions(sessionsQuery.data, currentId) : undefined
   const hasOthers = sessions?.some((listed) => listed.id !== currentId) ?? false
-  const count = sessions ? `${sessions.length}/${MAX_SIGNED_IN_SESSIONS}` : undefined
+  const suffix = PRIVATE_GATEWAY ? "" : `/${MAX_SIGNED_IN_SESSIONS}`
+  const count = sessions ? `${sessions.length}${suffix}` : undefined
   const title = i18n.t("options.usage.signedInBrowsers.title")
   // The count is the button's only visible text, so its name carries it too:
   // a screen reader hears it, and voice control can say what is shown.
@@ -106,7 +101,6 @@ export function SignedInBrowsersButton() {
         </TooltipTrigger>
         <TooltipContent>{title}</TooltipContent>
       </Tooltip>
-      {/* Eight rows or more in a wordy language outgrow a laptop window. */}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-baseline gap-2">
@@ -118,7 +112,9 @@ export function SignedInBrowsersButton() {
             )}
           </DialogTitle>
           <DialogDescription className="text-pretty">
-            {i18n.t("options.usage.signedInBrowsers.description", [MAX_SIGNED_IN_SESSIONS])}
+            {PRIVATE_GATEWAY
+              ? i18n.t("options.preference.config.gateway.browsers")
+              : i18n.t("options.usage.signedInBrowsers.description", [MAX_SIGNED_IN_SESSIONS])}
           </DialogDescription>
         </DialogHeader>
         {/* A list already loaded stays when a later refetch fails: the query keeps its data. */}

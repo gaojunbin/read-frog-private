@@ -3,7 +3,8 @@ import { ORPCError } from "@orpc/server"
 import { ORPC_PREFIX } from "@read-frog/definitions"
 import { createRpc } from "./rpc.js"
 import { settings } from "./settings.js"
-import { createAuth } from "./auth.js"
+import { createAuth, loginBodyLimit } from "./auth.js"
+import { createGoogle } from "./google.js"
 import { HttpError, requireValue } from "./errors.js"
 import { openStore } from "./store.js"
 
@@ -64,13 +65,14 @@ function bearer(req) {
 
 export function createGateway({
   path, sessionDays = 30, allowRegistration = true, trustProxy = false, registrationEmails,
-  config = settings({}),
+  config = settings({}), googleFetch,
 }) {
   if (!Number.isInteger(sessionDays) || sessionDays < 1 || sessionDays > 365) {
     throw new Error("SESSION_DAYS must be an integer between 1 and 365")
   }
   const store = openStore(path, sessionDays, config.defaultPlan)
-  const signIn = createAuth(store, { allowRegistration, trustProxy, registrationEmails })
+  const auth = createAuth(store, { allowRegistration, trustProxy, registrationEmails })
+  const google = config.google && createGoogle(store, auth, config.google, googleFetch)
   const rpc = createRpc(store, config)
 
   async function route(req) {
@@ -82,13 +84,35 @@ export function createGateway({
         return { status: "ok", protocol: 2, version: 2 }
       case "POST /api/identity/sign-up/email":
       case "POST /api/identity/sign-in/email":
-        return signIn(req, await readJson(req, 4096), url.pathname === "/api/identity/sign-up/email")
+        return auth.signIn(req, await readJson(req, loginBodyLimit), url.pathname === "/api/identity/sign-up/email")
+      case "POST /api/identity/change-password":
+        return auth.changePassword(req, bearer(req), await readJson(req, 2 * loginBodyLimit))
+      case "POST /api/identity/avatar": {
+        const { avatar } = await readJson(req, 128 * 1024)
+        const { id } = store.authenticate(bearer(req))
+        requireValue(avatar === null || (typeof avatar === "string" && avatar.length >= 40 &&
+          avatar.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(avatar)), 400, "invalid_avatar")
+        return store.setAvatar(id, avatar)
+      }
+      case "GET /api/identity/google/status":
+        return { enabled: !!google, origin: config.google?.origin }
+      case "POST /api/identity/google/verify":
+        requireValue(google, 404, "google_disabled")
+        return google.verify(await readJson(req, 4096))
+      case "POST /api/identity/google/login":
+        requireValue(google, 404, "google_disabled")
+        return google.login(req, await readJson(req, 4096))
+      case "POST /api/identity/google/link":
+        requireValue(google, 404, "google_disabled")
+        return google.link(req, bearer(req), await readJson(req, MiB))
       case "GET /api/identity/get-session": {
         const account = store.authenticate(bearer(req))
         const { id, email, sessionId, expiresAt, createdAt, signedInAt, lastSeen } = account
         return {
           user: { id, email, name: email.split("@")[0], image: null, emailVerified: false,
+            hasPassword: !!account.hasPassword, avatar: store.avatar(id),
             createdAt: new Date(createdAt), updatedAt: new Date(signedInAt),
+            google: google ? { email: store.googleEmail(id) ?? null } : undefined,
             services: account.plan === "free" ? [] : Object.keys(config.services).filter(key => config.services[key]) },
           session: { id: sessionId, userId: id, expiresAt: new Date(expiresAt),
             createdAt: new Date(signedInAt), updatedAt: new Date(lastSeen) },
@@ -107,10 +131,12 @@ export function createGateway({
         store.signOut(bearer(req))
         return { signedOut: true }
       case "GET /api/account/snapshot": {
-        const { id } = store.authenticate(bearer(req))
+        const { id, sessionId } = store.authenticate(bearer(req))
         const since = url.searchParams.get("since") ?? "0"
         requireValue(/^\d+$/.test(since), 400, "invalid_revision")
-        return store.read(id, revision(Number(since)))
+        const baseRevision = revision(Number(since))
+        if (url.searchParams.get("device") === "iPad") store.identifyIPad(sessionId)
+        return store.read(id, baseRevision)
       }
       case "PUT /api/account/snapshot": {
         const token = bearer(req)
@@ -142,6 +168,8 @@ export function createGateway({
       }
     }
     try {
+      if (google && req.method === "GET" && req.url.startsWith("/api/identity/google/") &&
+          google.navigate(req, res, auth.rateLimit)) return
       if (req.url.startsWith(ORPC_PREFIX + "/")) {
         const token = bearer(req)
         store.authenticate(token)

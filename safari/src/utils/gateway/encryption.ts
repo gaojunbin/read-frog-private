@@ -3,29 +3,65 @@ import { base64ToBytes, bytesToBase64 } from "@/utils/base64"
 import { GatewayError } from "./types"
 
 const encoder = new TextEncoder()
+type EncryptedName = DocumentName | "avatar"
 
-export async function deriveKey(password: string, accountId: string): Promise<CryptoKey> {
+export async function importSyncKey(encoded: string | undefined) {
+  if (!encoded || !/^[A-Za-z0-9+/]{43}=$/.test(encoded)) throw new GatewayError("googleKey")
+  const bytes = base64ToBytes(encoded)
+  try {
+    return await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"])
+  } finally {
+    bytes.fill(0)
+  }
+}
+
+export async function deriveKey(
+  password: string,
+  accountId: string,
+  passwordKey?: string,
+): Promise<CryptoKey> {
+  const context = encoder.encode(
+    passwordKey === undefined
+      ? `readfrog-sync-v1:${accountId}`
+      : `readfrog-password-v1:${accountId}`,
+  )
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
     "deriveKey",
   ])
-  return crypto.subtle.deriveKey(
+  const key = await crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
       hash: "SHA-256",
       iterations: 600_000,
-      salt: encoder.encode(`readfrog-sync-v1:${accountId}`),
+      salt: context,
     },
     material,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt", "decrypt"],
+    passwordKey === undefined ? ["encrypt", "decrypt"] : ["unwrapKey"],
   )
+  if (passwordKey === undefined) return key
+  try {
+    if (passwordKey.length !== 80) throw new GatewayError("unreadable")
+    const bytes = base64ToBytes(passwordKey)
+    return await crypto.subtle.unwrapKey(
+      "raw",
+      bytes.subarray(12),
+      key,
+      { name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: context },
+      { name: "AES-GCM" },
+      false,
+      ["encrypt", "decrypt"],
+    )
+  } catch {
+    throw new GatewayError("unreadable")
+  }
 }
 
 function algorithm(
   iv: Uint8Array<ArrayBuffer>,
   accountId: string,
-  name: DocumentName,
+  name: EncryptedName,
   revision: number,
 ) {
   return {
@@ -38,7 +74,7 @@ function algorithm(
 export async function seal(
   key: CryptoKey,
   accountId: string,
-  name: DocumentName,
+  name: EncryptedName,
   revision: number,
   value: unknown,
 ): Promise<EncryptedDocument> {
@@ -60,7 +96,7 @@ export async function seal(
 export async function unseal(
   key: CryptoKey,
   accountId: string,
-  name: DocumentName,
+  name: EncryptedName,
   document: EncryptedDocument,
 ): Promise<unknown> {
   try {

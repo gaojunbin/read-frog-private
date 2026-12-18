@@ -66,10 +66,7 @@ interface ProviderIdentity {
   id: string
   logo: string
   name: string
-  /**
-   * Set for a Built-in AI model, which shows its vendor's logo with the frog
-   * on it; null when its vendor is unknown. Undefined for the user's own.
-   */
+  /** Null for an unknown model vendor, undefined for the user's own provider. */
   vendor?: string | null
 }
 

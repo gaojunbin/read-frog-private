@@ -21,6 +21,11 @@ describe("summarizeUserAgent", () => {
       false,
     ],
     [
+      "(iPad; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+      "Safari · iPad",
+      true,
+    ],
+    [
       "(iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
       "Safari · iPhone",
       true,

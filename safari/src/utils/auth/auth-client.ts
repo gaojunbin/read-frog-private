@@ -63,4 +63,5 @@ export const authClient = createAuthClient({
 
 if (PRIVATE_GATEWAY) {
   storage.watch("local:accountChange", () => authClient.$store.notify("$sessionSignal"))
+  storage.watch("local:avatarChange", () => authClient.$store.notify("$sessionSignal"))
 }

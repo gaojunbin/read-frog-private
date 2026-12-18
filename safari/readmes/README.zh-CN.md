@@ -1,3 +1,45 @@
+## Safari 私有版
+
+### 在 Mac 上安装和更新
+
+从 [GitHub Releases](https://github.com/gaojunbin/read-frog-private/releases) 下载文件名以 **macOS-universal-beta.zip** 结尾的应用压缩包。支持 Apple 芯片和 Intel，要求 macOS 15.4 和 Safari 18.4 或更高版本。Safari 扩展随 ReadFrog 一起安装。
+
+1. Safari 通常会自动解压 ZIP。如果仍显示压缩包，双击解压。打开解压后的文件夹，将 ReadFrog 拖到「应用程序」，从「应用程序」打开。
+2. 测试版采用临时签名，尚未经过 Apple 公证。如果 Apple 提示无法验证应用，确认下载来源可信且文件完整后，可在「系统设置 → 隐私与安全性」中为 ReadFrog 选择「仍要打开」。如果提示已损坏或有恶意软件，请停止安装。[Apple 的应用打开说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)
+3. 在 Safari「设置 → 高级」中显示网页开发者功能，再在「开发者」中勾选「允许未签名的扩展」。完全退出 Safari 后需重新允许。[Safari 测试说明](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension)
+4. 在 ReadFrog 中点「打开 Safari 设置」，在「扩展」中勾选 ReadFrog，允许访问网关和需要翻译的网站。如果用了多个 Safari 浏览器个人资料，在相应个人资料里启用扩展。
+
+**手动更新**时，在 ReadFrog 窗口核对版本，点「查看发布版本」下载新版。记好原网关地址，先在扩展里点「立即同步」并确认完成，再退出 Safari 和 ReadFrog。将解压后的新版应用拖到同一个「应用程序」文件夹，选择「替换」。打开 ReadFrog，核对版本和 Safari 授权，重新载入网页。如果提示登录，使用原网关和账号恢复已同步的数据。
+
+**如果重新授权后扩展列表仍为空**，从「应用程序」打开 ReadFrog，点「打开 Safari 设置」。如果仍找不到扩展，且已将应用安装到系统的「应用程序」目录，可在「终端」运行以下命令，重新登记已安装的扩展并核对版本和路径。然后回到 Safari「设置 → 扩展」，检查当前个人资料的开关。重新登记后可能需要再次填写网关地址并登录。
+
+```sh
+pluginkit -a "/Applications/ReadFrog.app/Contents/PlugIns/ReadFrog Extension.appex"
+pluginkit -m -A -D -v -i com.gaojunbin.readfrog.Extension
+```
+
+### 网关与移动端
+
+根据发布说明按需[部署或更新私有网关](../../gateway/README.md)。iPhone 和 iPad 需安装单独签名的 iOS 应用。
+
+iPhone 和 iPad 在「设置 → App → Safari 浏览器 → 扩展」中启用。进入「账号与用量」填写网关地址。已有账号先用密码登录，再点「绑定 Google 账号」。新账号可直接选择「使用 Google 登录」，注册权限由网关管理。
+
+### 账号与翻译
+
+- **修改密码**。先升级网关和各台设备的扩展，完成同步。在「账号与用量」输入当前密码并确认新密码。当前浏览器继续登录，其他浏览器需用新版扩展重新登录。原来的加密数据和 Google 绑定继续有效。仅用 Google 注册的账号通过 Google 管理登录凭据。
+- **更换头像**。在同一页选择最大 5 MB 的 JPEG、PNG 或 WebP 图片。插件会居中裁剪并加密，其他设备重新读取账号资料时可见。点「移除头像」恢复默认显示。
+- **选择模型**。网关在 `AI_MODELS` 中配置多个模型 ID，英文逗号分隔。高级账号专用模型填入 `AI_ADVANCED_MODELS`。网关重启后点「立即同步」，在「API 提供商」为不同功能选模型。整页翻译一次使用一个模型，要比较同一段文字的多份译文，可打开「翻译中心」。
+- **超简洁模式**。点完整弹窗底栏的收起图标，保留语言、网页翻译模型、双语或仅译文切换和翻译按钮。点模型旁的展开图标返回完整版。每台设备分别记住选择。如果「简洁模式」里关掉了网页翻译，请先将它打开。
+- **AI 翻译风格**。在「设置 → 网页 → 自定义网页提示词 → 管理 Prompt」中选择「通用」「精翻重写」或自定义提示词。完整弹窗和超简洁模式共用此选择。
+
+### 供发布者使用
+
+要替换品牌图标，请将 1024 × 1024 的正方形 PNG 放在 `assets/read-frog-original.png`，在 `safari` 目录执行 `xcrun swift scripts/safari/icons.swift assets/read-frog-original.png`，再重新打包。扩展、网页浮钮、模型角标和 Apple 应用共用这份源图。
+
+在安装了 Xcode、Node.js 24 和 pnpm 的 Mac 上，进入 `safari` 目录，运行 `pnpm install --frozen-lockfile`。发布新版前递增 `package.json` 的版本号，并沿用原应用标识符和签名团队。运行 `pnpm package:macos`，将 `.output` 下生成的安装包上传至对应源码版本的 GitHub Release，并通过 Safari 下载、用 Finder 验证安装。
+
+默认生成临时签名的通用测试版 ZIP。正式分发时，将 `READFROG_DEVELOPER_ID` 设为钥匙串中的完整 Developer ID Application 身份名称，将 `READFROG_NOTARY_PROFILE` 设为 notarytool 钥匙串配置名称。脚本将生成签名的 DMG，提交公证，附加和验证公证凭据。单独生成 Xcode 工程使用 `pnpm package:safari`，打开 `.output/apple/ReadFrog/ReadFrog.xcodeproj`，选择 macOS 或 iOS 方案，配置应用与扩展的签名后运行。
+
 <div align="center"><a name="readme-top"></a>
 
 [![Read Frog banner][image-banner]][website]

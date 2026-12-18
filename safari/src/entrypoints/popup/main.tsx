@@ -52,6 +52,7 @@ async function initApp() {
   root.className = "text-base antialiased w-[320px] bg-background"
 
   const {
+    compact,
     config,
     themeMode,
     isPageTranslated,
@@ -94,7 +95,7 @@ async function initApp() {
                     <AnchoredToastProvider>
                       <RecoveryBoundary>
                         <AccountBoundary>
-                          <App />
+                          <App initialCompact={compact} />
                         </AccountBoundary>
                       </RecoveryBoundary>
                     </AnchoredToastProvider>

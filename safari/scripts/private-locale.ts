@@ -52,6 +52,7 @@ const upstreamOnly = [
   "options.simpleMode.tips.siteIntros",
   "options.usage.footer",
   "options.usage.manageSubscription",
+  "options.usage.signedInBrowsers.description",
   "options.whatsNew",
   "options.videoSubtitles.aiQuota.pools.launchBonus",
   "options.apiProviders.builtInModel.advanceQuotaWarning",
