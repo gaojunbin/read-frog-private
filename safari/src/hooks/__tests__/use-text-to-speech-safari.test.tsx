@@ -80,6 +80,7 @@ Object.defineProperty(navigator, "userActivation", {
 })
 // The hook picks its player when it loads.
 vi.stubEnv("BROWSER", "safari")
+vi.stubEnv("WXT_PRIVATE_GATEWAY", "true")
 let useTextToSpeech: typeof import("../use-text-to-speech").useTextToSpeech
 
 const ttsConfig = {
