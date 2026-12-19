@@ -1,14 +1,16 @@
 {
   "name": "@read-frog/extension",
-  "version": "1.70.0",
+  "version": "1.71.0",
   "private": true,
   "description": "Read Frog browser extension for language learning",
   "type": "module",
   "scripts": {
     "build": "wxt build",
+    "build:chrome": "wxt build -b chrome",
+    "package:chrome": "wxt zip -b chrome",
     "build:edge": "wxt build -b edge",
     "build:firefox": "wxt build -b firefox --mv3",
-    "build:safari": "WXT_SKIP_ENV_VALIDATION=true wxt build -b safari",
+    "build:safari": "wxt build -b safari",
     "package:safari": "pnpm build:safari && node scripts/package-safari.mjs",
     "package:macos": "pnpm package:safari && bash scripts/package-macos.sh",
     "build:analyze": "wxt build --analyze",

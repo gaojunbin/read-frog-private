@@ -1,7 +1,6 @@
 import { browser } from "wxt/browser"
 
-export const PRIVATE_GATEWAY =
-  import.meta.env.BROWSER === "safari" || import.meta.env.WXT_PRIVATE_GATEWAY === "true"
+export const PRIVATE_GATEWAY = import.meta.env.WXT_PRIVATE_GATEWAY === "true"
 
 // Better Auth and oRPC need an absolute HTTP URL before their custom fetch
 // runs. Bind the non-routable marker to this extension's runtime identity.

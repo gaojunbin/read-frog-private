@@ -1,6 +1,6 @@
 # ReadFrog 私有账号网关 v2
 
-一个独立的 Node.js 24 服务和一个 SQLite 卷。Safari 扩展登录后，从这里取得账号权限、可用模型和用量，调用服务器上的 AI，自动同步配置、翻译历史、术语和 Chat。笔记库、闪卡、复习进度和生词设置也按账号保存。网关使用公开接口定义，账号和权限由部署者管理。
+一个独立的 Node.js 24 服务和一个 SQLite 卷。[桌面版 Chrome 和 Safari 扩展](../safari/readmes/README.zh-CN.md)登录后，从这里取得账号权限、可用模型和用量，调用服务器上的 AI，自动同步配置、翻译历史、术语和 Chat。笔记库、闪卡、复习进度和生词设置也按账号保存。网关使用公开接口定义，账号和权限由部署者管理。
 
 ## 首次部署到 Ubuntu
 
@@ -62,8 +62,8 @@ proxy_read_timeout 200s;
 proxy_send_timeout 200s;
 ```
 
-5. 在远端运行 `curl -fsS https://frog.example.com/healthz`。Safari 中允许扩展访问网关和待翻译网站。打开「账号与用量」，填 HTTPS 根域名、邮箱和任意非空密码，首次点「注册」。回环地址可用 HTTP。登录、注册和确认绑定的 JSON 请求体上限为 1 MiB。
-6. 看到上次同步时间后，第二台设备用相同的地址和账号登录。若希望安装时自动填入域名，在 `safari` 目录执行 `WXT_GATEWAY_URL=https://frog.example.com pnpm package:safari`。服务商密钥只填在网关的 `.env`。
+5. 在远端运行 `curl -fsS https://frog.example.com/healthz`。在浏览器中允许扩展访问网关和待翻译网站。打开「账号与用量」，填 HTTPS 根域名、邮箱和任意非空密码，首次点「注册」。回环地址可用 HTTP。登录、注册和确认绑定的 JSON 请求体上限为 1 MiB。
+6. 看到上次同步时间后，在其他设备或浏览器使用相同的地址和账号登录。若希望安装时自动填入域名，在 `safari` 目录执行 `WXT_GATEWAY_URL=https://frog.example.com pnpm package:chrome` 或 `WXT_GATEWAY_URL=https://frog.example.com pnpm package:safari`。服务商密钥只填在网关的 `.env`。
 
 ## 可选的 Google 登录
 
@@ -78,12 +78,12 @@ GOOGLE_CLIENT_SECRET='从客户端复制的密钥'
 GOOGLE_SYNC_KEY=上一步生成的64位十六进制密钥
 ```
 
-4. 运行 `docker compose up -d --build --wait`。用 `curl -fsS https://frog.example.com/api/identity/google/status` 确认 `enabled` 为 `true` 且 `origin` 与 Safari 中填写的地址一致。保留反向代理的查询参数和 Cookie，避免在访问日志里记录授权回调的查询参数。
-5. 更新 Safari 扩展，在「账号与用量」操作。授权时保留设置标签页，Google 返回后若看到完成提示，切回原标签页。授权超过五分钟或中途重启网关时，请重新开始。
+4. 运行 `docker compose up -d --build --wait`。用 `curl -fsS https://frog.example.com/api/identity/google/status` 确认 `enabled` 为 `true` 且 `origin` 与扩展中填写的地址一致。保留反向代理的查询参数和 Cookie，避免在访问日志里记录授权回调的查询参数。
+5. Chrome 和 Safari 共用同一个 Google 回调地址。在「账号与用量」操作。授权时保留设置标签页，Google 返回后若看到完成提示，切回原标签页。授权超过五分钟或中途重启网关时，请重新开始。
 
 - **已有账号**先用原邮箱和密码登录，点「绑定 Google 账号」，选择 Google 身份，核对邮箱后用原网关密码确认。绑定可在关闭注册后进行。两个邮箱可以不同。即使邮箱相同，也需要这次主动绑定。每个账号只能绑定一个 Google 身份。之后可用密码或 Google 登录同一账号。
 - **新账号**只填网关地址，点「使用 Google 登录」。初次登录按 `ALLOW_REGISTRATION` 和 `REGISTRATION_EMAILS` 自动注册，后续通过 Google 的稳定账号标识登录。这类账号使用 Google 重新登录，未设置本地密码。
-- **换机和备份**。绑定时网关用当前密码取回已有同步密钥，纯 Google 账号使用随机同步密钥。网关用 `GOOGLE_SYNC_KEY` 加密保存这些同步密钥。Google 登录时 Safari 通过 HTTPS 取回密钥并导入为不可导出的本机密钥。持有数据库和 `GOOGLE_SYNC_KEY` 的人可以解密这些账号的同步快照。将该密钥与数据卷分开备份，迁移或重建时沿用原值。丢失密钥会使原有 Google 登录无法恢复快照，绑定过的密码账号仍可用当前密码恢复。
+- **换机和备份**。绑定时网关用当前密码取回已有同步密钥，纯 Google 账号使用随机同步密钥。网关用 `GOOGLE_SYNC_KEY` 加密保存这些同步密钥。Google 登录时扩展通过 HTTPS 取回密钥并导入为不可导出的本机密钥。持有数据库和 `GOOGLE_SYNC_KEY` 的人可以解密这些账号的同步快照。将该密钥与数据卷分开备份，迁移或重建时沿用原值。丢失密钥会使原有 Google 登录无法恢复快照，绑定过的密码账号仍可用当前密码恢复。
 
 ## 修改密码与头像
 
@@ -141,7 +141,7 @@ docker compose exec -T gateway node src/plan.js reader@example.com default
 
 ## 从上一版同步网关升级
 
-**已部署 v2** 的用户先同步并备份卷，沿用原 Compose 项目名、数据卷和 `.env`。更新网关代码后执行 `docker compose up -d --build --wait`，再更新各台设备的 Safari 扩展。首次启动会自动补齐 Google 绑定表、密码密钥和头像字段。核对原账号的数据后再修改密码。未启用 Google 时，四项 Google 配置可以全部留空。
+**已部署 v2** 的用户先同步并备份卷，沿用原 Compose 项目名、数据卷和 `.env`。更新网关代码后执行 `docker compose up -d --build --wait`，再更新各台设备的扩展。首次启动会自动补齐 Google 绑定表、密码密钥和头像字段。核对原账号的数据后再修改密码。未启用 Google 时，四项 Google 配置可以全部留空。
 
 **从 v1 升级**请按以下步骤操作。
 

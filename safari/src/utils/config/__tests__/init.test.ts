@@ -5,6 +5,7 @@ import {
   isAPIProviderConfig,
 } from "@read-frog/providers"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { isPrivateGatewayBuild } from "@/env/shared"
 import { buildAllBetaFeaturesConfig } from "@/utils/beta-features"
 import { CONFIG_SCHEMA_VERSION, DEFAULT_CONFIG } from "@/utils/constants/config"
 
@@ -133,11 +134,12 @@ describe("initializeConfig", () => {
   })
 
   it.each([
-    ["chrome", DEFAULT_BUILT_IN_AI_PROVIDER_ID],
-    ["firefox", DEFAULT_BUILT_IN_AI_PROVIDER_ID],
+    ["chrome", GOOGLE_TRANSLATE_PROVIDER_ID],
     ["safari", GOOGLE_TRANSLATE_PROVIDER_ID],
+    ["firefox", DEFAULT_BUILT_IN_AI_PROVIDER_ID],
   ])("starts each translation feature with the default for %s", async (browser, providerId) => {
     vi.stubEnv("BROWSER", browser)
+    vi.stubEnv("WXT_PRIVATE_GATEWAY", String(isPrivateGatewayBuild(browser)))
     getItemMock.mockResolvedValueOnce(null)
     getMetaMock.mockResolvedValueOnce(null)
 

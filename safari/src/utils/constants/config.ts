@@ -13,6 +13,7 @@ import {
   GOOGLE_TRANSLATE_PROVIDER_ID,
   MICROSOFT_TRANSLATE_PROVIDER_ID,
 } from "@read-frog/providers"
+import { PRIVATE_GATEWAY } from "@/env/private"
 import { FLOATING_BUTTON_TOOL_IDS } from "@/types/config/floating-button"
 import {
   buildDictionaryActionLayout,
@@ -400,12 +401,10 @@ export const DEFAULT_CONFIG: Config = {
 }
 
 export function buildFreshDefaultConfig(): Config {
-  // On Safari the hosted AI sign-in check can fail before a guest gets the option
-  // to switch to a free translator. New installs must work before either login.
-  const translationProviderId =
-    import.meta.env.BROWSER === "safari"
-      ? GOOGLE_TRANSLATE_PROVIDER_ID
-      : DEFAULT_BUILT_IN_AI_PROVIDER_ID
+  // A fresh private install has no gateway or managed models until sign-in.
+  const translationProviderId = PRIVATE_GATEWAY
+    ? GOOGLE_TRANSLATE_PROVIDER_ID
+    : DEFAULT_BUILT_IN_AI_PROVIDER_ID
   return {
     ...DEFAULT_CONFIG,
     providersConfig: buildDefaultProviderConfigList(),

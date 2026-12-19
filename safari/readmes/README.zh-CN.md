@@ -1,4 +1,15 @@
-## Safari 私有版
+## Chrome 和 Safari 私有版
+
+### 在桌面版 Chrome 上安装和更新
+
+1. 从 [GitHub Releases](https://github.com/gaojunbin/read-frog-private/releases) 下载文件名以 **Chrome-MV3.zip** 结尾的压缩包，解压到一个固定目录，例如 `ReadFrog-Chrome`。
+2. 打开 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的目录。可在扩展程序菜单中将陪读蛙固定到工具栏。
+3. 首次安装会打开「账号与用量」。填写[私有网关](../../gateway/README.md)的 HTTPS 根地址，例如 `https://frog.example.com`。已有 Safari 账号时，先在 Safari 点「立即同步」，再用同一账号登录 Chrome。网关已启用 Google 登录时，也可使用已绑定的 Google 账号。
+4. 同步完成后，在「API 提供商」按功能选择模型。刷新已打开的网页，点击工具栏的「文/A」图标开始翻译。完整弹窗和超简洁模式的选择由各浏览器单独保存。
+
+**手动更新**时，先点「立即同步」并确认完成。用新包的内容替换原目录内的文件，保持目录路径相同。在 `chrome://extensions` 中点击陪读蛙卡片的重新加载按钮，再刷新网页。卸载扩展会删除本机数据。
+
+**自行构建**需要 Node.js 24 和 pnpm。在仓库的 `safari` 目录运行 `pnpm install --frozen-lockfile` 和 `pnpm package:chrome`，ZIP 和可直接加载的 `chrome-mv3` 目录都在 `.output`。可选用 `WXT_GATEWAY_URL=https://frog.example.com pnpm package:chrome` 预填地址。服务商密钥只填写在网关端。
 
 ### 在 Mac 上安装和更新
 

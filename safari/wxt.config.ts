@@ -10,9 +10,11 @@ import { defineConfig } from "wxt"
 import { z } from "zod"
 import { escapeNoncharactersPlugin } from "./scripts/escape-noncharacters"
 import { privateLocaleModule } from "./scripts/private-locale"
+import { verifyPrivateBuild } from "./scripts/verify-private-build"
 import {
   createExtensionClientEnvSchema,
   isLocalPackagesEnabled,
+  isPrivateGatewayBuild,
   LOCAL_PACKAGES_DEDUPE,
   resolveExtensionEnv,
 } from "./src/env/shared"
@@ -42,7 +44,7 @@ function webResourceMatches(browser: string) {
 }
 
 function privateBuild(browser: string) {
-  return browser === "safari" || process.env.WXT_PRIVATE_GATEWAY === "true"
+  return isPrivateGatewayBuild(browser, process.env.WXT_PRIVATE_GATEWAY)
 }
 
 // See https://wxt.dev/api/config.html
@@ -79,9 +81,8 @@ export default defineConfig({
       "unlimitedStorage",
       "tabs",
       "alarms",
-      "cookies",
       "contextMenus",
-      ...(browser !== "safari" ? ["identity"] : []),
+      ...(privateBuild(browser) ? [] : ["cookies", "identity"]),
       "scripting",
       "webNavigation",
       ...(browser !== "firefox" && browser !== "safari" ? ["offscreen", "sidePanel"] : []),
@@ -154,6 +155,9 @@ export default defineConfig({
       )
     },
     ready(wxt) {
+      if (wxt.config.browser === "chrome") {
+        wxt.config.zip.artifactTemplate = "ReadFrog-{{version}}-Chrome-MV3{{modeSuffix}}.zip"
+      }
       if (!privateBuild(wxt.config.browser)) return
       // Register after @wxt-dev/i18n. Its manifest messages are generated
       // directly from YAML, independently of the runtime locale imports.
@@ -176,12 +180,12 @@ export default defineConfig({
         }
       })
     },
-    "build:manifestGenerated": (wxt, manifest) => {
-      if (privateBuild(wxt.config.browser)) {
-        manifest.permissions = manifest.permissions?.filter(
-          (permission) => permission !== "cookies",
-        )
+    "build:done": (wxt) => {
+      if (wxt.config.browser === "chrome" && wxt.config.mode === "production") {
+        verifyPrivateBuild(wxt.config.outDir, "chrome")
       }
+    },
+    "build:manifestGenerated": (wxt, manifest) => {
       if (wxt.config.browser !== "safari") return
       // WebKit can deadlock a service worker when IndexedDB serializes a CryptoKey.
       // A nonpersistent background page can store the same non-extractable key.
@@ -249,6 +253,13 @@ export default defineConfig({
     },
   },
   vite: (configEnv) => ({
+    // Use the same decision for the manifest, entrypoints and runtime code.
+    // Vite needs a literal to eliminate the upstream-only dynamic imports.
+    define: {
+      "import.meta.env.WXT_PRIVATE_GATEWAY": JSON.stringify(
+        String(privateBuild(configEnv.browser)),
+      ),
+    },
     resolve: {
       // CodeMirror breaks with "Unrecognized extension value in extension set"
       // if the bundle contains more than one copy of these packages (#1782).
@@ -351,7 +362,7 @@ export default defineConfig({
                 z.object(
                   createExtensionClientEnvSchema(
                     configEnv.mode === "production",
-                    shouldSkipEnvValidation,
+                    privateBuild(configEnv.browser) || shouldSkipEnvValidation,
                   ),
                 ).parse(resolveExtensionEnv(process.env))
 

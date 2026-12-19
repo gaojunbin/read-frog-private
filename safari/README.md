@@ -1,4 +1,17 @@
-## Private Safari build
+## Private Chrome and Safari builds
+
+### Desktop Chrome
+
+1. Download the **Chrome-MV3.zip** archive from [GitHub Releases](https://github.com/gaojunbin/read-frog-private/releases) and extract it to a permanent folder. [中文安装及更新说明](readmes/README.zh-CN.md#在桌面版-chrome-上安装和更新)
+2. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing `manifest.json`.
+3. The extension opens **Account and usage**. Enter your [private gateway](../gateway/README.md) origin, such as `https://frog.example.com`. If you already use Safari, choose **Sync now** there, then sign in to the same account in Chrome. A linked Google account works with the same gateway callback.
+4. Choose models in **API providers** and reload any open pages before translating. Each browser remembers its own compact or full popup setting.
+
+**Manual updates**. Sync first. Replace the contents of the same folder, choose **Reload** on the extension card in `chrome://extensions`, then reload your tabs. Removing the extension deletes its local data.
+
+**Build from source** with Node.js 24 and pnpm. In `safari`, run `pnpm install --frozen-lockfile` then `pnpm package:chrome`. Find the ZIP and the unpacked `chrome-mv3` directory in `.output`. To prefill the origin, use `WXT_GATEWAY_URL=https://frog.example.com pnpm package:chrome`. Configure provider keys on the gateway.
+
+### Safari
 
 Download the **macOS-universal-beta.zip** application archive for Apple silicon and Intel from [GitHub Releases](https://github.com/gaojunbin/read-frog-private/releases). It requires macOS 15.4 and Safari 18.4 or later. Safari may extract it automatically. Otherwise, double-click the ZIP. Open the extracted folder, drag ReadFrog into Applications and open the installed app. [中文安装及更新说明](readmes/README.zh-CN.md#在-mac-上安装和更新)
 
@@ -22,7 +35,7 @@ For a standalone Xcode project, run `pnpm package:safari`. Open `.output/apple/R
 ### Profile and translation controls
 
 - Update the gateway and all devices before changing a password. Sync each device first. In **Account and usage**, enter your current password and confirm the new one. Your current browser stays signed in. Other browsers need to sign in again with the updated extension. Synced data and linked Google access remain available. Google-only accounts manage sign-in through Google.
-- Choose **Change avatar** to upload a JPEG, PNG or WebP up to 5 MB. Safari crops and encrypts the image locally. **Remove avatar** restores the default initials.
+- Choose **Change avatar** to upload a JPEG, PNG or WebP up to 5 MB. The extension crops and encrypts the image locally. **Remove avatar** restores the default initials.
 - The gateway accepts comma-separated model IDs in `AI_MODELS` and optionally `AI_ADVANCED_MODELS`. Choose **Sync now** after updating the gateway. Assign a model per feature in **API providers**. Use **Translation Hub** to compare translations of the same text.
 - Choose **Compact view** in the popup footer to show the languages, page translation model, display mode and translation button. The expand button next to the model restores the full popup. Each device remembers its own view. Enable page translation in **Simple mode** to access compact view.
 

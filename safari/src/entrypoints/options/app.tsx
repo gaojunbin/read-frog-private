@@ -12,8 +12,7 @@ import { getSectionIdFromSearch } from "./command-palette/section-scroll"
 import { buildSimpleModeRowLink } from "./pages/advanced/simple-mode/links"
 
 // Vite needs the condition in this module to omit the upstream dynamic imports.
-const PRIVATE_GATEWAY =
-  import.meta.env.BROWSER === "safari" || import.meta.env.WXT_PRIVATE_GATEWAY === "true"
+const PRIVATE_GATEWAY = import.meta.env.WXT_PRIVATE_GATEWAY === "true"
 const UsagePage = lazy(() =>
   import("./pages/usage").then((module) => ({ default: module.UsagePage })),
 )
